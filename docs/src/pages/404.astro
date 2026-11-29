@@ -1,0 +1,14 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+---
+
+<StarlightPage frontmatter={{ title: "Page not found", pagefind: false }} hasSidebar={false}>
+	<p>
+		This page doesn't exist or has moved. Start again from the <a href="/docs/">docs home</a> or the{" "}
+		<a href="/">top page</a>.
+	</p>
+	<p lang="ja">
+		このページはないか、移動しました。<a href="/ja/docs/">ドキュメントのトップ</a>か
+		<a href="/ja/">トップページ</a>からたどってください。
+	</p>
+</StarlightPage>
