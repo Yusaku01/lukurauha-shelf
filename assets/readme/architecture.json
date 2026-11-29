@@ -1,0 +1,51 @@
+{
+	"version": 1,
+	"label": "lukurauha shelf architecture",
+	"layout": "horizontal",
+	"autoplay": true,
+	"appearance": { "variant": "plain", "caption": false, "controls": false, "legend": false },
+	"nodes": [
+		{ "id": "browser", "label": "Browser" },
+		{ "id": "pages", "label": "Astro SSR pages" },
+		{ "id": "plugin", "label": "Shelf plugin (EmDash)" },
+		{ "id": "storage", "label": "Per-user books" }
+	],
+	"connections": [
+		{
+			"id": "request",
+			"from": "browser",
+			"to": "pages",
+			"label": "Open / add / read",
+			"color": "#d9963a",
+			"shape": "square",
+			"duration": 3
+		},
+		{
+			"id": "query",
+			"from": "pages",
+			"to": "plugin",
+			"label": "Signed-in user",
+			"color": "#d9963a",
+			"shape": "square",
+			"duration": 3
+		},
+		{
+			"id": "store",
+			"from": "plugin",
+			"to": "storage",
+			"label": "Scoped by user ID",
+			"color": "#d9963a",
+			"shape": "square",
+			"duration": 3
+		},
+		{
+			"id": "render",
+			"from": "pages",
+			"to": "browser",
+			"label": "Sanitized HTML",
+			"color": "#9ae8c5",
+			"shape": "circle",
+			"duration": 3
+		}
+	]
+}

@@ -1,97 +1,57 @@
-# lukurauha-shelf
+<p align="center">
+  <br>
+  <a href="https://shelf.lukurauha.me" target="_blank" rel="noopener noreferrer">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/brand/horizontal-reversed.svg">
+      <source media="(prefers-color-scheme: light)" srcset="assets/brand/horizontal-lamp.svg">
+      <img alt="lukurauha" src="assets/brand/horizontal-lamp.svg" height="56">
+    </picture>
+  </a>
+  <br>
+  <br>
+</p>
+<p align="center">
+  <a href="https://github.com/Yusaku01/lukurauha-shelf/actions/workflows/ci.yml"><img src="https://github.com/Yusaku01/lukurauha-shelf/actions/workflows/ci.yml/badge.svg?branch=main" alt="build status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1e2b27.svg" alt="MIT license"></a>
+  <a href="https://shelf.lukurauha.me"><img src="https://img.shields.io/badge/docs-shelf.lukurauha.me-d9963a.svg" alt="documentation"></a>
+</p>
+<br>
 
-Turn long Markdown, text, and HTML into a quiet, paged reading shelf. Built with [Astro](https://astro.build/) and [EmDash](https://github.com/emdash-cms/emdash).
+# lukurauha shelf
 
-lukurauha (_reading peace_ in Finnish) ships as an Astro integration and EmDash plugin (`@lukurauha/shelf`) plus a standalone project scaffolder (`create-lukurauha-shelf`).
+> Turn long texts into a quiet book.
 
-- **Server-first SSR**: Signed-in uploads and pasted text are converted and sanitized on the server, stored per user, and rendered as HTML on `/read/` without sending parser or sanitizer bundles to the browser.
-- **Same account, every device**: Sign in on another browser to share your bookshelf and resume from your latest reading position.
-- **Page-by-page reading**: CSS-column pagination puts one screen on view at a time (or a two-page spread on wide screens) with per-device controls for size, typeface, spacing, and paper tone.
-- **Deterministic cloth covers**: Each book cover draws its spine groove and lit reading progress from the book title and ID.
-
-## Quick start
-
-Requires Node.js 24+ and pnpm.
-
-```sh
-pnpm create lukurauha-shelf my-shelf
-cd my-shelf
-pnpm install
-pnpm dev
-```
-
-Or add `@lukurauha/shelf` to an existing Astro + EmDash project:
-
-```sh
-pnpm add @lukurauha/shelf
-```
-
-```js title="astro.config.mjs"
-import node from "@astrojs/node";
-import react from "@astrojs/react";
-import lukurauhaShelf, { libraryPlugin } from "@lukurauha/shelf";
-import { defineConfig } from "astro/config";
-import emdash, { local } from "emdash/astro";
-import { sqlite } from "emdash/db";
-
-export default defineConfig({
-	output: "server",
-	adapter: node({ mode: "standalone" }),
-	integrations: [
-		react(),
-		emdash({
-			database: sqlite({ url: "file:./data.db" }),
-			storage: local({ directory: "./uploads", baseUrl: "/_emdash/api/media/file" }),
-			plugins: [libraryPlugin()],
-			toolbar: false,
-		}),
-		lukurauhaShelf({
-			customCss: ["./src/styles/custom.css"],
-		}),
-	],
-});
-```
-
-1. During local development, open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/` to create a dev account and sign in.
-2. Upload or paste `.md`, `.txt`, or `.html` (up to 900 KB per book, 500 books per user) to land directly on page one.
-3. To invite others, open `/_emdash/admin` -> **Users -> Invite User** and assign the **Subscriber** role.
+- 📖 Markdown, text, and HTML open straight to page one
+- 🌙 One page at a time, with size, typeface, spacing, and paper tone per device
+- 🔁 Same account, same shelf and reading position on every device
+- 🏠 Self-hosted on your own Astro + EmDash server
 
 ## Architecture
 
-```text
-Browser                                    Your lukurauha server (Astro + EmDash)
-┌──────────────────────────────┐           ┌─────────────────────────────────────┐
-│ SSR shelf & sanitized HTML   │ ◀──────   │ Astro SSR (/ · /read/ · /settings/) │
-│ Reader (CSS columns pager)   │ progress  │ EmDash auth (passkey / OAuth)       │
-│ Local display prefs (theme,  │ ───────▶  │ @lukurauha/shelf/plugin             │
-│ size, typeface, spacing)     │ add/del   │  └ per-user plugin storage          │
-└──────────────────────────────┘           └─────────────────────────────────────┘
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/architecture-dark.gif">
+  <img alt="The browser asks Astro SSR pages for a shelf or book; the pages ask the EmDash shelf plugin for the signed-in user's books, which are stored per user ID, and return sanitized HTML." src="assets/readme/architecture-light.gif">
+</picture>
 
-- The EmDash native plugin lives in [`packages/shelf/src/plugin.ts`](packages/shelf/src/plugin.ts), mounted at `/_emdash/api/plugins/lukurauha-library/*` and scoped strictly by authenticated user ID (`${userId}:${bookId}`). Books never enter EmDash public collections or media storage.
-- An Astro 7 Live Content Layer loader is exported from `@lukurauha/shelf/loader` (`shelfBooksLoader`).
-- Documentation: [shelf.lukurauha.me](https://shelf.lukurauha.me/) (English) · [Japanese](https://shelf.lukurauha.me/ja/) · AI indexes: [`/llms.txt`](https://shelf.lukurauha.me/llms.txt) / [`/ja/llms.txt`](https://shelf.lukurauha.me/ja/llms.txt) · Offline copy in `node_modules/@lukurauha/shelf/docs/`.
+## Documentation
 
-## Monorepo development
+[Getting started](https://shelf.lukurauha.me/docs/getting-started/) · [Docs](https://shelf.lukurauha.me/docs/) · [日本語](https://shelf.lukurauha.me/ja/)
+
+## Packages
+
+| Package                                                   | Description                         |
+| --------------------------------------------------------- | ----------------------------------- |
+| [@lukurauha/shelf](packages/shelf)                        | Astro integration and EmDash plugin |
+| [create-lukurauha-shelf](packages/create-lukurauha-shelf) | Project scaffolder                  |
+
+## Development
 
 ```sh
 pnpm install
-pnpm dev        # Start demos/shelf demo app
-pnpm verify     # Build packages, format:check, lint, knip, typecheck, unit/integration tests
-pnpm test:e2e   # Run Playwright E2E tests
-pnpm docs:dev   # Start docs site (shelf.lukurauha.me)
-```
-
-```text
-packages/shelf/                  @lukurauha/shelf (Astro integration + EmDash plugin + bundled docs)
-packages/create-lukurauha-shelf/ create-lukurauha-shelf (project scaffold CLI)
-demos/shelf/                     Demo and E2E test app (private)
-docs/                            shelf.lukurauha.me (Starlight + Workers Static Assets)
-assets/brand/                    Logo SVG masters and usage rules
-skills/                          Docs authoring skill (writing-lukurauha-docs)
-e2e/                             Playwright end-to-end tests
+pnpm dev      # demo app at http://localhost:4321
+pnpm verify   # format, lint, knip, typecheck, tests
 ```
 
 ## License
 
-[MIT](LICENSE). The wordmark uses outlined paths set in Literata (SIL Open Font License 1.1).
+[MIT](LICENSE).
