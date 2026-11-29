@@ -27,6 +27,7 @@
 		"start": "pnpm --filter @lukurauha/shelf-demo start",
 		"docs:dev": "pnpm --filter @lukurauha/docs dev",
 		"docs:build": "pnpm --filter @lukurauha/docs build",
+		"docs:deploy": "pnpm docs:build && cd docs && pnpm dlx wrangler@4.166.0 deploy",
 		"sync:docs": "node scripts/sync-package-docs.mjs",
 		"check": "pnpm -r --if-present check",
 		"test": "pnpm -r --if-present test",
