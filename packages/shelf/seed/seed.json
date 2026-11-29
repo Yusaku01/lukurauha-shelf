@@ -8,7 +8,7 @@
 	},
 	"settings": {
 		"title": "lukurauha",
-		"tagline": "手元の長文を、本の最初のページへ。"
+		"tagline": "長い文章を、静かな一冊に。"
 	},
 	"collections": [
 		{
@@ -47,12 +47,30 @@
 							"_type": "block",
 							"_key": "b0",
 							"style": "normal",
-							"markDefs": [],
+							"markDefs": [
+								{
+									"_type": "link",
+									"_key": "b0l",
+									"href": "https://shelf.lukurauha.me/"
+								}
+							],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "b0s",
-									"text": "lukurauha（ルク・ラウハ）は、フィンランド語で「読書の平和」。手元にある長い文章を、本のように一ページずつ読むための道具です。",
+									"_key": "b0s0",
+									"text": "このサイトは、手元にある長い文章を、本のように一ページずつ読むための本棚です。オープンソースの ",
+									"marks": []
+								},
+								{
+									"_type": "span",
+									"_key": "b0s1",
+									"text": "lukurauha shelf",
+									"marks": ["b0l"]
+								},
+								{
+									"_type": "span",
+									"_key": "b0s2",
+									"text": " で動いています。",
 									"marks": []
 								}
 							]
@@ -66,7 +84,7 @@
 								{
 									"_type": "span",
 									"_key": "b1s",
-									"text": "サーバーの本棚で読む",
+									"text": "本を読む",
 									"marks": []
 								}
 							]
@@ -80,7 +98,77 @@
 								{
 									"_type": "span",
 									"_key": "b2s",
-									"text": "渡した文章はサーバーで読みやすい形に整えられ、サインインしたアカウントの本棚に保存されます。同じアカウントで開けば、別の端末でも続きから読めます。",
+									"text": "Markdown・テキスト・HTML のファイルを渡すか、文章を貼り付けると、一冊の本として本棚に並びます。読む画面では、文字の大きさ、書体、行間、紙の色を選べます。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b3",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b3s",
+									"text": "本と読んだ位置は、サインインしたアカウントに保存されます。同じアカウントでサインインすれば、ほかの端末でも続きから読めます。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b4",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b4s",
+									"text": "アカウント",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b5",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b5s",
+									"text": "本棚を使うには、このサイトのアカウントでサインインします。アカウントについては、このサイトを運営している人に問い合わせてください。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b6",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b6s",
+									"text": "名前の由来",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b7",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b7s",
+									"text": "lukurauha は、フィンランド語の luku（読むこと）と rauha（静けさ）を合わせた名前です。",
 									"marks": []
 								}
 							]
@@ -104,7 +192,7 @@
 								{
 									"_type": "span",
 									"_key": "b0s",
-									"text": "サインインして追加した本の本文、題名、形式、読んだ位置は、このサイトのサーバーに保存されます（1冊 900 KB まで、1人あたり 500 冊まで）。",
+									"text": "このページは、このサイトで本を読むときに、どのデータがどこに保存されるかを説明します。",
 									"marks": []
 								}
 							]
@@ -112,13 +200,13 @@
 						{
 							"_type": "block",
 							"_key": "b1",
-							"style": "normal",
+							"style": "h2",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
 									"_key": "b1s",
-									"text": "本はアカウントごとに分けて保存され、ほかの利用者の本棚や公開ページ、サイト内検索には出ません。削除操作を選ぶとサーバー上の本文は消去されます。",
+									"text": "サーバーに保存するもの",
 									"marks": []
 								}
 							]
@@ -132,7 +220,133 @@
 								{
 									"_type": "span",
 									"_key": "b2s",
-									"text": "画面の配色や文字の大きさなどの表示設定は、それぞれの端末のブラウザ（localStorage）にのみ保存されます。このサイトを運営している人は、サーバーに保存された内容を技術的に読める立場にあります。",
+									"text": "本棚に加えた本の本文、題名、形式、加えた日時と更新した日時、最後に開いた日時、読んだ位置を、このサイトのサーバーに保存します。1冊は 900 KB まで、1つのアカウントで 500 冊までです。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b3",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b3s",
+									"text": "だれが見られるか",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b4",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b4s",
+									"text": "本はアカウントごとに分けて保存します。ほかの利用者の本棚、公開ページ、サイト内検索には出ません。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b5",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b5s",
+									"text": "ただし、このサイトを運営している人は、サーバーに保存された本を技術的に読める立場にあります。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b6",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b6s",
+									"text": "端末に保存するもの",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b7",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b7s",
+									"text": "画面の色と、読む画面の表示設定（文字の大きさ、書体、行間、紙）は、使っている端末のブラウザにだけ保存します。サーバーには送りません。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b8",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b8s",
+									"text": "本を消す",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b9",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b9s",
+									"text": "本を削除すると、サーバーからその本の本文と記録を消します。設定の「サーバーの本をすべて削除」を選ぶと、そのアカウントの本をすべて消します。消した本は元に戻せません。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b10",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b10s",
+									"text": "運営について",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b11",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b11s",
+									"text": "バックアップの方針、サイトを閉じるときの扱い、問い合わせ先は、このサイトを運営している人が決めます。わからないことは、このサイトに招待した人に問い合わせてください。",
 									"marks": []
 								}
 							]
