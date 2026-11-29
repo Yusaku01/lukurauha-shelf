@@ -1,0 +1,12 @@
+:root {
+	--spruce: #1e2b27;
+	--paper: #f7f5ee;
+	--birch: #ecede6;
+	--lamp: #d9963a;
+	--night: #161d1b;
+	--lichen: #6f7d74;
+	--font-ui-stack: var(--font-gothic, "Noto Sans JP", system-ui, sans-serif);
+	--font-serif-stack:
+		var(--font-latin, "Literata"),
+		var(--font-mincho, "Noto Serif JP", "Hiragino Mincho ProN", serif);
+}

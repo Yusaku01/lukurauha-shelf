@@ -1,0 +1,84 @@
+:root {
+	color-scheme: light dark;
+
+	--birch: #ecede6;
+	--paper: #f7f5ee;
+	--spruce: #1e2b27;
+	--spruce-soft: #3b4944;
+	--lingonberry: #a8323f;
+	--lamp: #d9963a;
+	--lichen: #6f7d74;
+	--rule: color-mix(in oklab, var(--spruce) 12%, transparent);
+
+	--bg: var(--birch);
+	--surface: var(--paper);
+	--ink: var(--spruce);
+	--ink-soft: var(--spruce-soft);
+	--muted: var(--lichen);
+	--action: var(--spruce);
+	--action-ink: var(--paper);
+	--action-hover: #2c3d37;
+	--danger: var(--lingonberry);
+	--glow: color-mix(in oklab, var(--lamp) 34%, transparent);
+	--focus: var(--lamp);
+
+	--font-book-stack:
+		var(--font-latin, "Literata"),
+		var(--font-mincho, "Noto Serif JP", "Hiragino Mincho ProN", serif);
+	--font-ui-stack: var(--font-gothic, "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif);
+	--font-read-stack: var(--font-ui-stack);
+	--step--1: 0.8125rem;
+	--step-0: 1rem;
+	--step-1: 1.1875rem;
+	--step-2: 1.5rem;
+	--step-3: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+
+	--gutter: clamp(1rem, 0.6rem + 2vw, 2.5rem);
+	--radius-s: 6px;
+	--radius-m: 12px;
+
+	--ease-page: cubic-bezier(0.32, 0.72, 0.2, 1);
+	--dur-page: 420ms;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #161d1b;
+		--surface: #1c2522;
+		--ink: #e6e3d8;
+		--ink-soft: #c4c1b5;
+		--muted: #8f9b93;
+		--action: #ece7da;
+		--action-ink: #161d1b;
+		--action-hover: #ffffff;
+		--danger: #e07482;
+		--glow: color-mix(in oklab, #f0b865 22%, transparent);
+		--focus: #f0b865;
+		--rule: color-mix(in oklab, #e6e3d8 12%, transparent);
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #161d1b;
+	--surface: #1c2522;
+	--ink: #e6e3d8;
+	--ink-soft: #c4c1b5;
+	--muted: #8f9b93;
+	--action: #ece7da;
+	--action-ink: #161d1b;
+	--action-hover: #ffffff;
+	--danger: #e07482;
+	--glow: color-mix(in oklab, #f0b865 22%, transparent);
+	--focus: #f0b865;
+	--rule: color-mix(in oklab, #e6e3d8 12%, transparent);
+}
+
+[data-paper="sepia"] {
+	--surface: #efe6d2;
+	--ink: #3a2e22;
+	--muted: #7d6c58;
+}
+[data-paper="night"] {
+	--surface: #171d1b;
+	--ink: #d9d5c7;
+	--muted: #7f8a83;
+}

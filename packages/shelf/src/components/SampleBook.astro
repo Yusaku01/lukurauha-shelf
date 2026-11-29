@@ -1,0 +1,170 @@
+---
+---
+
+<figure class="sample" aria-label="めくれる見本の本">
+	<div class="sample-lamp" aria-hidden="true"></div>
+	<div class="sample-page">
+		<div
+			class="pager"
+			data-sample-viewport
+			tabindex="0"
+			aria-label="見本の本。矢印キーでページをめくれます"
+		>
+			<div class="pager-track book-text" data-sample-track>
+				<h2>読書の平和</h2>
+				<p>
+					フィンランド語の lukurauha
+					は、読むための静けさを指す言葉です。誰にも急かされず、次のページへ進むかどうかを自分で決められる時間のことです。
+				</p>
+				<p>
+					画面の上の長い文章は、たいてい終わりの見えない縦の帯として現れます。指を動かすたびに少しずつ流れ、どこまで読んだのかは曖昧になります。
+				</p>
+				<p>
+					本は違います。一度に見えるのは一ページだけで、めくった手の感覚が、読み進めた距離として残ります。
+				</p>
+				<p>この見本も、右側をタップするか、矢印キーで次のページへ進めます。左側で一つ戻ります。</p>
+				<h2>手元の文章から</h2>
+				<p>
+					調べものの結果、長いメモ、書きかけの原稿。すでに手元にある文章を渡すと、そのまま一冊目の最初のページが開きます。確認の画面も、事前の設定もありません。
+				</p>
+				<p>
+					本はサインインしたこのサーバーに保存されます。同じアカウントで開けば、別の端末でも続きから読めます。
+				</p>
+				<p>最後のページです。読みたい文章があれば、左のボタンから始めてください。</p>
+			</div>
+		</div>
+	</div>
+	<figcaption class="sample-foot">
+		<button type="button" class="sample-turn" data-sample-prev aria-label="前のページ">
+			‹
+		</button>
+		<span data-sample-count aria-live="polite">
+			1 / 1
+		</span>
+		<button type="button" class="sample-turn" data-sample-next aria-label="次のページ">
+			›
+		</button>
+	</figcaption>
+</figure>
+
+<script>
+	import { Pager } from "../lib/reader/pager";
+
+	const viewport = document.querySelector<HTMLElement>("[data-sample-viewport]");
+	const track = document.querySelector<HTMLElement>("[data-sample-track]");
+	const count = document.querySelector<HTMLElement>("[data-sample-count]");
+	if (viewport && track && count) {
+		const pager = new Pager(viewport, track, {
+			gap: 40,
+			onChange: ({ page, pages }) => {
+				count.textContent = `${page + 1} / ${pages}`;
+			},
+		});
+		document.fonts.ready.then(() => pager.layout(0));
+		document.querySelector("[data-sample-next]")?.addEventListener("click", () => pager.next());
+		document.querySelector("[data-sample-prev]")?.addEventListener("click", () => pager.prev());
+		// Keys only while the sample has focus, so the page stays scrollable.
+		viewport.addEventListener("keydown", (e) => {
+			if (e.key === "ArrowRight") {
+				e.preventDefault();
+				pager.next();
+			}
+			if (e.key === "ArrowLeft") {
+				e.preventDefault();
+				pager.prev();
+			}
+		});
+		bindTap(pager, viewport);
+	}
+
+	function bindTap(pager: Pager, surface: HTMLElement) {
+		let x0 = 0;
+		surface.addEventListener("pointerdown", (e) => (x0 = e.clientX));
+		surface.addEventListener("pointerup", (e) => {
+			const dx = e.clientX - x0;
+			if (Math.abs(dx) > 40) return void (dx < 0 ? pager.next() : pager.prev());
+			const r = surface.getBoundingClientRect();
+			if (e.clientX - r.left > r.width / 2) pager.next();
+			else pager.prev();
+		});
+	}
+</script>
+
+<style>
+	.sample {
+		position: relative;
+		margin: 0;
+		display: grid;
+		justify-items: center;
+		gap: 0.9rem;
+	}
+	.sample-lamp {
+		position: absolute;
+		inset: -12% -18% 10%;
+		background: radial-gradient(closest-side, var(--glow), transparent);
+		filter: blur(8px);
+		z-index: 0;
+		pointer-events: none;
+	}
+	.sample-page {
+		position: relative;
+		z-index: 1;
+		width: min(100%, 25rem);
+		height: 31rem;
+		padding: 2.6rem 2.3rem 2.2rem;
+		background: var(--surface);
+		border-radius: 4px 14px 14px 4px;
+		box-shadow:
+			inset 10px 0 18px -14px rgb(30 43 39 / 0.35),
+			0 1px 0 rgb(30 43 39 / 0.05),
+			0 30px 60px -30px rgb(30 43 39 / 0.45);
+		outline: 1px solid var(--rule);
+		outline-offset: -1px;
+	}
+	.sample-page::after {
+		content: "";
+		position: absolute;
+		inset: 6px -6px 6px auto;
+		width: 6px;
+		border-radius: 0 6px 6px 0;
+		background: repeating-linear-gradient(90deg, var(--surface) 0 1px, var(--rule) 1px 2px);
+		z-index: -1;
+	}
+	.sample .pager {
+		cursor: pointer;
+		user-select: none;
+	}
+	.sample .book-text {
+		--size: 0.98rem;
+		--leading: 1.95;
+	}
+	.sample-foot {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		font-size: var(--step--1);
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+	.sample-turn {
+		width: 2.25rem;
+		height: 2.25rem;
+		border-radius: 999px;
+		border: 1px solid var(--rule);
+		background: transparent;
+		font-size: 1.25rem;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.sample-turn:hover {
+		border-color: color-mix(in oklab, var(--ink) 35%, transparent);
+	}
+	@media (max-width: 40rem) {
+		.sample-page {
+			height: 26rem;
+			padding: 2rem 1.6rem 1.8rem;
+		}
+	}
+</style>

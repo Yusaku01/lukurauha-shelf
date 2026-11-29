@@ -1,0 +1,134 @@
+.book-text {
+	--size: 1.0625rem;
+	--leading: 1.95;
+	font-family: var(--font-read-stack);
+	font-size: var(--size);
+	line-height: var(--leading);
+	letter-spacing: 0.03em;
+	color: var(--ink);
+	hanging-punctuation: allow-end;
+	line-break: strict;
+	overflow-wrap: anywhere;
+	word-break: normal;
+	font-kerning: normal;
+}
+.book-text > :first-child {
+	margin-top: 0;
+}
+.book-text p {
+	margin: 0 0 0.9em;
+	text-align: justify;
+	text-justify: inter-character;
+}
+.book-text p + p {
+	text-indent: 1em;
+	margin-top: -0.9em;
+	padding-top: 0;
+}
+.book-text h1,
+.book-text h2,
+.book-text h3,
+.book-text h4 {
+	font-family: var(--font-read-stack);
+	font-weight: 700;
+	line-height: 1.45;
+	break-after: avoid;
+	break-inside: avoid;
+	text-wrap: balance;
+}
+.book-text h1 {
+	font-size: 1.6em;
+	margin: 0 0 1.2em;
+	padding-top: 1.5em;
+}
+.book-text h2 {
+	font-size: 1.22em;
+	margin: 1.6em 0 0.8em;
+}
+.book-text h3,
+.book-text h4 {
+	font-size: 1.05em;
+	margin: 1.4em 0 0.6em;
+}
+.book-text blockquote {
+	margin: 1.2em 0;
+	padding-inline-start: 1.1em;
+	border-inline-start: 2px solid var(--glow);
+	color: var(--ink-soft, var(--ink));
+}
+.book-text ul,
+.book-text ol {
+	margin: 0 0 1em;
+	padding-inline-start: 1.4em;
+}
+.book-text li + li {
+	margin-top: 0.3em;
+}
+.book-text code {
+	font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+	font-size: 0.86em;
+	background: color-mix(in oklab, var(--ink) 7%, transparent);
+	padding: 0.1em 0.35em;
+	border-radius: 4px;
+}
+.book-text pre {
+	margin: 1em 0;
+	padding: 0.9em 1em;
+	overflow: hidden;
+	white-space: pre-wrap;
+	background: color-mix(in oklab, var(--ink) 5%, transparent);
+	border-radius: var(--radius-s);
+	font-size: 0.82em;
+	line-height: 1.6;
+	break-inside: avoid;
+}
+.book-text pre code {
+	background: none;
+	padding: 0;
+}
+.book-text img {
+	display: block;
+	max-width: 100%;
+	max-height: calc(var(--page-h, 60vh) - 3em);
+	margin: 1em auto;
+	object-fit: contain;
+	break-inside: avoid;
+}
+.book-text hr {
+	border: 0;
+	margin: 2em auto;
+	width: 3em;
+	border-top: 1px solid var(--rule);
+}
+.book-text table {
+	border-collapse: collapse;
+	font-size: 0.88em;
+	margin: 1em 0;
+	break-inside: avoid;
+}
+.book-text th,
+.book-text td {
+	border-bottom: 1px solid var(--rule);
+	padding: 0.35em 0.6em;
+	text-align: start;
+}
+.book-text mark {
+	background: var(--glow);
+	color: inherit;
+}
+
+.pager {
+	position: relative;
+	overflow: hidden;
+	height: 100%;
+	contain: strict;
+}
+.pager-track {
+	height: 100%;
+	column-fill: auto;
+	transition: transform var(--dur-page) var(--ease-page);
+	will-change: transform;
+}
+.pager[data-instant] .pager-track {
+	transition: none;
+}

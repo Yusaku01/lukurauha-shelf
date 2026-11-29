@@ -1,0 +1,223 @@
+---
+import config from "virtual:lukurauha-shelf/config";
+
+import BookCover from "../components/BookCover.astro";
+import Receive from "../components/Receive.astro";
+import SampleBook from "../components/SampleBook.astro";
+import Base from "../layouts/Base.astro";
+import { listUserBooks } from "../lib/server/library";
+import { progressLabel, relative } from "../lib/ui/format";
+import { loginUrl, shelfPath } from "../lib/ui/paths";
+
+import "../styles/book.css";
+import "../styles/shelf.css";
+
+const user = Astro.locals.user;
+const books = user ? await listUserBooks(Astro.locals, Astro.url.origin) : [];
+const hasBooks = books.length > 0;
+
+const current = hasBooks
+	? (books.find((b) => b.progress && b.progress.ratio > 0 && b.progress.ratio < 1) ?? books[0])
+	: null;
+const currentRatio = current?.progress?.ratio ?? 0;
+const currentReadLabel =
+	currentRatio > 0 && currentRatio < 1
+		? `${progressLabel(currentRatio)}まで読みました`
+		: progressLabel(currentRatio);
+
+const readHref = (id: string) =>
+	shelfPath(`/read/?book=${encodeURIComponent(id)}`, config.basePath);
+const homeHref = shelfPath("/", config.basePath);
+---
+
+<Base showAddAction={hasBooks}>
+	<main class="home">
+		{!user ? (
+			<section class="wrap intro">
+				<div class="intro-copy">
+					<h1>
+						<span>手元の長文を、</span>
+						<span>本の最初のページへ。</span>
+					</h1>
+					<p class="lede">
+						調べものの結果も、長いメモも。自分のサーバーにサインインして文章を渡すと一ページ目が開き、同じアカウントでどの端末からも続きを読めます。
+					</p>
+					<div class="intro-actions">
+						<a class="btn btn-primary" href={loginUrl(homeHref)}>
+							サインインして本棚を開く
+						</a>
+						<p class="note">本はサインインしたアカウントごとにサーバーへ保存されます。</p>
+					</div>
+				</div>
+				<SampleBook />
+			</section>
+		) : !hasBooks ? (
+			<section class="wrap intro">
+				<div class="intro-copy">
+					<h1>
+						<span>手元の長文を、</span>
+						<span>本の最初のページへ。</span>
+					</h1>
+					<p class="lede">
+						調べものの結果も、長いメモも。ファイルを渡すとすぐに一ページ目が開き、あとは自分のペースでめくるだけです。本はこのサーバーの本棚に並びます。
+					</p>
+					<Receive id="intro" />
+				</div>
+				<SampleBook />
+			</section>
+		) : (
+			<div class="wrap library">
+				<h1 class="visually-hidden">本棚</h1>
+				{current && (
+					<section class="shelf-section" aria-label="続きから読む">
+						<a class="continue" href={readHref(current.id)} data-book-link={current.id}>
+							<BookCover
+								id={current.id}
+								title={current.title}
+								size="l"
+								progress={current.progress?.ratio ?? null}
+							/>
+							<div class="continue-body">
+								<span class="continue-title">{current.title}</span>
+								<span class="continue-meta">
+									{currentReadLabel}　最後に開いたのは
+									{relative(current.openedAt ?? current.createdAt)}
+								</span>
+								<span class="btn btn-primary continue-go">
+									{currentRatio > 0 ? "続きから読む" : "読みはじめる"}
+								</span>
+							</div>
+						</a>
+					</section>
+				)}
+				<section class="shelf-section">
+					<div class="shelf-head">
+						<h2 class="shelf-heading">
+							本棚<span class="shelf-count">{books.length}冊</span>
+						</h2>
+					</div>
+					<ul class="shelf">
+						{books.map((book) => (
+							<li class="shelf-book">
+								<a class="shelf-book-link" href={readHref(book.id)} data-book-link={book.id}>
+									<span class="shelf-slot">
+										<BookCover
+											id={book.id}
+											title={book.title}
+											progress={book.progress?.ratio ?? null}
+										/>
+									</span>
+									<span class="visually-hidden">{book.title}</span>
+								</a>
+								<div class="shelf-book-meta">
+									<span class="shelf-book-state">{progressLabel(book.progress?.ratio)}</span>
+									<button
+										type="button"
+										class="shelf-more"
+										popovertarget={`menu-${book.id}`}
+										aria-label={`「${book.title}」の操作`}
+									>
+										…
+									</button>
+									<div class="shelf-menu" id={`menu-${book.id}`} popover>
+										<button
+											type="button"
+											class="shelf-menu-item danger"
+											data-delete-book={book.id}
+											data-delete-title={book.title}
+										>
+											削除
+										</button>
+									</div>
+								</div>
+							</li>
+						))}
+					</ul>
+				</section>
+			</div>
+		)}
+	</main>
+</Base>
+
+<script>
+	document.querySelectorAll<HTMLElement>("[data-book-link]").forEach((link) => {
+		link.addEventListener("click", () => {
+			const id = link.dataset.bookLink;
+			if (!id) return;
+			document.querySelectorAll<HTMLElement>(".cover").forEach((c) => {
+				c.style.viewTransitionName = "";
+			});
+			const cover = link.querySelector<HTMLElement>(".cover");
+			if (cover) cover.style.viewTransitionName = `book-${id}`;
+		});
+	});
+
+	document.querySelectorAll<HTMLButtonElement>("[data-delete-book]").forEach((btn) => {
+		btn.addEventListener("click", async () => {
+			const id = btn.dataset.deleteBook;
+			const title = btn.dataset.deleteTitle ?? "";
+			if (!id || !confirm(`「${title}」を削除しますか？`)) return;
+			btn.disabled = true;
+			try {
+				const res = await fetch("/_emdash/api/plugins/lukurauha-library/remove", {
+					method: "POST",
+					credentials: "same-origin",
+					headers: {
+						"Content-Type": "application/json",
+						"X-EmDash-Request": "1",
+					},
+					body: JSON.stringify({ id }),
+				});
+				if (!res.ok) throw new Error("DELETE_FAILED");
+				location.reload();
+			} catch {
+				btn.disabled = false;
+				alert("通信できませんでした。少し待ってから、もう一度試してください。");
+			}
+		});
+	});
+</script>
+
+<style>
+	.intro {
+		display: grid;
+		grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+		align-items: center;
+		gap: clamp(2rem, 6vw, 6rem);
+		padding-block: clamp(2rem, 6vw, 5.5rem) clamp(3rem, 7vw, 6rem);
+	}
+	.intro-copy {
+		display: grid;
+		gap: 1.5rem;
+		max-width: 34rem;
+	}
+	.intro-actions {
+		display: grid;
+		justify-items: start;
+		gap: 0.9rem;
+	}
+	h1 {
+		font-size: clamp(2rem, 1.2rem + 2.6vw, 3.4rem);
+		font-weight: 800;
+		line-height: 1.28;
+		letter-spacing: 0.03em;
+	}
+	h1 span {
+		display: inline-block;
+		white-space: nowrap;
+	}
+	.lede {
+		font-size: var(--step-1);
+		color: var(--ink-soft);
+		line-height: 1.85;
+		max-width: 30em;
+	}
+	.library {
+		padding-block: clamp(1rem, 3vw, 2rem) 5rem;
+	}
+	@media (max-width: 52rem) {
+		.intro {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

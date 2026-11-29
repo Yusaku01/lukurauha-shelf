@@ -1,0 +1,28 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+
+  # Covers the whole pnpm workspace.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Wait past minimumReleaseAge in pnpm-workspace.yaml (1 day) with margin,
+    # so every proposed version installs; majors wait a week.
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    # Majors break out into their own PRs for separate review.
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
+      production-dependencies:
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 10

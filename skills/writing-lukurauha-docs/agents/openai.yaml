@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write lukurauha docs"
+  short_description: "lukurauha shelf の日本語ドキュメントを、正確で自然に書く"
+  default_prompt: "Use $writing-lukurauha-docs to revise this documentation for accuracy, clarity, and natural Japanese."

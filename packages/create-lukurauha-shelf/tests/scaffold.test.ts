@@ -1,0 +1,62 @@
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import { scaffoldProject } from "../src/cli.js";
+
+describe("create-lukurauha-shelf", () => {
+	const tempDirs: string[] = [];
+
+	afterEach(async () => {
+		for (const dir of tempDirs.splice(0)) {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	it("scaffolds a complete Astro + EmDash project", async () => {
+		const root = await mkdtemp(path.join(os.tmpdir(), "lukurauha-scaffold-"));
+		tempDirs.push(root);
+		const target = path.join(root, "My Reading Shelf");
+
+		const result = await scaffoldProject(target, { title: "わたしの本棚" });
+		expect(result.packageName).toBe("my-reading-shelf");
+
+		const pkg = JSON.parse(await readFile(path.join(target, "package.json"), "utf8")) as {
+			name: string;
+			dependencies: Record<string, string>;
+		};
+		expect(pkg.name).toBe("my-reading-shelf");
+		expect(pkg.dependencies["@lukurauha/shelf"]).toBeDefined();
+
+		const astroConfig = await readFile(path.join(target, "astro.config.mjs"), "utf8");
+		expect(astroConfig).toContain("libraryPlugin()");
+		expect(astroConfig).toContain('"わたしの本棚"');
+
+		const agents = await readFile(path.join(target, "AGENTS.md"), "utf8");
+		expect(agents).toContain("node_modules/@lukurauha/shelf/docs/README.md");
+		expect(agents).toContain("https://shelf.lukurauha.me/llms.txt");
+
+		for (const rel of [
+			".gitignore",
+			"src/live.config.ts",
+			"src/styles/custom.css",
+			"seed/seed.json",
+			"public/favicon.svg",
+			"README.md",
+			"tsconfig.json",
+		]) {
+			expect(existsSync(path.join(target, rel))).toBe(true);
+		}
+	});
+
+	it("refuses a non-empty target directory", async () => {
+		const root = await mkdtemp(path.join(os.tmpdir(), "lukurauha-nonempty-"));
+		tempDirs.push(root);
+		await writeFile(path.join(root, "existing.txt"), "keep", "utf8");
+
+		await expect(scaffoldProject(root)).rejects.toThrow("not empty");
+	});
+});

@@ -1,0 +1,257 @@
+---
+import config from "virtual:lukurauha-shelf/config";
+
+import Base from "../layouts/Base.astro";
+import { listUserBooks } from "../lib/server/library";
+import { loginUrl, shelfPath } from "../lib/ui/paths";
+
+const user = Astro.locals.user;
+const books = user ? await listUserBooks(Astro.locals, Astro.url.origin) : [];
+const totalBytes = books.reduce((n, b) => n + b.bytes, 0);
+const totalMb = totalBytes / 1024 / 1024;
+const usageLabel = books.length
+	? `${books.length}冊・${totalMb < 0.1 ? "0.1 MB 未満" : `${totalMb.toFixed(1)} MB`}`
+	: "まだ本はありません";
+const host = Astro.url.host;
+const accountLabel = user ? user.name || user.email || "あなた" : "";
+---
+
+<Base title="設定" showAddAction={Boolean(user)}>
+	<main class="wrap settings">
+		<h1>設定</h1>
+
+		<section class="group" aria-labelledby="account-title">
+			<h2 id="account-title">アカウントと本棚</h2>
+			{user ? (
+				<div class="card">
+					<div class="row">
+						<span class="badge" aria-hidden="true">
+							<svg viewBox="0 0 20 20" width="18" height="18">
+								<path
+									d="M6 15.5h8.25a3.25 3.25 0 0 0 .4-6.48A4.75 4.75 0 0 0 5.5 8.1 3.75 3.75 0 0 0 6 15.5Z"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.6"
+									stroke-linejoin="round"
+								/>
+							</svg>
+						</span>
+						<div class="row-text">
+							<p class="row-title">{accountLabel} のアカウント</p>
+							<p class="note">
+								本は {host} のサーバーに保存されています（{usageLabel}）。
+							</p>
+						</div>
+					</div>
+					<div class="actions">
+						<button type="button" class="btn btn-quiet" data-signout>
+							サインアウト
+						</button>
+					</div>
+					<details class="danger-zone">
+						<summary>サーバーに預けた本を消す</summary>
+						<p class="note">
+							サーバーからこのアカウントの本をすべて削除します。消した本は元に戻せません。
+						</p>
+						<button
+							type="button"
+							class="btn btn-quiet danger"
+							data-delete-all
+							disabled={books.length === 0}
+						>
+							サーバーの本をすべて削除
+						</button>
+					</details>
+				</div>
+			) : (
+				<div class="card">
+					<p>本を開いたり、別の端末で続きを読んだりするにはサインインが必要です。</p>
+					<a class="btn btn-primary" href={loginUrl(shelfPath("/settings/", config.basePath))}>
+						サインイン
+					</a>
+				</div>
+			)}
+		</section>
+
+		<section class="group" aria-labelledby="device-title">
+			<h2 id="device-title">この端末</h2>
+			<div class="card">
+				<fieldset class="theme">
+					<legend>画面の色</legend>
+					<label>
+						<input type="radio" name="theme" value="auto" /> 端末に合わせる
+					</label>
+					<label>
+						<input type="radio" name="theme" value="light" /> 明るい
+					</label>
+					<label>
+						<input type="radio" name="theme" value="dark" /> 暗い
+					</label>
+				</fieldset>
+			</div>
+		</section>
+
+		{(config.links.about || config.links.privacy) && (
+			<section class="group" aria-labelledby="about-title">
+				<h2 id="about-title">このサイトについて</h2>
+				<div class="card links">
+					{config.links.about && <a href={config.links.about}>{config.title} について</a>}
+					{config.links.privacy && <a href={config.links.privacy}>データの扱い</a>}
+				</div>
+			</section>
+		)}
+	</main>
+</Base>
+
+<script>
+	document.querySelector("[data-signout]")?.addEventListener("click", async () => {
+		await fetch("/_emdash/api/auth/logout", {
+			method: "POST",
+			credentials: "same-origin",
+			headers: { "X-EmDash-Request": "1" },
+		}).catch(() => {});
+		location.reload();
+	});
+
+	document.querySelector("[data-delete-all]")?.addEventListener("click", async (e) => {
+		if (!confirm("サーバーに預けた本をすべて削除しますか？\n消した本は元に戻せません。")) return;
+		const btn = e.currentTarget as HTMLButtonElement;
+		btn.setAttribute("aria-busy", "true");
+		try {
+			const res = await fetch("/_emdash/api/plugins/lukurauha-library/clear", {
+				method: "POST",
+				credentials: "same-origin",
+				headers: { "X-EmDash-Request": "1" },
+			});
+			if (!res.ok) throw new Error("CLEAR_FAILED");
+			location.reload();
+		} catch {
+			btn.removeAttribute("aria-busy");
+			alert("削除できませんでした。通信を確かめて、もう一度試してください。");
+		}
+	});
+
+	const theme = (() => {
+		try {
+			return localStorage.getItem("lukurauha:theme") ?? "auto";
+		} catch {
+			return "auto";
+		}
+	})();
+	document.querySelectorAll<HTMLInputElement>('input[name="theme"]').forEach((i) => {
+		i.checked = i.value === theme;
+		i.addEventListener("change", () => {
+			try {
+				if (i.value === "auto") localStorage.removeItem("lukurauha:theme");
+				else localStorage.setItem("lukurauha:theme", i.value);
+			} catch {}
+			if (i.value === "auto") delete document.documentElement.dataset.theme;
+			else document.documentElement.dataset.theme = i.value;
+		});
+	});
+</script>
+
+<style>
+	.settings {
+		max-width: 40rem;
+		padding-block: clamp(1rem, 3vw, 2rem) 5rem;
+	}
+	h1 {
+		font-size: var(--step-3);
+		margin-bottom: 2rem;
+	}
+	.group + .group {
+		margin-top: 2.5rem;
+	}
+	.group h2 {
+		font-family: var(--font-ui-stack);
+		font-size: var(--step--1);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		color: var(--muted);
+		margin: 0 0 0.75rem 0.25rem;
+	}
+	.card {
+		display: grid;
+		gap: 1rem;
+		justify-items: start;
+		padding: 1.25rem;
+		border-radius: 16px;
+		background: var(--surface);
+	}
+	.card > p:first-child {
+		line-height: 1.8;
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		width: 100%;
+	}
+	.row-text {
+		flex: 1;
+		display: grid;
+		gap: 0.15rem;
+		min-width: 0;
+	}
+	.row-title {
+		font-weight: 600;
+	}
+	.badge {
+		display: grid;
+		place-items: center;
+		width: 2.4rem;
+		height: 2.4rem;
+		border-radius: 50%;
+		color: var(--ink);
+		background: color-mix(in oklab, var(--lamp) 30%, transparent);
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+	.danger {
+		color: var(--danger);
+	}
+	.danger-zone {
+		width: 100%;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--rule);
+	}
+	.danger-zone summary {
+		cursor: pointer;
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+	.danger-zone[open] {
+		display: grid;
+		gap: 0.75rem;
+		justify-items: start;
+	}
+	.theme {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.theme legend {
+		width: 100%;
+		margin-bottom: 0.5rem;
+		font-weight: 600;
+	}
+	.theme label {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		cursor: pointer;
+	}
+	.theme input {
+		accent-color: var(--lamp);
+	}
+	.links {
+		gap: 0.6rem;
+	}
+</style>

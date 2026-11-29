@@ -1,0 +1,54 @@
+---
+import Default from "@astrojs/starlight/components/Footer.astro";
+import SocialIcons from "@astrojs/starlight/components/SocialIcons.astro";
+
+const isSplash = Astro.locals.starlightRoute.entry.data.template === "splash";
+const isJa = Astro.locals.starlightRoute.locale === "ja";
+const docsHref = isJa ? "/ja/docs/" : "/docs/";
+const docsLabel = isJa ? "ドキュメント" : "Docs";
+---
+
+{isSplash ? (
+	<footer class="lp-footer">
+		<p>© 2026 lukurauha</p>
+		<nav aria-label={isJa ? "フッター" : "Footer"}>
+			<a href={docsHref}>{docsLabel}</a>
+			<SocialIcons />
+		</nav>
+	</footer>
+) : (
+	<Default />
+)}
+
+<style>
+	.lp-footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem 1.5rem;
+		margin-top: clamp(5rem, 11vw, 8rem);
+		padding-top: 1.75rem;
+		border-top: 1px solid var(--sl-color-hairline);
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+	.lp-footer p {
+		margin: 0;
+		font-weight: 500;
+	}
+	.lp-footer nav {
+		display: flex;
+		align-items: center;
+		gap: 1.25rem;
+	}
+	.lp-footer a {
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+	}
+	.lp-footer a:hover {
+		color: var(--sl-color-white);
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+</style>

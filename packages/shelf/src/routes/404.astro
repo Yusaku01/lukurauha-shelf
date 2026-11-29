@@ -1,0 +1,30 @@
+---
+import config from "virtual:lukurauha-shelf/config";
+
+import Base from "../layouts/Base.astro";
+import { shelfPath } from "../lib/ui/paths";
+
+Astro.response.status = 404;
+---
+
+<Base title="ページが見つかりません">
+	<main class="wrap nf">
+		<h1>このページはありません</h1>
+		<p>アドレスが変わったか、削除されたページです。</p>
+		<a class="btn btn-primary" href={shelfPath("/", config.basePath)}>
+			ホームへ
+		</a>
+	</main>
+</Base>
+
+<style>
+	.nf {
+		display: grid;
+		gap: 1rem;
+		justify-items: start;
+		padding-block: 4rem;
+	}
+	.nf h1 {
+		font-size: var(--step-3);
+	}
+</style>

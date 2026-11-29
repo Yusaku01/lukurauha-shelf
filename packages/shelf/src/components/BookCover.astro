@@ -1,0 +1,25 @@
+---
+import { coverFor } from "../lib/book/cover";
+
+interface Props {
+	id: string;
+	title: string;
+	size?: "m" | "l";
+	progress?: number | null;
+}
+
+const { id, title, size = "m", progress = null } = Astro.props;
+const { cloth } = coverFor(id);
+const read = progress && progress > 0 ? String(Math.min(1, progress)) : undefined;
+const style = [
+	`--cloth:${cloth.bg}`,
+	`--cloth-ink:${cloth.ink}`,
+	...(read ? [`--read:${read}`] : []),
+].join(";");
+---
+
+<div class={`cover cover-${size}`} style={style} aria-hidden="true">
+	<span class="cover-title" data-long={title.length > 28 ? "true" : undefined}>
+		{title}
+	</span>
+</div>

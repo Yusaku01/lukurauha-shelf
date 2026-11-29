@@ -1,0 +1,23 @@
+# Git hooks. Installed by `pnpm install` (the `prepare` script runs `lefthook install`).
+# Skip once with `LEFTHOOK=0 git commit ...` when you really need to.
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      glob: "*.{js,mjs,ts,astro,json,jsonc,md,yml,yaml,css}"
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - name: lint
+      glob: "*.{js,mjs,ts,astro}"
+      run: pnpm exec oxlint --type-aware --deny-warnings {staged_files}
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: knip
+      run: pnpm knip
+    - name: typecheck
+      run: pnpm check
+    - name: test
+      run: pnpm test

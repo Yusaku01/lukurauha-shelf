@@ -1,0 +1,138 @@
+export interface PagerOptions {
+	gap?: number;
+	spreadAt?: number;
+	onChange?: (state: PagerState) => void;
+}
+
+export interface PagerState {
+	page: number;
+	pages: number;
+	ratio: number;
+}
+
+export class Pager {
+	private page = 0;
+	private pages = 1;
+	private step = 0;
+	private ro: ResizeObserver;
+	private raf = 0;
+
+	constructor(
+		private viewport: HTMLElement,
+		private track: HTMLElement,
+		private opts: PagerOptions = {},
+	) {
+		this.ro = new ResizeObserver(() => this.schedule());
+		this.ro.observe(viewport);
+	}
+
+	private schedule() {
+		cancelAnimationFrame(this.raf);
+		this.raf = requestAnimationFrame(() => this.layout());
+	}
+
+	layout(keepRatio = this.ratio) {
+		const w = this.viewport.clientWidth;
+		const h = this.viewport.clientHeight;
+		if (!w || !h) return;
+		const gap = this.opts.gap ?? 48;
+		const spread = !!this.opts.spreadAt && w >= this.opts.spreadAt;
+		const colW = spread ? (w - gap) / 2 : w;
+		this.track.style.columnWidth = `${colW}px`;
+		this.track.style.columnGap = `${gap}px`;
+		this.track.style.setProperty("--page-h", `${h}px`);
+		this.viewport.dataset.spread = spread ? "true" : "false";
+		this.step = w + gap;
+		this.viewport.dataset.instant = "";
+		// scrollWidth includes every overflowing column
+		const cols = Math.max(1, Math.round((this.track.scrollWidth + gap) / (colW + gap)));
+		this.pages = Math.max(1, Math.ceil(cols / (spread ? 2 : 1)));
+		this.go(Math.round(keepRatio * (this.pages - 1)));
+		requestAnimationFrame(() => delete this.viewport.dataset.instant);
+	}
+
+	get ratio() {
+		return this.pages > 1 ? this.page / (this.pages - 1) : 0;
+	}
+
+	get state(): PagerState {
+		return { page: this.page, pages: this.pages, ratio: this.ratio };
+	}
+
+	go(page: number) {
+		this.page = Math.min(Math.max(0, page), this.pages - 1);
+		const dir = getComputedStyle(this.track).direction === "rtl" ? 1 : -1;
+		this.track.style.transform = `translate3d(${dir * this.page * this.step}px,0,0)`;
+		this.opts.onChange?.(this.state);
+	}
+
+	next() {
+		if (this.page < this.pages - 1) this.go(this.page + 1);
+		return this.page;
+	}
+
+	prev() {
+		if (this.page > 0) this.go(this.page - 1);
+		return this.page;
+	}
+}
+
+export function bindPagerInput(
+	pager: Pager,
+	surface: HTMLElement,
+	opts: { onTapCenter?: () => void } = {},
+) {
+	const onKey = (e: KeyboardEvent) => {
+		if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+		const t = e.target as HTMLElement | null;
+		if (t?.closest("input, textarea, select, [contenteditable], dialog")) return;
+		if (["ArrowRight", "PageDown", " ", "j"].includes(e.key) && !(e.key === " " && e.shiftKey)) {
+			e.preventDefault();
+			pager.next();
+		} else if (["ArrowLeft", "PageUp", "k"].includes(e.key) || (e.key === " " && e.shiftKey)) {
+			e.preventDefault();
+			pager.prev();
+		} else if (e.key === "Home") {
+			pager.go(0);
+		} else if (e.key === "End") {
+			pager.go(Number.MAX_SAFE_INTEGER);
+		}
+	};
+
+	let x0 = 0;
+	let y0 = 0;
+	let t0 = 0;
+	const onDown = (e: PointerEvent) => {
+		x0 = e.clientX;
+		y0 = e.clientY;
+		t0 = performance.now();
+	};
+	const onUp = (e: PointerEvent) => {
+		const dx = e.clientX - x0;
+		const dy = e.clientY - y0;
+		const dt = performance.now() - t0;
+		if ((e.target as HTMLElement).closest("a, button, summary, img")) return;
+		if (window.getSelection()?.toString()) return;
+		if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 700) {
+			if (dx < 0) pager.next();
+			else pager.prev();
+			return;
+		}
+		if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
+			const rect = surface.getBoundingClientRect();
+			const x = (e.clientX - rect.left) / rect.width;
+			if (x < 0.3) pager.prev();
+			else if (x > 0.7) pager.next();
+			else opts.onTapCenter?.();
+		}
+	};
+
+	window.addEventListener("keydown", onKey);
+	surface.addEventListener("pointerdown", onDown);
+	surface.addEventListener("pointerup", onUp);
+	return () => {
+		window.removeEventListener("keydown", onKey);
+		surface.removeEventListener("pointerdown", onDown);
+		surface.removeEventListener("pointerup", onUp);
+	};
+}

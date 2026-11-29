@@ -1,0 +1,144 @@
+import type { AstroIntegration } from "astro";
+import { fontProviders } from "astro/config";
+
+import { normalizeOptions, type ShelfFontVar, type ShelfOptions } from "./options.js";
+import { vitePluginShelfVirtualModules } from "./virtual-modules.js";
+
+export { libraryPlugin, PLUGIN_ID, MAX_SOURCE_BYTES, MAX_BOOKS_PER_USER } from "./plugin.js";
+export {
+	normalizeOptions,
+	type ResolvedShelfConfig,
+	type ShelfComponentOverrides,
+	type ShelfFontVar,
+	type ShelfLinksOptions,
+	type ShelfOptions,
+} from "./options.js";
+
+const DEFAULT_FONT_DEFS = [
+	{
+		provider: fontProviders.google(),
+		name: "Literata",
+		cssVariable: "--font-latin" as ShelfFontVar,
+		weights: ["400 800"] as [string, ...string[]],
+		subsets: ["latin", "latin-ext"] as [string, ...string[]],
+		fallbacks: [] as string[],
+	},
+	{
+		provider: fontProviders.google(),
+		name: "Noto Sans JP",
+		cssVariable: "--font-gothic" as ShelfFontVar,
+		weights: ["300 700"] as [string, ...string[]],
+		subsets: ["latin", "japanese"] as [string, ...string[]],
+		fallbacks: ["sans-serif"],
+	},
+	{
+		provider: fontProviders.google(),
+		name: "Noto Serif JP",
+		cssVariable: "--font-mincho" as ShelfFontVar,
+		weights: ["400 800"] as [string, ...string[]],
+		subsets: ["japanese"] as [string, ...string[]],
+		fallbacks: ["serif"],
+	},
+];
+
+const VIRTUAL_TYPES_DECLARATION = `declare module "virtual:lukurauha-shelf/config" {
+	const config: import("@lukurauha/shelf").ResolvedShelfConfig;
+	export default config;
+}
+declare module "virtual:lukurauha-shelf/user-css" {}
+declare module "virtual:lukurauha-shelf/components/Header" {
+	const Header: import("astro/runtime/server/index.js").AstroComponentFactory;
+	export default Header;
+}
+declare module "virtual:lukurauha-shelf/components/Footer" {
+	const Footer: import("astro/runtime/server/index.js").AstroComponentFactory;
+	export default Footer;
+}
+declare module "virtual:lukurauha-shelf/components/Logo" {
+	const Logo: import("astro/runtime/server/index.js").AstroComponentFactory;
+	export default Logo;
+}
+declare module "virtual:lukurauha-shelf/components/Head" {
+	const Head: import("astro/runtime/server/index.js").AstroComponentFactory;
+	export default Head;
+}
+`;
+
+export default function lukurauhaShelf(options: ShelfOptions = {}): AstroIntegration {
+	const resolved = normalizeOptions(options);
+
+	return {
+		name: "@lukurauha/shelf",
+		hooks: {
+			"astro:config:setup": ({ config, injectRoute, updateConfig }) => {
+				const existingFontVars = new Set((config.fonts ?? []).map((f) => f.cssVariable));
+				const fontsToAdd = resolved.fonts
+					? DEFAULT_FONT_DEFS.filter((f) => !existingFontVars.has(f.cssVariable))
+					: [];
+
+				const activeFontVars: ShelfFontVar[] = [];
+				for (const def of DEFAULT_FONT_DEFS) {
+					if (existingFontVars.has(def.cssVariable) || resolved.fonts) {
+						activeFontVars.push(def.cssVariable);
+					}
+				}
+				resolved.fontVars = activeFontVars;
+
+				const base = resolved.basePath;
+				injectRoute({
+					pattern: base || "/",
+					entrypoint: "@lukurauha/shelf/routes/index.astro",
+					prerender: false,
+				});
+				injectRoute({
+					pattern: `${base}/read`,
+					entrypoint: "@lukurauha/shelf/routes/read.astro",
+					prerender: false,
+				});
+				injectRoute({
+					pattern: `${base}/settings`,
+					entrypoint: "@lukurauha/shelf/routes/settings.astro",
+					prerender: false,
+				});
+				if (resolved.cmsPages) {
+					injectRoute({
+						pattern: "/[slug]",
+						entrypoint: "@lukurauha/shelf/routes/[slug].astro",
+						prerender: false,
+					});
+				}
+				if (!resolved.disable404Route) {
+					injectRoute({
+						pattern: "/404",
+						entrypoint: "@lukurauha/shelf/routes/404.astro",
+						prerender: false,
+					});
+				}
+
+				const usesCloudflare =
+					config.adapter?.name === "@astrojs/cloudflare" ||
+					config.integrations.some(({ name }) => name === "@astrojs/cloudflare");
+
+				updateConfig({
+					...(fontsToAdd.length > 0 ? { fonts: fontsToAdd } : {}),
+					vite: {
+						plugins: [vitePluginShelfVirtualModules(resolved, config.root)],
+						...(usesCloudflare
+							? {
+									ssr: {
+										noExternal: ["@lukurauha/shelf"],
+									},
+								}
+							: {}),
+					},
+				});
+			},
+			"astro:config:done": ({ injectTypes }) => {
+				injectTypes({
+					filename: "virtual.d.ts",
+					content: VIRTUAL_TYPES_DECLARATION,
+				});
+			},
+		},
+	};
+}

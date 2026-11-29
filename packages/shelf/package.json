@@ -1,0 +1,98 @@
+{
+	"name": "@lukurauha/shelf",
+	"version": "0.1.0",
+	"description": "Astro integration and EmDash plugin for lukurauha shelf — a quiet, paged reading shelf.",
+	"license": "MIT",
+	"author": {
+		"name": "Yusaku Nagatani",
+		"url": "https://github.com/Yusaku01"
+	},
+	"homepage": "https://shelf.lukurauha.me",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Yusaku01/lukurauha-shelf.git",
+		"directory": "packages/shelf"
+	},
+	"bugs": {
+		"url": "https://github.com/Yusaku01/lukurauha-shelf/issues"
+	},
+	"keywords": [
+		"astro",
+		"astro-integration",
+		"emdash",
+		"emdash-plugin",
+		"bookshelf",
+		"reading",
+		"markdown",
+		"self-hosted"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
+	"files": [
+		"dist",
+		"src/routes",
+		"src/layouts",
+		"src/components",
+		"src/lib",
+		"src/styles",
+		"src/virtual.d.ts",
+		"seed",
+		"docs",
+		"README.md"
+	],
+	"sideEffects": ["**/*.astro", "**/*.css"],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./plugin": {
+			"types": "./dist/plugin.d.ts",
+			"import": "./dist/plugin.js"
+		},
+		"./loader": {
+			"types": "./dist/loader.d.ts",
+			"import": "./dist/loader.js"
+		},
+		"./routes/*": "./src/routes/*",
+		"./components/*": "./src/components/*",
+		"./layouts/*": "./src/layouts/*",
+		"./styles/*": "./src/styles/*",
+		"./seed": "./seed/seed.json",
+		"./docs/*": "./docs/*"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"check": "tsc -p tsconfig.json",
+		"prepack": "node ../../scripts/sync-package-docs.mjs && pnpm build",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"marked": "18.3.0",
+		"sanitize-html": "2.18.2",
+		"zod": "4.6.7"
+	},
+	"peerDependencies": {
+		"@astrojs/react": ">=7.0.0",
+		"astro": ">=7.0.0",
+		"emdash": ">=1.6.0",
+		"react": ">=19.0.0",
+		"react-dom": ">=19.0.0"
+	},
+	"devDependencies": {
+		"@astrojs/react": "7.1.9",
+		"@types/node": "24.10.13",
+		"@types/sanitize-html": "2.16.2",
+		"astro": "7.4.13",
+		"emdash": "1.6.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"typescript": "6.0.3",
+		"vitest": "5.1.2"
+	}
+}

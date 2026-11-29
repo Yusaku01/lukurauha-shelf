@@ -1,0 +1,327 @@
+---
+import { Code } from "@astrojs/starlight/components";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+
+interface Props {
+	locale: "en" | "ja";
+}
+
+const { locale } = Astro.props;
+
+const COPY = {
+	en: {
+		lang: "en",
+		title: "lukurauha shelf — Turn long texts into a quiet book",
+		description:
+			"Turn long Markdown, text, and HTML into a quiet, paged reading shelf. Built with Astro and EmDash.",
+		featuresLabel: "Features",
+		features: [
+			{
+				title: "Jump straight in",
+				body: "Drop in a .md, .txt, or .html file, or simply paste your text. It saves automatically and opens right to the first page.",
+			},
+			{
+				title: "Read at your own pace",
+				body: "Switch between single-page and two-page views, then tune the font, spacing, and background tone to fit your eyes.",
+			},
+			{
+				title: "Private by default",
+				body: "Your books are stored under isolated user keys in the EmDash plugin, keeping them completely hidden from public lists and search.",
+			},
+			{
+				title: "Light on the browser",
+				body: "All Markdown parsing and HTML sanitization happen on the server with Astro SSR, so your browser never has to carry the extra weight.",
+			},
+			{
+				title: "Pick up anywhere",
+				body: "Log in from any device to pull up your library and continue reading right where you left off.",
+			},
+			{
+				title: "Make it yours",
+				body: "Deploy it to Node.js or Cloudflare Workers, tweak the styles however you like, and invite friends and family along.",
+			},
+		],
+		startLabel: "Quick start",
+		newProjectTitle: "Start a new shelf",
+		newProjectDesc: "Scaffold a standalone Astro + EmDash project configured with SQLite.",
+		newProjectLink: "Getting Started →",
+		newProjectHref: "/docs/getting-started/",
+		existingTitle: "Add to Astro + EmDash",
+		existingDesc: "Mount the reading shelf as an integration and native EmDash plugin.",
+		selfHostLink: "Self-Hosting →",
+		selfHostHref: "/docs/self-hosting/",
+		customizingLink: "Customizing →",
+		customizingHref: "/docs/customizing/",
+	},
+	ja: {
+		lang: "ja",
+		title: "lukurauha shelf — 長い文章を、静かな一冊の本に",
+		description:
+			"手元の長い文章を、ページをめくって読む一冊の本に。Astro と EmDash で動く、オープンソースの読書アプリ。",
+		featuresLabel: "特徴",
+		features: [
+			{
+				title: "渡すとすぐ一ページ目へ",
+				body: ".md・.txt・.html ファイルや貼り付けた文章を保存し、確認画面なしでそのまま本文を開きます。",
+			},
+			{
+				title: "一ページずつ、静かに読む",
+				body: "見えるのは一画面（広い画面では見開き）だけ。文字の大きさ、書体、行間、紙の色を端末ごとに調整できます。",
+			},
+			{
+				title: "ユーザーごとに非公開で保存",
+				body: "本は EmDash プラグインストレージにアカウント別で保存され、公開ページや検索には出ません。",
+			},
+			{
+				title: "変換も無害化もサーバー完結",
+				body: "Markdown 変換と HTML サニタイズは Astro SSR 側で行い、ブラウザへ変換ライブラリを送りません。",
+			},
+			{
+				title: "同じアカウントでどの端末でも",
+				body: "別の端末でも同じサーバーへサインインするだけで、本棚と読んだ位置から続きを開けます。",
+			},
+			{
+				title: "自分のサーバーで自由に調整",
+				body: "Node.js や Cloudflare Workers で運用でき、CSS トークンやヘッダー部品の差し替え、招待制共有に対応します。",
+			},
+		],
+		startLabel: "すぐ始める",
+		newProjectTitle: "新しいサイトを作る",
+		newProjectDesc: "SQLite 構成の Astro + EmDash プロジェクトをそのまま作成します。",
+		newProjectLink: "手元で動かす →",
+		newProjectHref: "/ja/docs/getting-started/",
+		existingTitle: "既存サイトに追加する",
+		existingDesc: "使っている Astro + EmDash サイトへ本棚とプラグインを組み込みます。",
+		selfHostLink: "公開する →",
+		selfHostHref: "/ja/docs/self-hosting/",
+		customizingLink: "見た目を変える →",
+		customizingHref: "/ja/docs/customizing/",
+	},
+} as const;
+
+const c = COPY[locale];
+
+const cliSnippet = `pnpm create lukurauha-shelf my-shelf
+cd my-shelf
+pnpm install
+pnpm dev`;
+
+const integrationSnippet = `import lukurauhaShelf, {
+  libraryPlugin,
+} from "@lukurauha/shelf";
+
+export default defineConfig({
+  integrations: [
+    emdash({ plugins: [libraryPlugin()] }),
+    lukurauhaShelf({ basePath: "/shelf" }),
+  ],
+});`;
+---
+
+<StarlightPage
+	lang={c.lang}
+	frontmatter={{
+		title: c.title,
+		description: c.description,
+		template: "splash",
+		pagefind: false,
+		editUrl: false,
+		hero: { title: "lukurauha shelf" },
+	}}
+>
+	<div class="not-content lp-sections">
+		<section aria-label={c.featuresLabel} class="lp-bento">
+			{c.features.map((f, i) => (
+				<article class="lp-cell">
+					<span class="lp-cell-index" aria-hidden="true">
+						0{i + 1}
+					</span>
+					<h2>{f.title}</h2>
+					<p>{f.body}</p>
+				</article>
+			))}
+		</section>
+
+		<section aria-label={c.startLabel} class="lp-quickstart">
+			<div class="lp-panel">
+				<div class="lp-panel-head">
+					<div>
+						<h2>{c.newProjectTitle}</h2>
+						<p>{c.newProjectDesc}</p>
+					</div>
+					<a href={c.newProjectHref}>{c.newProjectLink}</a>
+				</div>
+				<div class="lp-panel-code lp-panel-terminal">
+					<Code code={cliSnippet} lang="sh" frame="terminal" title="Terminal" />
+				</div>
+			</div>
+
+			<div class="lp-panel">
+				<div class="lp-panel-head">
+					<div>
+						<h2>{c.existingTitle}</h2>
+						<p>{c.existingDesc}</p>
+					</div>
+					<div class="lp-panel-links">
+						<a href={c.selfHostHref}>{c.selfHostLink}</a>
+						<a href={c.customizingHref}>{c.customizingLink}</a>
+					</div>
+				</div>
+				<div class="lp-panel-code">
+					<Code code={integrationSnippet} lang="js" frame="code" title="astro.config.mjs" />
+				</div>
+			</div>
+		</section>
+	</div>
+</StarlightPage>
+
+<style>
+	.lp-sections {
+		--lp-border: var(--sl-color-gray-4);
+		display: grid;
+		gap: clamp(4rem, 10vw, 7rem);
+	}
+
+	.lp-bento {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1px;
+		background: var(--lp-border);
+		border: 1px solid var(--lp-border);
+		border-radius: 1rem;
+		overflow: hidden;
+	}
+
+	.lp-cell {
+		display: grid;
+		align-content: start;
+		gap: 0.55rem;
+		padding: 1.5rem 1.5rem 1.75rem;
+		background: var(--sl-color-bg);
+	}
+
+	.lp-cell-index {
+		font-family: var(--__sl-font-mono);
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		color: var(--lamp);
+	}
+
+	.lp-cell h2 {
+		margin: 0;
+		font-family: var(--font-ui-stack);
+		font-size: 1.0625rem;
+		font-weight: 700;
+		line-height: 1.35;
+		color: var(--sl-color-white);
+	}
+
+	.lp-cell p {
+		margin: 0;
+		font-size: 0.9rem;
+		line-height: 1.65;
+		color: var(--sl-color-gray-2);
+	}
+
+	.lp-quickstart {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.25rem;
+	}
+
+	.lp-panel {
+		display: flex;
+		flex-direction: column;
+		border: 1px solid var(--lp-border);
+		border-radius: 1rem;
+		background: var(--sl-color-gray-6);
+		overflow: hidden;
+	}
+
+	.lp-panel-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.75rem 1rem;
+		padding: 1.25rem 1.35rem;
+		background: var(--sl-color-bg);
+		border-bottom: 1px solid var(--lp-border);
+	}
+
+	.lp-panel-head h2 {
+		margin: 0;
+		font-family: var(--font-ui-stack);
+		font-size: 1rem;
+		font-weight: 700;
+		color: var(--sl-color-white);
+	}
+
+	.lp-panel-head p {
+		margin: 0.25rem 0 0;
+		font-size: 0.85rem;
+		color: var(--sl-color-gray-3);
+	}
+
+	.lp-panel-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.85rem;
+	}
+
+	.lp-panel-head a {
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--lamp);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.lp-panel-head a:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+
+	.lp-panel-code {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		padding: 0.85rem;
+		background: color-mix(in oklab, var(--sl-color-gray-6) 55%, var(--sl-color-bg));
+	}
+
+	.lp-panel-code :global(.expressive-code),
+	.lp-panel-code :global(.expressive-code .frame) {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin: 0;
+	}
+
+	.lp-panel-code :global(.expressive-code pre) {
+		flex: 1;
+	}
+
+	.lp-panel-terminal :global(.ec-line .code::before) {
+		content: "$ ";
+		color: var(--lamp);
+		font-weight: 600;
+		user-select: none;
+	}
+
+	@media (max-width: 58rem) {
+		.lp-bento {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.lp-quickstart {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 36rem) {
+		.lp-bento {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

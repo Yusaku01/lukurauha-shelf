@@ -1,0 +1,26 @@
+{
+  "name": "@lukurauha/docs",
+  "private": true,
+  "type": "module",
+  "description": "shelf.lukurauha.me — the project site and documentation.",
+  "license": "MIT",
+  "author": {
+    "name": "Yusaku Nagatani",
+    "url": "https://github.com/Yusaku01"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.0",
+    "astro": "7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "24.10.13",
+    "typescript": "6.0.3"
+  }
+}

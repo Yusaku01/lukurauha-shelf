@@ -1,0 +1,505 @@
+---
+import config from "virtual:lukurauha-shelf/config";
+
+import Base from "../layouts/Base.astro";
+import { getUserBook } from "../lib/server/library";
+import { loginUrl, shelfPath } from "../lib/ui/paths";
+
+import "../styles/book.css";
+
+if (!Astro.locals.user) {
+	return Astro.redirect(loginUrl(Astro.url.pathname + Astro.url.search));
+}
+
+const id = Astro.url.searchParams.get("book");
+const book = id ? await getUserBook(Astro.locals, Astro.url.origin, id) : null;
+if (!book) {
+	Astro.response.status = 404;
+}
+
+const homeHref = shelfPath("/", config.basePath);
+---
+
+<Base title={book ? book.title : "本が見つかりません"} bare>
+	<div
+		class="reader"
+		data-reader
+		data-chrome="shown"
+		data-state={book ? "loading" : "error"}
+		data-book-id={book?.id ?? ""}
+		data-initial-ratio={String(book?.progress?.ratio ?? 0)}
+	>
+		<header class="reader-bar">
+			<a class="reader-back" href={homeHref} aria-label="本棚へ戻る">
+				<span aria-hidden="true">‹</span> 本棚
+			</a>
+			<p class="reader-title" data-reader-title>
+				{book?.title ?? ""}
+			</p>
+			<button
+				type="button"
+				class="reader-tool"
+				popovertarget="reader-settings"
+				aria-label="表示の調整"
+				hidden={!book}
+			>
+				<span aria-hidden="true" class="aa">
+					Aa
+				</span>
+			</button>
+		</header>
+
+		<main class="reader-stage" data-reader-stage>
+			{book ? (
+				<div class="reader-page">
+					<div class="pager" data-reader-viewport aria-roledescription="ページ">
+						<article
+							class="pager-track book-text"
+							data-reader-track
+							style={`view-transition-name: book-${book.id}`}
+							set:html={book.html}
+						/>
+					</div>
+				</div>
+			) : (
+				<div class="reader-message" data-reader-message>
+					<h1>この本は見つかりません</h1>
+					<p>削除されたか、別のアカウントの本棚にある可能性があります。</p>
+					<a class="btn btn-primary" href={homeHref}>
+						本棚へ戻る
+					</a>
+				</div>
+			)}
+		</main>
+
+		<footer class="reader-foot">
+			<span class="reader-meter" data-reader-meter aria-hidden="true"></span>
+			<span class="reader-count" data-reader-count aria-live="polite"></span>
+		</footer>
+
+		<div id="reader-settings" class="reader-settings" popover>
+			<fieldset>
+				<legend>文字の大きさ</legend>
+				<div class="stepper">
+					<button type="button" data-size="-1" aria-label="小さく">
+						A
+					</button>
+					<output data-size-value>100%</output>
+					<button type="button" data-size="1" aria-label="大きく" class="big">
+						A
+					</button>
+				</div>
+			</fieldset>
+			<fieldset>
+				<legend>書体</legend>
+				<div class="segmented faces">
+					<label class="face-sans">
+						<input type="radio" name="face" value="sans" checked />
+						ゴシック
+					</label>
+					<label class="face-mincho">
+						<input type="radio" name="face" value="mincho" />
+						明朝
+					</label>
+				</div>
+			</fieldset>
+			<fieldset>
+				<legend>行間</legend>
+				<div class="segmented">
+					<label>
+						<input type="radio" name="leading" value="1.8" />
+						詰める
+					</label>
+					<label>
+						<input type="radio" name="leading" value="1.95" checked />
+						標準
+					</label>
+					<label>
+						<input type="radio" name="leading" value="2.2" />
+						ゆったり
+					</label>
+				</div>
+			</fieldset>
+			<fieldset>
+				<legend>紙</legend>
+				<div class="segmented papers">
+					<label class="paper-white">
+						<input type="radio" name="paper" value="auto" checked />白
+					</label>
+					<label class="paper-sepia">
+						<input type="radio" name="paper" value="sepia" />
+						生成り
+					</label>
+					<label class="paper-night">
+						<input type="radio" name="paper" value="night" />夜
+					</label>
+				</div>
+			</fieldset>
+		</div>
+	</div>
+</Base>
+
+<script>
+	import type { Progress } from "../lib/book/types";
+	import { bindPagerInput, Pager } from "../lib/reader/pager";
+
+	const reader = document.querySelector<HTMLElement>("[data-reader]");
+	const bookId = reader?.dataset.bookId ?? "";
+	const track = document.querySelector<HTMLElement>("[data-reader-track]");
+	const viewport = document.querySelector<HTMLElement>("[data-reader-viewport]");
+	const stage = document.querySelector<HTMLElement>("[data-reader-stage]");
+	const count = document.querySelector<HTMLElement>("[data-reader-count]");
+	const meter = document.querySelector<HTMLElement>("[data-reader-meter]");
+
+	if (reader && bookId && track && viewport && stage && count && meter) {
+		const prefs = (() => {
+			try {
+				return JSON.parse(localStorage.getItem("lukurauha:reader") ?? "{}") as {
+					size?: number;
+					leading?: string;
+					paper?: string;
+					face?: "sans" | "mincho";
+				};
+			} catch {
+				return {};
+			}
+		})();
+
+		const savePrefs = () => {
+			try {
+				localStorage.setItem("lukurauha:reader", JSON.stringify(prefs));
+			} catch {}
+		};
+
+		const applyPrefs = () => {
+			const size = prefs.size ?? 0;
+			track.style.setProperty("--size", `${(1.0625 * (1 + size * 0.1)).toFixed(4)}rem`);
+			const sizeOut = document.querySelector("[data-size-value]");
+			if (sizeOut) sizeOut.textContent = `${Math.round((1 + size * 0.1) * 100)}%`;
+			track.style.setProperty("--leading", prefs.leading ?? "1.95");
+			reader.dataset.face = prefs.face ?? "sans";
+			if (prefs.paper && prefs.paper !== "auto") reader.dataset.paper = prefs.paper;
+			else delete reader.dataset.paper;
+			document
+				.querySelectorAll<HTMLInputElement>('input[name="leading"]')
+				.forEach((i) => (i.checked = i.value === (prefs.leading ?? "1.95")));
+			document
+				.querySelectorAll<HTMLInputElement>('input[name="paper"]')
+				.forEach((i) => (i.checked = i.value === (prefs.paper ?? "auto")));
+			document
+				.querySelectorAll<HTMLInputElement>('input[name="face"]')
+				.forEach((i) => (i.checked = i.value === (prefs.face ?? "sans")));
+		};
+
+		applyPrefs();
+
+		const initialRatio = Number(reader.dataset.initialRatio ?? "0") || 0;
+		let saveTimer = 0;
+		let pending: Progress | null = null;
+		let lastRatio = initialRatio;
+		let settled = false;
+
+		const sendProgress = (progress: Progress, keepalive = false) =>
+			fetch("/_emdash/api/plugins/lukurauha-library/progress", {
+				method: "POST",
+				keepalive,
+				credentials: "same-origin",
+				headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
+				body: JSON.stringify({ id: bookId, progress }),
+			}).catch(() => {});
+
+		const pager = new Pager(viewport, track, {
+			gap: 64,
+			spreadAt: 1100,
+			onChange: ({ page, pages, ratio }) => {
+				count.textContent = `${page + 1} / ${pages}`;
+				meter.style.setProperty("--value", String(pages > 1 ? ratio : 1));
+				if (!settled || Math.abs(ratio - lastRatio) < 1e-6) return;
+				lastRatio = ratio;
+				const nextProgress = { ratio, updatedAt: new Date().toISOString() };
+				pending = nextProgress;
+				clearTimeout(saveTimer);
+				saveTimer = window.setTimeout(() => {
+					pending = null;
+					void sendProgress(nextProgress);
+				}, 1200);
+			},
+		});
+
+		addEventListener("pagehide", () => {
+			if (pending) {
+				const flush = pending;
+				pending = null;
+				void sendProgress(flush, true);
+			}
+		});
+
+		await document.fonts.ready;
+		pager.layout(initialRatio);
+		lastRatio = pager.ratio;
+		settled = true;
+		reader.dataset.state = "ready";
+
+		bindPagerInput(pager, stage, {
+			onTapCenter: () =>
+				(reader.dataset.chrome = reader.dataset.chrome === "shown" ? "hidden" : "shown"),
+		});
+		setTimeout(() => (reader.dataset.chrome = "hidden"), 2200);
+
+		document.querySelectorAll<HTMLButtonElement>("[data-size]").forEach((b) =>
+			b.addEventListener("click", () => {
+				prefs.size = Math.min(5, Math.max(-2, (prefs.size ?? 0) + Number(b.dataset.size)));
+				savePrefs();
+				applyPrefs();
+				pager.layout();
+			}),
+		);
+		document
+			.querySelectorAll<HTMLInputElement>(
+				'input[name="leading"], input[name="paper"], input[name="face"]',
+			)
+			.forEach((i) =>
+				i.addEventListener("change", async () => {
+					if (i.name === "leading") prefs.leading = i.value;
+					else if (i.name === "face") prefs.face = i.value === "mincho" ? "mincho" : "sans";
+					else prefs.paper = i.value;
+					savePrefs();
+					applyPrefs();
+					await new Promise(requestAnimationFrame);
+					await document.fonts.ready;
+					pager.layout();
+				}),
+			);
+	}
+</script>
+
+<style>
+	.reader {
+		--bar-h: 3.25rem;
+		position: fixed;
+		inset: 0;
+		display: grid;
+		grid-template-rows: var(--bar-h) 1fr auto;
+		background: var(--surface);
+		color: var(--ink);
+	}
+	.reader-bar {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: 1rem;
+		padding: env(safe-area-inset-top) max(1rem, env(safe-area-inset-right)) 0
+			max(1rem, env(safe-area-inset-left));
+		transition: opacity 240ms;
+	}
+	.reader-back {
+		justify-self: start;
+		text-decoration: none;
+		font-size: 0.9375rem;
+		color: var(--muted);
+		padding: 0.4rem 0.6rem;
+		margin-inline-start: -0.6rem;
+		border-radius: 999px;
+	}
+	.reader-back:hover {
+		color: var(--ink);
+	}
+	.reader-title {
+		max-width: 40vw;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.reader-tool {
+		justify-self: end;
+		width: 2.5rem;
+		height: 2.5rem;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--muted);
+		cursor: pointer;
+	}
+	.reader-tool:hover {
+		color: var(--ink);
+		background: color-mix(in oklab, var(--ink) 7%, transparent);
+	}
+	.aa {
+		font-family: var(--font-book-stack);
+		font-weight: 600;
+	}
+	.reader[data-chrome="hidden"] .reader-bar,
+	.reader[data-chrome="hidden"] .reader-count {
+		opacity: 0;
+	}
+	.reader[data-chrome="hidden"] .reader-bar:focus-within,
+	.reader[data-chrome="hidden"] .reader-bar:hover {
+		opacity: 1;
+	}
+
+	.reader-stage {
+		position: relative;
+		min-height: 0;
+		display: grid;
+		place-items: stretch center;
+		padding: clamp(1rem, 3vh, 2.5rem) max(1.5rem, env(safe-area-inset-right))
+			clamp(0.5rem, 2vh, 1.5rem) max(1.5rem, env(safe-area-inset-left));
+		cursor: default;
+		user-select: text;
+	}
+	.reader-page {
+		width: min(100%, 36rem);
+		height: 100%;
+		min-height: 0;
+		transition: opacity 300ms;
+	}
+	@media (min-width: 1100px) {
+		.reader-page {
+			width: min(100%, 72rem);
+		}
+	}
+	.reader[data-state="loading"] .reader-page {
+		opacity: 0;
+	}
+	.reader-message {
+		align-self: center;
+		display: grid;
+		gap: 1rem;
+		justify-items: start;
+		max-width: 28rem;
+	}
+	.reader-message h1 {
+		font-size: var(--step-3);
+	}
+
+	.reader-foot {
+		position: relative;
+		display: flex;
+		justify-content: center;
+		padding: 0 1rem max(0.9rem, env(safe-area-inset-bottom));
+	}
+	.reader-meter {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: -1px;
+		height: 2px;
+		background: linear-gradient(90deg, var(--lamp) calc(var(--value, 0) * 100%), var(--rule) 0);
+		transition: background 300ms;
+	}
+	.reader-count {
+		font-size: 0.75rem;
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+		transition: opacity 240ms;
+		padding-top: 0.5rem;
+	}
+
+	.reader-settings {
+		position-area: bottom span-left;
+		margin: 0.25rem 0.75rem;
+		width: min(20rem, calc(100vw - 1.5rem));
+		padding: 1rem 1.1rem 1.2rem;
+		border: 1px solid var(--rule);
+		border-radius: 16px;
+		background: var(--surface);
+		color: var(--ink);
+		box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.45);
+	}
+	.reader-settings:popover-open {
+		display: grid;
+		gap: 1rem;
+	}
+	fieldset {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		display: grid;
+		gap: 0.5rem;
+	}
+	legend {
+		padding: 0;
+		margin-bottom: 0.5rem;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.stepper {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		border: 1px solid var(--rule);
+		border-radius: 12px;
+		overflow: hidden;
+	}
+	.stepper button {
+		height: 2.75rem;
+		border: 0;
+		background: transparent;
+		font-family: var(--font-book-stack);
+		font-size: 0.9rem;
+		cursor: pointer;
+	}
+	.stepper button.big {
+		font-size: 1.35rem;
+	}
+	.stepper button:hover {
+		background: color-mix(in oklab, var(--ink) 6%, transparent);
+	}
+	.stepper output {
+		min-width: 4rem;
+		text-align: center;
+		font-size: var(--step--1);
+		font-variant-numeric: tabular-nums;
+	}
+	.segmented {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
+		gap: 0.35rem;
+	}
+	.segmented label {
+		display: grid;
+		place-items: center;
+		min-height: 2.6rem;
+		border: 1px solid var(--rule);
+		border-radius: 10px;
+		font-size: 0.875rem;
+		cursor: pointer;
+	}
+	.segmented input {
+		position: absolute;
+		opacity: 0;
+		pointer-events: none;
+	}
+	.face-sans {
+		font-family: var(--font-ui-stack);
+	}
+	.face-mincho {
+		font-family: var(--font-book-stack);
+	}
+	.reader[data-face="mincho"] {
+		--font-read-stack: var(--font-book-stack);
+	}
+	.segmented label:has(:checked) {
+		border-color: transparent;
+		box-shadow: 0 0 0 2px var(--lamp);
+	}
+	.segmented label:has(:focus-visible) {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.paper-white {
+		background: #f7f5ee;
+		color: #1e2b27;
+	}
+	.paper-sepia {
+		background: #efe6d2;
+		color: #3a2e22;
+	}
+	.paper-night {
+		background: #171d1b;
+		color: #d9d5c7;
+	}
+</style>

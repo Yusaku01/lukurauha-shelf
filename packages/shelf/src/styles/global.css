@@ -1,0 +1,234 @@
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+html {
+	overflow-x: clip;
+}
+
+body {
+	margin: 0;
+	min-height: 100dvh;
+	background: var(--bg);
+	color: var(--ink);
+	font-family: var(--font-ui-stack);
+	font-size: var(--step-0);
+	line-height: 1.7;
+	font-feature-settings: "palt" 0;
+	-webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+	font-family: var(--font-book-stack);
+	font-weight: 600;
+	line-height: 1.35;
+	letter-spacing: 0.02em;
+	margin: 0;
+	text-wrap: balance;
+}
+
+p {
+	margin: 0;
+	text-wrap: pretty;
+}
+
+a {
+	color: inherit;
+	text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+	text-underline-offset: 0.2em;
+}
+a:hover {
+	text-decoration-color: currentColor;
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 3px;
+	border-radius: 4px;
+}
+
+button {
+	font: inherit;
+	color: inherit;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+.visually-hidden {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.wrap {
+	width: min(100% - 2 * var(--gutter), 72rem);
+	margin-inline: auto;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5em;
+	min-height: 2.75rem;
+	padding: 0.55em 1.25em;
+	border: 1px solid transparent;
+	border-radius: 10px;
+	font-size: var(--step-0);
+	font-weight: 500;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		background-color 160ms,
+		border-color 160ms,
+		transform 160ms;
+}
+.btn:active {
+	transform: translateY(1px);
+}
+.btn-primary {
+	background: var(--action);
+	color: var(--action-ink);
+}
+.btn-primary:hover {
+	background: var(--action-hover);
+}
+.btn-quiet {
+	background: transparent;
+	border-color: var(--rule);
+}
+.btn-quiet:hover {
+	border-color: color-mix(in oklab, var(--ink) 35%, transparent);
+}
+.btn[disabled],
+.btn[aria-busy="true"] {
+	opacity: 0.6;
+	cursor: progress;
+}
+
+.btn-s {
+	min-height: 2.4rem;
+	padding: 0.45em 1em;
+	font-size: 0.9375rem;
+}
+.icon-btn {
+	display: inline-grid;
+	place-items: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--ink-soft);
+	cursor: pointer;
+}
+.icon-btn:hover,
+.icon-btn[aria-current="page"] {
+	background: color-mix(in oklab, var(--ink) 8%, transparent);
+	color: var(--ink);
+}
+
+.sheet {
+	width: min(100% - 2rem, 34rem);
+	max-height: min(100dvh - 2rem, 44rem);
+	padding: 0;
+	border: 0;
+	border-radius: 20px;
+	background: var(--surface);
+	color: var(--ink);
+	box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.55);
+	opacity: 0;
+	transform: translateY(12px) scale(0.98);
+	transition:
+		opacity 220ms var(--ease-page),
+		transform 220ms var(--ease-page),
+		overlay 220ms allow-discrete,
+		display 220ms allow-discrete;
+}
+.sheet[open] {
+	opacity: 1;
+	transform: none;
+}
+@starting-style {
+	.sheet[open] {
+		opacity: 0;
+		transform: translateY(12px) scale(0.98);
+	}
+}
+.sheet::backdrop {
+	background: rgb(10 14 13 / 0.45);
+	backdrop-filter: blur(3px);
+}
+.sheet-inner {
+	display: grid;
+	gap: 1.1rem;
+	padding: 1.5rem clamp(1.25rem, 4vw, 2rem) 1.75rem;
+}
+.sheet-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+}
+.sheet-title {
+	font-size: var(--step-2);
+}
+@media (max-width: 40rem) {
+	.sheet {
+		width: 100%;
+		max-width: none;
+		margin: auto 0 0;
+		border-radius: 20px 20px 0 0;
+		padding-bottom: env(safe-area-inset-bottom);
+		transform: translateY(40px);
+	}
+	@starting-style {
+		.sheet[open] {
+			transform: translateY(40px);
+		}
+	}
+}
+
+.note {
+	color: var(--muted);
+	font-size: var(--step--1);
+}
+
+.status {
+	min-height: 1.5em;
+	font-size: var(--step--1);
+}
+.status[data-tone="error"] {
+	color: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+@view-transition {
+	navigation: auto;
+}

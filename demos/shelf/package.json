@@ -1,0 +1,39 @@
+{
+	"name": "@lukurauha/shelf-demo",
+	"version": "0.1.0",
+	"description": "Demo Astro + EmDash app running @lukurauha/shelf.",
+	"license": "MIT",
+	"author": {
+		"name": "Yusaku Nagatani",
+		"url": "https://github.com/Yusaku01"
+	},
+	"type": "module",
+	"private": true,
+	"engines": {
+		"node": ">=24"
+	},
+	"emdash": {
+		"seed": "seed/seed.json"
+	},
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build",
+		"preview": "astro preview",
+		"start": "node ./dist/server/entry.mjs",
+		"check": "astro check"
+	},
+	"dependencies": {
+		"@astrojs/node": "11.1.14",
+		"@astrojs/react": "7.1.9",
+		"@lukurauha/shelf": "workspace:*",
+		"astro": "7.4.13",
+		"emdash": "1.6.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@astrojs/check": "0.9.12",
+		"@types/node": "24.10.13",
+		"typescript": "6.0.3"
+	}
+}

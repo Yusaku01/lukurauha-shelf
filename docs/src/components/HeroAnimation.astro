@@ -1,0 +1,283 @@
+---
+interface Props {
+	locale: "en" | "ja";
+}
+
+const { locale } = Astro.props;
+const label =
+	locale === "ja"
+		? "万年筆で三行を書いた紙が棚に入り、本になります。本の右側の溝が琥珀色に灯ります。"
+		: "A pen writes three lines. The sheet slips into the shelf and rises as a book, its right groove lighting up in amber.";
+const pauseLabel = locale === "ja" ? "アニメーションを一時停止" : "Pause animation";
+const wave = "M0 0 C12 0 14 -8 26 -8 S43 3 55 3 S71 -5 82 -5";
+const rows = [0, 22, 44];
+---
+
+<div class="hero-anim-wrap">
+	<svg viewBox="0 0 480 320" role="img" aria-label={label} fill="none">
+		<defs>
+			<clipPath id="shelf-opening">
+				<rect width="480" height="248" />
+			</clipPath>
+			<rect
+				id="sheet"
+				x="180"
+				y="66"
+				width="120"
+				height="156"
+				rx="3"
+				fill="var(--sl-color-gray-6)"
+				stroke="var(--sl-color-gray-4)"
+				stroke-width="1.5"
+			/>
+			<path
+				id="wave"
+				d={wave}
+				pathLength="1"
+				stroke="var(--sl-color-white)"
+				stroke-width="2"
+				stroke-linecap="round"
+			/>
+			<g id="book">
+				<path
+					fill="var(--sl-color-white)"
+					d="M72 28H184A20 20 0 0 1 204 48V196A32 32 0 0 1 172 228H60A8 8 0 0 1 52 220V48A20 20 0 0 1 72 28Z"
+				/>
+				<path fill="var(--sl-color-bg)" d="M85 28H97V228H85Z" />
+				<path
+					fill="currentColor"
+					d="M204 67H176C150 67 131 86 131 112V228H143V112C143 94 158 79 176 79H204Z"
+				/>
+			</g>
+		</defs>
+		<g class="scene" clip-path="url(#shelf-opening)">
+			<g class="sheet">
+				<use href="#sheet" />
+				<g transform="translate(199 119)">
+					{rows.map((y, i) => (
+						<use
+							href="#wave"
+							class="ink"
+							y={y}
+							style={{
+								"--draw": "linear(0, 0 " + (4 + 13 * i) + "%, 1 " + (13 + 13 * i) + "%, 1)",
+							}}
+						/>
+					))}
+					<g class="pen-row">
+						<g class="pen" style={{ "--wave": "path('" + wave + "')" }}>
+							<g transform="rotate(35)">
+								<path fill="var(--sl-color-white)" d="M0 0l-4 -10v-40a4 4 0 0 1 8 0v40Z" />
+								<path fill="var(--lamp)" d="m0 0 -2.4 -6h4.8Z" />
+							</g>
+						</g>
+					</g>
+				</g>
+			</g>
+			<g class="bound">
+				<use href="#book" transform="translate(144 77) scale(.75)" />
+			</g>
+		</g>
+		<path class="scene" d="M78 248h324" stroke="var(--sl-color-gray-4)" stroke-width="1.5" />
+		<g class="still" color="var(--lamp)">
+			<g transform="translate(-94 17)">
+				<use href="#sheet" />
+				{rows.map((y) => (
+					<use href="#wave" x="199" y={119 + y} />
+				))}
+			</g>
+			<path d="M218 161h44" stroke="var(--sl-color-gray-4)" stroke-width="1.5" />
+			<use href="#book" transform="translate(234 61) scale(.78)" />
+		</g>
+	</svg>
+	<label class="control">
+		<input type="checkbox" aria-label={pauseLabel} />
+		<svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+			<path class="pause" d="M4 3h2.5v10H4zm5.5 0H12v10H9.5z" />
+			<path class="play" d="m5 3 8 5-8 5z" />
+		</svg>
+	</label>
+</div>
+
+<style>
+	.hero-anim-wrap {
+		position: relative;
+		width: 100%;
+		max-width: 480px;
+		--cycle: 9.6s;
+	}
+	svg {
+		display: block;
+		width: 100%;
+	}
+	.still,
+	.play,
+	.control:has(:checked) .pause {
+		display: none;
+	}
+	.control:has(:checked) .play {
+		display: block;
+	}
+	.control {
+		position: absolute;
+		bottom: 4%;
+		right: 6%;
+		width: 32px;
+		height: 32px;
+		display: grid;
+		place-items: center;
+		color: var(--sl-color-white);
+	}
+	.control svg {
+		width: 12px;
+		opacity: 0.65;
+	}
+	.control input {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+	.control:has(:focus-visible) {
+		outline: 2px solid currentColor;
+		border-radius: 50%;
+	}
+	.sheet {
+		animation: file var(--cycle) ease-in-out infinite;
+	}
+	.ink {
+		stroke-dasharray: 1;
+		animation: write var(--cycle) var(--draw) infinite;
+	}
+	.pen {
+		offset-path: var(--wave);
+		offset-anchor: 0 0;
+		offset-rotate: 0deg;
+		animation: trace var(--cycle) linear infinite;
+	}
+	.pen-row {
+		animation: lift var(--cycle) ease-in-out infinite;
+	}
+	.bound {
+		animation: rise var(--cycle) ease-in-out infinite;
+	}
+	.hero-anim-wrap:has(:checked) .scene * {
+		animation-play-state: paused;
+	}
+	@keyframes write {
+		from {
+			stroke-dashoffset: 1;
+			visibility: hidden;
+		}
+		to {
+			stroke-dashoffset: 0;
+			visibility: visible;
+		}
+	}
+	@keyframes trace {
+		0%,
+		4%,
+		17%,
+		30%,
+		100% {
+			offset-distance: 0%;
+		}
+		13%,
+		26%,
+		39%,
+		98% {
+			offset-distance: 100%;
+		}
+	}
+	@keyframes lift {
+		0%,
+		100% {
+			opacity: 0;
+			transform: translateY(-6px);
+		}
+		4%,
+		13% {
+			opacity: 1;
+			transform: none;
+		}
+		15% {
+			transform: translateY(-8px);
+		}
+		17%,
+		26% {
+			transform: translateY(22px);
+		}
+		28% {
+			transform: translateY(14px);
+		}
+		30%,
+		39% {
+			opacity: 1;
+			transform: translateY(44px);
+		}
+		44%,
+		99% {
+			opacity: 0;
+			transform: translateY(32px);
+		}
+	}
+	@keyframes file {
+		0%,
+		98% {
+			opacity: 0;
+		}
+		4%,
+		45% {
+			opacity: 1;
+			transform: none;
+		}
+		57% {
+			opacity: 1;
+			transform: translateY(184px);
+		}
+		58%,
+		97% {
+			opacity: 0;
+			transform: translateY(184px);
+		}
+		98%,
+		100% {
+			transform: none;
+			opacity: 0;
+		}
+	}
+	@keyframes rise {
+		0%,
+		57% {
+			transform: translateY(152px);
+			color: var(--sl-color-bg);
+		}
+		69% {
+			transform: none;
+			color: var(--sl-color-bg);
+		}
+		75%,
+		94% {
+			color: var(--lamp);
+			opacity: 1;
+		}
+		100% {
+			transform: none;
+			color: var(--lamp);
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.scene,
+		.control {
+			display: none;
+		}
+		.still {
+			display: inline;
+		}
+		.scene * {
+			animation: none;
+		}
+	}
+</style>

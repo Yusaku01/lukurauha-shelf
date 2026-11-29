@@ -1,0 +1,57 @@
+---
+import type { PortableTextBlock } from "emdash";
+import { decodeSlug, getEmDashEntry, getSeoMeta } from "emdash";
+import { PortableText } from "emdash/ui";
+import config from "virtual:lukurauha-shelf/config";
+
+import Base from "../layouts/Base.astro";
+
+import "../styles/book.css";
+
+interface ShelfPageData {
+	title: string;
+	content?: PortableTextBlock[];
+}
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const {
+	entry: page,
+	error,
+	cacheHint,
+} = await getEmDashEntry<"pages", ShelfPageData>("pages", slug);
+if (error) throw error;
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+if (!page) return Astro.rewrite("/404");
+
+const seo = getSeoMeta(page, {
+	siteTitle: config.title,
+	siteUrl: Astro.url.origin,
+	path: Astro.url.pathname.replace(/\/$/, ""),
+});
+---
+
+<Base
+	title={page.data.title}
+	description={seo.description ?? undefined}
+	canonical={seo.canonical ?? undefined}
+	showAddAction={Boolean(Astro.locals.user)}
+>
+	<main class="wrap cms-page">
+		<article class="book-text">
+			<h1 {...page.edit.title}>{page.data.title}</h1>
+			<PortableText value={page.data.content} />
+		</article>
+	</main>
+</Base>
+
+<style>
+	.cms-page {
+		max-width: 38rem;
+		padding-block: clamp(1.5rem, 4vw, 3rem) 6rem;
+	}
+	.cms-page :global(h1) {
+		padding-top: 0;
+	}
+</style>

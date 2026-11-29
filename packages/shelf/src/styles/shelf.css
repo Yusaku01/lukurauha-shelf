@@ -1,0 +1,209 @@
+@import "./cover.css";
+
+.shelf-section + .shelf-section {
+	margin-top: clamp(2.5rem, 5vw, 4rem);
+}
+.shelf-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	margin-bottom: 1.5rem;
+}
+.shelf-heading {
+	display: flex;
+	align-items: baseline;
+	gap: 0.75rem;
+	font-size: var(--step-2);
+}
+.shelf-count {
+	font-family: var(--font-ui-stack);
+	font-size: var(--step--1);
+	font-weight: 400;
+	color: var(--muted);
+	letter-spacing: 0;
+}
+
+.continue {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: end;
+	gap: clamp(1.25rem, 4vw, 2.75rem);
+	text-decoration: none;
+}
+.continue .cover {
+	transition: transform 300ms var(--ease-page);
+}
+.continue:hover .cover {
+	transform: translateY(-3px);
+}
+.continue-body {
+	display: grid;
+	justify-items: start;
+	gap: 0.5rem;
+	padding-bottom: 0.25rem;
+	min-width: 0;
+}
+.continue-title {
+	font-family: var(--font-book-stack);
+	font-weight: 600;
+	font-size: var(--step-3);
+	line-height: 1.35;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+.continue-meta {
+	color: var(--muted);
+	font-size: var(--step--1);
+}
+.continue-go {
+	margin-top: 0.9rem;
+}
+
+.shelf {
+	--col: 8.5rem;
+	--gap-x: clamp(1.25rem, 3vw, 2.5rem);
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(var(--col), 1fr));
+	gap: 3.25rem var(--gap-x);
+	margin: 0;
+	padding: 0 0 0.5rem;
+	list-style: none;
+	overflow-x: clip;
+	isolation: isolate;
+}
+@media (max-width: 30rem) {
+	.shelf {
+		--col: 6.25rem;
+		row-gap: 2.75rem;
+	}
+}
+.shelf-book {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto auto;
+	align-content: end;
+	gap: 0.6rem;
+	min-width: 0;
+}
+.shelf-book-link {
+	display: grid;
+	gap: 0.85rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	text-align: start;
+	text-decoration: none;
+	cursor: pointer;
+	position: relative;
+}
+.shelf-book .cover {
+	--w: 100%;
+	align-self: end;
+	transition:
+		transform 260ms var(--ease-page),
+		box-shadow 260ms;
+	transform-origin: 50% 100%;
+}
+.shelf-book-link:hover .cover,
+.shelf-book-link:focus-visible .cover {
+	transform: translateY(-4px);
+}
+.shelf-slot {
+	position: relative;
+	display: flex;
+	align-items: flex-end;
+	aspect-ratio: 2 / 3;
+	padding-bottom: 8px;
+	box-sizing: content-box;
+}
+.shelf-slot::after {
+	content: "";
+	position: absolute;
+	bottom: 0;
+	left: calc(var(--gap-x) / -2);
+	right: calc(var(--gap-x) / -2);
+	height: 8px;
+	background: var(--surface);
+	z-index: -1;
+}
+.shelf-book-meta {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	min-height: 1.75rem;
+	color: var(--muted);
+	font-size: var(--step--1);
+	font-variant-numeric: tabular-nums;
+}
+.shelf-more {
+	margin-inline-start: auto;
+	width: 1.9rem;
+	height: 1.75rem;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--muted);
+	font-size: 1rem;
+	letter-spacing: 0.05em;
+	cursor: pointer;
+}
+.shelf-more:hover {
+	background: color-mix(in oklab, var(--ink) 8%, transparent);
+	color: var(--ink);
+}
+.shelf-menu {
+	position-area: bottom span-left;
+	position-try-fallbacks: flip-block, flip-inline;
+	margin: 0.25rem 0;
+	padding: 0.35rem;
+	min-width: 13rem;
+	border: 1px solid var(--rule);
+	border-radius: var(--radius-m);
+	background: var(--surface);
+	color: var(--ink);
+	box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.4);
+}
+.shelf-menu:popover-open {
+	display: grid;
+}
+.shelf-menu-item {
+	padding: 0.6rem 0.75rem;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	text-align: start;
+	font-size: 0.9375rem;
+	cursor: pointer;
+}
+.shelf-menu-item:hover:not(:disabled) {
+	background: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+.shelf-menu-item:disabled {
+	color: var(--muted);
+	cursor: default;
+}
+.shelf-menu-item.danger {
+	color: var(--danger);
+}
+
+@media (max-width: 40rem) {
+	.continue {
+		gap: 1.1rem;
+	}
+	.continue .cover {
+		--w: 6.5rem;
+	}
+	.continue-title {
+		font-size: var(--step-1);
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.shelf {
+		row-gap: 2rem;
+	}
+}

@@ -1,0 +1,54 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "import", "unicorn", "promise"],
+	"jsPlugins": ["@e18e/eslint-plugin"],
+	"categories": {
+		"correctness": "error",
+		"suspicious": "warn",
+		"perf": "warn"
+	},
+	"ignorePatterns": [
+		"**/dist/**",
+		"**/.astro/**",
+		"**/node_modules/**",
+		"packages/create-lukurauha-shelf/template/**",
+		"playwright-report/**",
+		"test-results/**"
+	],
+	"rules": {
+		"no-await-in-loop": "off",
+		"no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+		"unicorn/filename-case": "off",
+		"unicorn/no-null": "off",
+		"unicorn/prefer-add-event-listener": "off",
+		"typescript/unbound-method": "off",
+		"typescript/no-unsafe-type-assertion": "off",
+		"typescript/no-floating-promises": "error",
+		"typescript/no-unnecessary-boolean-literal-compare": "off",
+		"import/no-named-as-default": "off",
+		"import/no-unassigned-import": [
+			"warn",
+			{ "allow": ["**/*.css", "virtual:lukurauha-shelf/user-css"] }
+		],
+		"e18e/prefer-array-at": "error",
+		"e18e/prefer-includes": "error",
+		"e18e/prefer-nullish-coalescing": "error",
+		"e18e/prefer-object-has-own": "error",
+		"e18e/prefer-spread-syntax": "error",
+		"e18e/prefer-url-canparse": "error",
+		"e18e/ban-dependencies": "error",
+		"e18e/prefer-date-now": "error",
+		"e18e/prefer-regex-test": "error",
+		"e18e/prefer-array-some": "error",
+		"e18e/prefer-static-regex": "error"
+	},
+	"overrides": [
+		{
+			"files": ["**/*.test.ts", "e2e/**/*.ts"],
+			"rules": {
+				"unicorn/consistent-function-scoping": "off",
+				"e18e/prefer-static-regex": "off"
+			}
+		}
+	]
+}

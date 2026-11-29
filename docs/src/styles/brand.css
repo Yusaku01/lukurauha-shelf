@@ -1,0 +1,92 @@
+@import "./tokens.css";
+
+:root {
+	--sl-font: var(--font-ui-stack);
+	--sl-color-accent-low: #26352f;
+	--sl-color-accent: #8fb3a3;
+	--sl-color-accent-high: #dfe9e3;
+	--sl-color-white: #f3efe4;
+	--sl-color-gray-1: #e3e0d4;
+	--sl-color-gray-2: #c4c1b5;
+	--sl-color-gray-3: #8f9b93;
+	--sl-color-gray-4: #4f5c56;
+	--sl-color-gray-5: #2a3531;
+	--sl-color-gray-6: #1c2522;
+	--sl-color-black: var(--night);
+}
+
+:root[data-theme="light"] {
+	--sl-color-accent-low: #dfe6e1;
+	--sl-color-accent: var(--spruce);
+	--sl-color-accent-high: #14201c;
+	--sl-color-white: var(--spruce);
+	--sl-color-gray-1: #26332f;
+	--sl-color-gray-2: #3b4944;
+	--sl-color-gray-3: var(--lichen);
+	--sl-color-gray-4: #a9b0a8;
+	--sl-color-gray-5: #d9dbd2;
+	--sl-color-gray-6: var(--birch);
+	--sl-color-gray-7: #f1f1ec;
+	--sl-color-black: var(--paper);
+}
+
+header.header {
+	background: color-mix(in oklab, var(--sl-color-bg-nav) 84%, transparent);
+	backdrop-filter: blur(12px);
+}
+
+:root[data-has-hero] header.header {
+	background: color-mix(in oklab, var(--sl-color-bg) 72%, transparent);
+	border-bottom-color: transparent;
+	padding-inline: var(--sl-content-pad-x);
+}
+
+:root[data-has-hero] {
+	--sl-content-width: 72rem;
+}
+
+:root[data-has-hero] body {
+	background-image:
+		radial-gradient(ellipse 60% 42% at 72% 14%, rgb(217 150 58 / 0.1), transparent 70%),
+		radial-gradient(var(--sl-color-gray-5) 1px, transparent 1px);
+	background-size:
+		100% 100%,
+		24px 24px;
+	background-position:
+		0 0,
+		center top;
+}
+
+:root[data-has-hero] .content-panel {
+	border-top: 0;
+}
+
+.site-title {
+	gap: 0.45rem;
+}
+
+.site-title::after {
+	content: "shelf";
+	font-family: var(--font-ui-stack);
+	font-size: 1.05rem;
+	font-weight: 500;
+	letter-spacing: 0.01em;
+	color: var(--sl-color-gray-3);
+	line-height: 1;
+	transform: translateY(2px);
+}
+
+.sl-markdown-content :is(h1, h2, h3),
+h1#_top {
+	font-family: var(--font-ui-stack);
+	font-weight: 700;
+	letter-spacing: 0;
+}
+
+nav.sidebar a[aria-current="page"] {
+	background: transparent;
+	color: var(--sl-color-white);
+	font-weight: 600;
+	box-shadow: inset 3px 0 0 var(--lamp);
+	border-radius: 0;
+}

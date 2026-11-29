@@ -1,0 +1,22 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"noEmit": false,
+		"declaration": true,
+		"outDir": "dist",
+		"rootDir": "src"
+	},
+	"include": [
+		"src/index.ts",
+		"src/plugin.ts",
+		"src/loader.ts",
+		"src/options.ts",
+		"src/virtual-modules.ts",
+		"src/lib/book/client-meta.ts",
+		"src/lib/book/convert.ts",
+		"src/lib/book/cover.ts",
+		"src/lib/book/types.ts",
+		"src/lib/server/library.ts",
+		"src/lib/ui/paths.ts"
+	]
+}

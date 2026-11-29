@@ -1,0 +1,145 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "lukurauha",
+		"description": "Pages for a lukurauha reading site",
+		"author": "lukurauha contributors"
+	},
+	"settings": {
+		"title": "lukurauha",
+		"tagline": "手元の長文を、本の最初のページへ。"
+	},
+	"collections": [
+		{
+			"slug": "pages",
+			"label": "ページ",
+			"labelSingular": "ページ",
+			"urlPattern": "/{slug}",
+			"supports": ["drafts", "revisions", "preview", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "タイトル",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "content",
+					"label": "本文",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		}
+	],
+	"content": {
+		"pages": [
+			{
+				"id": "about",
+				"slug": "about",
+				"status": "published",
+				"data": {
+					"title": "lukurauha について",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "b0",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b0s",
+									"text": "lukurauha（ルク・ラウハ）は、フィンランド語で「読書の平和」。手元にある長い文章を、本のように一ページずつ読むための道具です。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b1",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b1s",
+									"text": "サーバーの本棚で読む",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b2",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b2s",
+									"text": "渡した文章はサーバーで読みやすい形に整えられ、サインインしたアカウントの本棚に保存されます。同じアカウントで開けば、別の端末でも続きから読めます。",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "privacy",
+				"slug": "privacy",
+				"status": "published",
+				"data": {
+					"title": "データの扱い",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "b0",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b0s",
+									"text": "サインインして追加した本の本文、題名、形式、読んだ位置は、このサイトのサーバーに保存されます（1冊 900 KB まで、1人あたり 500 冊まで）。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b1",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b1s",
+									"text": "本はアカウントごとに分けて保存され、ほかの利用者の本棚や公開ページ、サイト内検索には出ません。削除操作を選ぶとサーバー上の本文は消去されます。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b2",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b2s",
+									"text": "画面の配色や文字の大きさなどの表示設定は、それぞれの端末のブラウザ（localStorage）にのみ保存されます。このサイトを運営している人は、サーバーに保存された内容を技術的に読める立場にあります。",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			}
+		]
+	}
+}

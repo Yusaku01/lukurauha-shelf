@@ -1,0 +1,70 @@
+---
+import type { ComponentProps } from "astro/types";
+import { Font } from "astro:assets";
+import Footer from "virtual:lukurauha-shelf/components/Footer";
+import Head from "virtual:lukurauha-shelf/components/Head";
+import Header from "virtual:lukurauha-shelf/components/Header";
+import config from "virtual:lukurauha-shelf/config";
+
+import AddBookSheet from "../components/AddBookSheet.astro";
+
+import "../styles/global.css";
+import "virtual:lukurauha-shelf/user-css";
+
+interface Props {
+	title?: string;
+	description?: string;
+	bare?: boolean;
+	showAddAction?: boolean;
+	canonical?: string;
+}
+
+const {
+	title,
+	description = config.description,
+	bare = false,
+	showAddAction = false,
+	canonical,
+} = Astro.props;
+const fullTitle = title
+	? `${title} — ${config.title}`
+	: `${config.title} — 手元の長文を、本の最初のページへ`;
+type FontCssVar = ComponentProps<typeof Font>["cssVariable"];
+const hasFont = (v: string) => config.fontVars.includes(v as (typeof config.fontVars)[number]);
+---
+
+<!doctype html>
+<html lang="ja" data-shelf-base={config.basePath}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>{fullTitle}</title>
+		<meta name="description" content={description} />
+		{canonical && <link rel="canonical" href={canonical} />}
+		<meta name="theme-color" content="#ecede6" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#161d1b" media="(prefers-color-scheme: dark)" />
+		<link rel="icon" href="/favicon.ico" sizes="48x48" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/site.webmanifest" />
+		{hasFont("--font-latin") && (
+			<Font cssVariable={"--font-latin" as unknown as FontCssVar} preload />
+		)}
+		{hasFont("--font-gothic") && <Font cssVariable={"--font-gothic" as unknown as FontCssVar} />}
+		{hasFont("--font-mincho") && <Font cssVariable={"--font-mincho" as unknown as FontCssVar} />}
+		<script is:inline>
+			try {
+				const t = localStorage.getItem("lukurauha:theme");
+				if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+			} catch {}
+		</script>
+		<Head />
+		<slot name="head" />
+	</head>
+	<body class:list={{ bare }}>
+		{!bare && <Header showAddAction={showAddAction} />}
+		<slot />
+		{!bare && <Footer />}
+		{!bare && showAddAction && <AddBookSheet />}
+	</body>
+</html>
