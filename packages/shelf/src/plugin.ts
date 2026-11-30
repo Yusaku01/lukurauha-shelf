@@ -303,18 +303,20 @@ export function createPlugin() {
 				methods: ["POST"],
 				handler: async (ctx) => {
 					const userId = requireUser(ctx);
+					const { books, bodies } = storage(ctx);
 					let deleted = 0;
 					for (let round = 0; round < 30; round++) {
-						const page = await storage(ctx).books.query({
+						const page = await books.query({
 							where: { userId },
 							limit: 100,
 						});
 						if (page.items.length === 0) break;
-						for (const row of page.items) {
-							const k = key(userId, row.data.bookId);
-							await Promise.all([storage(ctx).bodies.delete(k), storage(ctx).books.delete(k)]);
-							deleted++;
-						}
+						const keys = page.items.map((row) => key(userId, row.data.bookId));
+						const [, removed] = await Promise.all([
+							bodies.deleteMany(keys),
+							books.deleteMany(keys),
+						]);
+						deleted += removed;
 					}
 					return { ok: true, deleted };
 				},

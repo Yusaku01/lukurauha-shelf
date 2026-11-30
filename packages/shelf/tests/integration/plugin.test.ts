@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ADMIN_PAGE_SIZE } from "../../src/admin-page.js";
 import { createPlugin, MAX_BOOKS_PER_USER, MAX_SOURCE_BYTES } from "../../src/plugin.js";
 
 interface StoredRow<T> {
@@ -46,6 +47,13 @@ function memoryCollection<T extends Record<string, unknown>>() {
 		},
 		async delete(key: string) {
 			map.delete(key);
+		},
+		async deleteMany(keys: string[]) {
+			let removed = 0;
+			for (const key of keys) {
+				if (map.delete(key)) removed++;
+			}
+			return removed;
 		},
 		async count(where?: Record<string, unknown>) {
 			let n = 0;
@@ -266,6 +274,94 @@ describe("lukurauha-shelf plugin", () => {
 		const listB = (await callRoute("list", userB)) as { items: unknown[] };
 		expect(listA.items).toHaveLength(0);
 		expect(listB.items).toHaveLength(1);
+	});
+
+	it("batches clear deletions with deleteMany across multiple rounds", async () => {
+		for (let i = 0; i < 125; i++) {
+			const k = `user_a:batch_${i}`;
+			await storage.bodies.put(k, { userId: "user_a", source: `Book ${i}` });
+			await storage.books.put(k, {
+				userId: "user_a",
+				bookId: `batch_${i}`,
+				title: `Book ${i}`,
+				format: "text",
+				bytes: 10,
+				createdAt: "2026-11-29T00:00:00.000Z",
+				updatedAt: "2026-11-29T00:00:00.000Z",
+				openedAt: null,
+				progress: null,
+			});
+		}
+		const deleteSpy = vi.spyOn(storage.books, "delete");
+		const deleteManyBooks = vi.spyOn(storage.books, "deleteMany");
+		const deleteManyBodies = vi.spyOn(storage.bodies, "deleteMany");
+
+		const cleared = (await callRoute("clear", userA)) as { ok: boolean; deleted: number };
+		expect(cleared).toEqual({ ok: true, deleted: 125 });
+		expect(deleteSpy).not.toHaveBeenCalled();
+		expect(deleteManyBooks).toHaveBeenCalledTimes(2);
+		expect(deleteManyBodies).toHaveBeenCalledTimes(2);
+		expect((await callRoute("list", userA)) as { items: unknown[] }).toMatchObject({ items: [] });
+	});
+
+	it("paginates the admin Bookshelf table while preserving total stats", async () => {
+		const totalBooks = ADMIN_PAGE_SIZE + 12;
+		for (let i = 0; i < totalBooks; i++) {
+			const k = `user_a:paged_${String(i).padStart(3, "0")}`;
+			const ts = new Date(Date.UTC(2026, 10, 1, 0, i)).toISOString();
+			await storage.books.put(k, {
+				userId: "user_a",
+				bookId: `paged_${String(i).padStart(3, "0")}`,
+				title: `Paged ${i}`,
+				format: "text",
+				bytes: 1024,
+				createdAt: ts,
+				updatedAt: ts,
+				openedAt: ts,
+				progress: null,
+			});
+		}
+
+		type AdminPage = {
+			blocks: Array<{
+				type: string;
+				items?: Array<{ label: string; value: number | string }>;
+				rows?: Array<{ title: string }>;
+				next_cursor?: string;
+				elements?: Array<{ action_id: string; value?: string }>;
+			}>;
+		};
+		const getTable = (page: AdminPage) => page.blocks.find((b) => b.type === "table");
+		const getStats = (page: AdminPage) => page.blocks.find((b) => b.type === "stats");
+		const getPrev = (page: AdminPage) =>
+			page.blocks.find((b) => b.type === "actions")?.elements?.find((e) => e.action_id === "page");
+
+		const page1 = (await callRoute("admin", userA, {
+			type: "page_load",
+			page: "/books",
+		})) as AdminPage;
+		expect(getStats(page1)?.items?.[0]?.value).toBe(totalBooks);
+		expect(getTable(page1)?.rows).toHaveLength(ADMIN_PAGE_SIZE);
+		expect(getTable(page1)?.next_cursor).toBe(String(ADMIN_PAGE_SIZE));
+		expect(getPrev(page1)).toBeUndefined();
+
+		const page2 = (await callRoute("admin", userA, {
+			type: "block_action",
+			action_id: "page",
+			value: { cursor: getTable(page1)?.next_cursor },
+		})) as AdminPage;
+		expect(getStats(page2)?.items?.[0]?.value).toBe(totalBooks);
+		expect(getTable(page2)?.rows).toHaveLength(12);
+		expect(getTable(page2)?.next_cursor).toBeUndefined();
+		expect(getPrev(page2)?.value).toBe(JSON.stringify({ cursor: "0" }));
+
+		const backToPage1 = (await callRoute("admin", userA, {
+			type: "block_action",
+			action_id: "page",
+			value: getPrev(page2)?.value,
+		})) as AdminPage;
+		expect(getTable(backToPage1)?.rows).toHaveLength(ADMIN_PAGE_SIZE);
+		expect(getTable(backToPage1)?.next_cursor).toBe(String(ADMIN_PAGE_SIZE));
 	});
 
 	it.each(["get", "progress"] as const)(

@@ -40,12 +40,20 @@ const addValues = z.object({
 	source: z.string().default(""),
 });
 
+export const ADMIN_PAGE_SIZE = 50;
+
+const pageValue = z.object({
+	cursor: z.string().optional(),
+});
+
 const copy = {
 	en: {
 		heading: "Bookshelf",
 		intro: "Your own books. Other users cannot see them here, and they are never published.",
 		books: "Books",
 		size: "Total size",
+		showing: (from: number, to: number, total: number) => `Showing ${from}–${to} of ${total}`,
+		previousPage: "Previous page",
 		addHeading: "Add a book",
 		title: "Title (optional)",
 		format: "Format",
@@ -77,6 +85,8 @@ const copy = {
 		intro: "あなた自身の本です。ほかの利用者からは見えず、公開もされません。",
 		books: "冊数",
 		size: "合計サイズ",
+		showing: (from: number, to: number, total: number) => `${total} 冊中 ${from}〜${to} 冊目を表示`,
+		previousPage: "前のページ",
 		addHeading: "本を追加",
 		title: "題名（省略可）",
 		format: "形式",
@@ -113,12 +123,52 @@ function kb(bytes: number) {
 		: `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+function parseOffset(value: unknown): number {
+	const parsed = pageValue.safeParse(value);
+	if (!parsed.success || !parsed.data.cursor) return 0;
+	const n = Number.parseInt(parsed.data.cursor, 10);
+	return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 function render(
 	t: Copy,
 	books: BookMeta[],
 	toast?: { message: string; type: "success" | "error" },
+	requestedOffset = 0,
 ) {
 	const total = books.reduce((sum, b) => sum + b.bytes, 0);
+	const maxOffset =
+		books.length > 0 ? Math.floor((books.length - 1) / ADMIN_PAGE_SIZE) * ADMIN_PAGE_SIZE : 0;
+	const offset = Math.min(Math.max(0, requestedOffset), maxOffset);
+	const pageBooks = books.slice(offset, offset + ADMIN_PAGE_SIZE);
+	const nextOffset = offset + pageBooks.length;
+	const nextCursor = nextOffset < books.length ? String(nextOffset) : undefined;
+	const prevOffset = Math.max(0, offset - ADMIN_PAGE_SIZE);
+	const paginationBlocks =
+		books.length > ADMIN_PAGE_SIZE
+			? [
+					{
+						type: "context",
+						text: t.showing(offset + 1, nextOffset, books.length),
+					},
+					...(offset > 0
+						? [
+								{
+									type: "actions",
+									elements: [
+										{
+											type: "button",
+											action_id: "page",
+											label: t.previousPage,
+											value: JSON.stringify({ cursor: String(prevOffset) }),
+										},
+									],
+								},
+							]
+						: []),
+				]
+			: [];
+
 	return {
 		...(toast ? { toast } : {}),
 		blocks: [
@@ -135,6 +185,7 @@ function render(
 				type: "table",
 				block_id: "books",
 				page_action_id: "page",
+				...(nextCursor ? { next_cursor: nextCursor } : {}),
 				empty_text: t.empty,
 				columns: [
 					{ key: "title", label: t.colTitle },
@@ -143,7 +194,7 @@ function render(
 					{ key: "opened", label: t.colOpened, format: "relative_time" },
 					{ key: "actions", label: t.colActions, format: "element" },
 				],
-				rows: books.map((b) => ({
+				rows: pageBooks.map((b) => ({
 					title: b.title,
 					format: b.format,
 					read: `${Math.round((b.progress?.ratio ?? 0) * 100)}%`,
@@ -164,6 +215,7 @@ function render(
 					},
 				})),
 			},
+			...paginationBlocks,
 			{ type: "divider" },
 			{ type: "header", text: t.addHeading },
 			{
@@ -221,6 +273,18 @@ export async function handleAdmin(ctx: RouteContext, userId: string, api: ShelfA
 	) {
 		await api.removeBook(ctx, userId, event.value);
 		return render(t, await api.listBooks(ctx, userId), { message: t.deleted, type: "success" });
+	}
+
+	if (event.type === "block_action" && event.action_id === "page") {
+		let raw = event.value;
+		if (typeof raw === "string") {
+			try {
+				raw = JSON.parse(raw);
+			} catch {
+				raw = undefined;
+			}
+		}
+		return render(t, await api.listBooks(ctx, userId), undefined, parseOffset(raw));
 	}
 
 	return render(t, await api.listBooks(ctx, userId));
