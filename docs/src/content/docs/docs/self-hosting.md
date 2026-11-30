@@ -69,7 +69,59 @@ export default defineConfig({
 });
 ```
 
-Follow the [EmDash Cloudflare guide](https://docs.emdashcms.com/deployment/cloudflare/) to install the packages and configure D1 and R2 bindings.
+Install the Cloudflare packages and remove `@astrojs/node`:
+
+```sh
+pnpm add @astrojs/cloudflare @emdash-cms/cloudflare kysely
+pnpm add -D wrangler @cloudflare/workers-types
+pnpm remove @astrojs/node
+```
+
+If pnpm reports ignored build scripts for `esbuild` or `workerd`, allow them (for example under `allowBuilds` in `pnpm-workspace.yaml`); Wrangler needs both.
+
+Add the Worker entry point. It re-exports EmDash's Worker, which also handles the scheduled (cron) maintenance:
+
+```ts title="src/worker.ts"
+export { default } from "@emdash-cms/cloudflare/worker";
+```
+
+Then add `wrangler.jsonc`. shelf needs `DB`, `MEDIA`, and a cron trigger. Leave out `worker_loaders` (`LOADER`), which only sandboxed plugins use. The `EMDASH_ROOMS` Durable Object from the EmDash template is optional: without it, the admin editor works in single-editor mode.
+
+```jsonc title="wrangler.jsonc"
+{
+	"name": "my-shelf",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-02-24",
+	"compatibility_flags": ["nodejs_compat"],
+	"d1_databases": [{ "binding": "DB", "database_name": "my-shelf" }],
+	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "my-shelf-media" }],
+	"triggers": { "crons": ["* * * * *"] },
+}
+```
+
+In `package.json`, replace the Node.js `start` script with a deploy script such as `"deploy": "astro build && wrangler deploy"`, and set `"preview": "wrangler dev"`. Run it as `pnpm run deploy`: plain `pnpm deploy` is pnpm's built-in workspace command and ignores your script.
+
+If you set `EMDASH_SITE_URL` under `vars` in `wrangler.jsonc`, local `pnpm dev` uses it too, and passkeys cannot be registered on `localhost`. Override it for local development in `.dev.vars` (keep that file out of git):
+
+```sh title=".dev.vars"
+EMDASH_SITE_URL=http://localhost:4321
+```
+
+See the [EmDash Cloudflare guide](https://docs.emdashcms.com/deployment/cloudflare/) for provisioning D1 and R2 and for the remaining options.
+
+### Keep a Cloudflare server private
+
+To limit the whole server to specific people (not only invite-only accounts), put [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) in front of the Worker. Deploy first with `"workers_dev": false` and `"preview_urls": false`, create the Access policy for the hostname, and only then enable `workers_dev` (or attach your domain). Keep R2 public access off.
+
+### Backups on Cloudflare
+
+Accounts, stored books, and CMS pages live in D1; admin media uploads live in R2. Export D1 to a private location outside the repository (the dump contains account data and book text), and copy the R2 bucket separately:
+
+```sh
+pnpm wrangler d1 export my-shelf --remote --output=/path/to/private-backups/shelf.sql
+```
+
+Switching from Node.js does not copy `data.db` or `uploads/` into D1 and R2.
 
 ## Invite people
 
