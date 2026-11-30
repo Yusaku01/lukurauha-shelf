@@ -1,40 +1,47 @@
 import { expect, test } from "@playwright/test";
 
 const LONG_BOOK = [
-	"# テストの本",
+	"# Test Book",
 	"",
 	...Array.from(
 		{ length: 45 },
 		(_, i) =>
-			`第${i + 1}段落。静かな夜の読書では、長い文章を落ち着いて一ページずつめくりながら読み進めることができます。`,
+			`Paragraph ${i + 1}. On a quiet evening, a long piece of writing reads comfortably one page at a time without endless scrolling.`,
 	),
 ].join("\n\n");
 
-test("signs in, pastes a book straight to page one, turns pages, and returns to SSR shelf", async ({
+test("defaults to English across signed-out home, empty shelf, reading, and SSR shelf", async ({
 	page,
 }) => {
 	await page.goto("/");
-	await expect(page.getByRole("link", { name: "サインインして本棚を開く" })).toBeVisible();
+	await expect(page.locator("html")).toHaveAttribute("lang", "en");
+	await expect(page.getByRole("heading", { name: "Turn long texts into page one." })).toBeVisible();
+	await expect(page.getByRole("link", { name: "Sign in to open your shelf" })).toBeVisible();
+	await expect(page.locator("[data-sample-track]")).toContainText("Quiet time to read");
 	await expect(page.locator("[data-open-add]")).toHaveCount(0);
 
 	await page.goto("/_emdash/api/setup/dev-bypass?redirect=/");
 	await page.waitForURL((u) => u.pathname === "/");
+	await expect(page.locator("html")).toHaveAttribute("lang", "en");
+	await expect(page.getByRole("heading", { name: "Turn long texts into page one." })).toBeVisible();
 	await expect(page.locator("[data-receive]")).toBeVisible();
+	await expect(page.getByText("Choose a file to read")).toBeVisible();
 
-	await page.locator("summary", { hasText: "貼り付けて読む" }).click();
+	await page.locator("summary", { hasText: "Paste text to read" }).click();
 	await page.locator("[data-receive-text]").fill(LONG_BOOK);
 	await page.locator("[data-receive-paste]").click();
 
 	await page.waitForURL("**/read/?book=*");
+	await expect(page.locator("html")).toHaveAttribute("lang", "en");
 	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
-	await expect(page.locator("[data-reader-track]")).toContainText("テストの本");
+	await expect(page.locator("[data-reader-track]")).toContainText("Test Book");
 
 	const countText = await page.locator("[data-reader-count]").textContent();
 	expect(countText).toMatch(/^1 \/ ([2-9]|\d{2,})$/);
 
 	const progressPromise = page.waitForResponse(
 		(res) =>
-			res.url().includes("/_emdash/api/plugins/lukurauha-library/progress") &&
+			res.url().includes("/_emdash/api/plugins/lukurauha-shelf/progress") &&
 			res.request().method() === "POST",
 	);
 	await page.keyboard.press("ArrowRight");
@@ -43,8 +50,49 @@ test("signs in, pastes a book straight to page one, turns pages, and returns to 
 
 	await page.locator(".reader-back").click();
 	await page.waitForURL((u) => u.pathname === "/");
-	await expect(page.locator(".continue-title")).toContainText("テストの本");
+	await expect(page.locator(".continue-title")).toContainText("Test Book");
+	await expect(page.locator(".shelf-count")).toContainText("1 book");
+});
+
+test("switches between English and Japanese across pages while preserving user book text", async ({
+	page,
+}) => {
+	await page.goto("/_emdash/api/setup/dev-bypass?redirect=/");
+	await page.waitForURL((u) => u.pathname === "/");
+
+	if ((await page.locator(".continue").count()) === 0) {
+		await page.locator("summary", { hasText: "Paste text to read" }).click();
+		await page.locator("[data-receive-text]").fill(LONG_BOOK);
+		await page.locator("[data-receive-paste]").click();
+		await page.waitForURL("**/read/?book=*");
+		await page.locator(".reader-back").click();
+		await page.waitForURL((u) => u.pathname === "/");
+	}
+
+	await page.goto("/settings/");
+	await expect(page.locator("html")).toHaveAttribute("lang", "en");
+	await expect(page.getByRole("heading", { name: "Site theme" })).toBeVisible();
+	await expect(page.getByText("Saved in this browser only, not in your account.")).toBeVisible();
+	await expect(page.getByRole("heading", { name: "About and data handling" })).toBeVisible();
+
+	await page.locator('input[name="locale"][value="ja"]').check();
+	await page.waitForLoadState("networkidle");
+	await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+	await expect(page.getByRole("heading", { name: "サイトのテーマ" })).toBeVisible();
+	await expect(
+		page.getByText("この設定はこのブラウザにだけ保存され、アカウントには保存されません。"),
+	).toBeVisible();
+	await expect(page.getByRole("heading", { name: "サイト紹介とデータの扱い" })).toBeVisible();
+
+	await page.goto("/");
+	await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+	await expect(page.locator(".continue-title")).toContainText("Test Book");
 	await expect(page.locator(".shelf-count")).toContainText("1冊");
+
+	await page.locator("[data-toggle-locale='en']").click();
+	await page.waitForLoadState("networkidle");
+	await expect(page.locator("html")).toHaveAttribute("lang", "en");
+	await expect(page.locator(".shelf-count")).toContainText("1 book");
 });
 
 test("persists reader display preferences and clears server shelf from settings", async ({
@@ -55,7 +103,7 @@ test("persists reader display preferences and clears server shelf from settings"
 
 	const bookLink = page.locator(".continue");
 	if ((await bookLink.count()) === 0) {
-		await page.locator("summary", { hasText: "貼り付けて読む" }).click();
+		await page.locator("summary", { hasText: "Paste text to read" }).click();
 		await page.locator("[data-receive-text]").fill(LONG_BOOK);
 		await page.locator("[data-receive-paste]").click();
 	} else {
@@ -74,12 +122,12 @@ test("persists reader display preferences and clears server shelf from settings"
 	await expect(page.locator("[data-reader]")).toHaveAttribute("data-paper", "sepia");
 
 	await page.goto("/settings/");
-	await expect(page.locator(".row-title")).toContainText("のアカウント");
+	await expect(page.locator(".row-title")).toContainText("account");
 	page.once("dialog", (dialog) => dialog.accept());
-	await page.locator("summary", { hasText: "サーバーに預けた本を消す" }).click();
+	await page.locator("summary", { hasText: "Delete books stored on this server" }).click();
 	const clearPromise = page.waitForResponse(
 		(res) =>
-			res.url().includes("/_emdash/api/plugins/lukurauha-library/clear") &&
+			res.url().includes("/_emdash/api/plugins/lukurauha-shelf/clear") &&
 			res.request().method() === "POST",
 	);
 	await page.locator("[data-delete-all]").click();

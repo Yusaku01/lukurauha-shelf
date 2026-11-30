@@ -1,14 +1,21 @@
 ---
+import config from "virtual:lukurauha-shelf/config";
+
+import { resolveShelfLocale } from "../lib/i18n/locale";
+import { getMessages } from "../lib/i18n/messages";
 import Receive from "./Receive.astro";
+
+const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
+const m = getMessages(locale).addSheet;
 ---
 
 <dialog class="sheet" id="add-book" aria-labelledby="add-book-title" closedby="any">
 	<div class="sheet-inner">
 		<div class="sheet-head">
 			<h2 class="sheet-title" id="add-book-title">
-				本を追加
+				{m.title}
 			</h2>
-			<button type="button" class="icon-btn" aria-label="閉じる" data-close-sheet>
+			<button type="button" class="icon-btn" aria-label={m.closeAriaLabel} data-close-sheet>
 				<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
 					<path
 						d="M5 5l10 10M15 5 5 15"
@@ -19,7 +26,7 @@ import Receive from "./Receive.astro";
 				</svg>
 			</button>
 		</div>
-		<p class="note">追加した本はサーバーの本棚に保存され、すぐに一ページ目が開きます。</p>
+		<p class="note">{m.note}</p>
 		<Receive id="add" />
 	</div>
 </dialog>

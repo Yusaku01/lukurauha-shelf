@@ -16,6 +16,7 @@
 		"src/lib/book/convert.ts",
 		"src/lib/book/cover.ts",
 		"src/lib/book/types.ts",
+		"src/lib/i18n/locale.ts",
 		"src/lib/server/library.ts",
 		"src/lib/ui/paths.ts"
 	]

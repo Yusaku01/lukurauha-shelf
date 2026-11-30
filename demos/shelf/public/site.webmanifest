@@ -1,8 +1,8 @@
 {
-  "name": "lukurauha",
+  "name": "lukurauha shelf",
   "short_name": "lukurauha",
-  "description": "手元の長文を、本の最初のページへ。",
-  "lang": "ja",
+  "description": "Turn long texts into page one.",
+  "lang": "en",
   "start_url": "/",
   "display": "standalone",
   "theme_color": "#1e2b27",

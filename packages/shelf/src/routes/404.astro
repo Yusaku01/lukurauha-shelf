@@ -2,17 +2,22 @@
 import config from "virtual:lukurauha-shelf/config";
 
 import Base from "../layouts/Base.astro";
+import { resolveShelfLocale } from "../lib/i18n/locale";
+import { getMessages } from "../lib/i18n/messages";
 import { shelfPath } from "../lib/ui/paths";
 
 Astro.response.status = 404;
+
+const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
+const m = getMessages(locale).notFound;
 ---
 
-<Base title="ページが見つかりません">
+<Base title={m.pageTitle} locale={locale}>
 	<main class="wrap nf">
-		<h1>このページはありません</h1>
-		<p>アドレスが変わったか、削除されたページです。</p>
+		<h1>{m.heading}</h1>
+		<p>{m.body}</p>
 		<a class="btn btn-primary" href={shelfPath("/", config.basePath)}>
-			ホームへ
+			{m.homeLink}
 		</a>
 	</main>
 </Base>

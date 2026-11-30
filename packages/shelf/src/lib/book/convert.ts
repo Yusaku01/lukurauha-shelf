@@ -179,7 +179,7 @@ function stripHtmlText(fragment: string) {
 	return decodeBasicEntities(fragment.replace(HTML_TAG, " "));
 }
 
-export function deriveTitle(source: string, format: BookFormat, fallback = "名前のない本"): string {
+export function deriveTitle(source: string, format: BookFormat, fallback = "Untitled"): string {
 	if (format === "markdown") {
 		const h = FIRST_H1.exec(source);
 		if (h?.[1]) return clip(h[1]);

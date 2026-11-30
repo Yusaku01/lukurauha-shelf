@@ -5,25 +5,36 @@ import { PortableText } from "emdash/ui";
 import config from "virtual:lukurauha-shelf/config";
 
 import Base from "../layouts/Base.astro";
+import { resolveShelfLocale } from "../lib/i18n/locale";
 
 import "../styles/book.css";
 
 interface ShelfPageData {
 	title: string;
 	content?: PortableTextBlock[];
+	locale?: string;
 }
 
+const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
 const slug = decodeSlug(Astro.params.slug);
 if (!slug) return Astro.rewrite("/404");
 
-const {
-	entry: page,
-	error,
-	cacheHint,
-} = await getEmDashEntry<"pages", ShelfPageData>("pages", slug);
+let result = await getEmDashEntry<"pages", ShelfPageData>("pages", slug, { locale });
+if (!result.error && !result.entry && locale !== config.defaultLocale) {
+	result = await getEmDashEntry<"pages", ShelfPageData>("pages", slug, {
+		locale: config.defaultLocale,
+	});
+}
+if (!result.error && !result.entry) {
+	result = await getEmDashEntry<"pages", ShelfPageData>("pages", slug);
+}
+
+const { entry: page, error, cacheHint } = result;
 if (error) throw error;
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 if (!page) return Astro.rewrite("/404");
+
+const entryLocale = typeof page.data.locale === "string" ? page.data.locale : undefined;
 
 const seo = getSeoMeta(page, {
 	siteTitle: config.title,
@@ -37,9 +48,13 @@ const seo = getSeoMeta(page, {
 	description={seo.description ?? undefined}
 	canonical={seo.canonical ?? undefined}
 	showAddAction={Boolean(Astro.locals.user)}
+	locale={locale}
 >
 	<main class="wrap cms-page">
-		<article class="book-text">
+		<article
+			class="book-text"
+			lang={entryLocale && entryLocale !== locale ? entryLocale : undefined}
+		>
 			<h1 {...page.edit.title}>{page.data.title}</h1>
 			<PortableText value={page.data.content} />
 		</article>

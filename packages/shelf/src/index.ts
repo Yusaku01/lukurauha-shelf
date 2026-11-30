@@ -4,13 +4,14 @@ import { fontProviders } from "astro/config";
 import { normalizeOptions, type ShelfFontVar, type ShelfOptions } from "./options.js";
 import { vitePluginShelfVirtualModules } from "./virtual-modules.js";
 
-export { libraryPlugin, PLUGIN_ID, MAX_SOURCE_BYTES, MAX_BOOKS_PER_USER } from "./plugin.js";
+export { shelfPlugin, PLUGIN_ID, MAX_SOURCE_BYTES, MAX_BOOKS_PER_USER } from "./plugin.js";
 export {
 	normalizeOptions,
 	type ResolvedShelfConfig,
 	type ShelfComponentOverrides,
 	type ShelfFontVar,
 	type ShelfLinksOptions,
+	type ShelfLocale,
 	type ShelfOptions,
 } from "./options.js";
 

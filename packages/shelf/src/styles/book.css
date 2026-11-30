@@ -25,6 +25,19 @@
 	margin-top: -0.9em;
 	padding-top: 0;
 }
+.cms-page .book-text:lang(en),
+.sample .book-text:lang(en) {
+	letter-spacing: 0.005em;
+}
+.cms-page .book-text:lang(en) p,
+.sample .book-text:lang(en) p {
+	text-align: left;
+	text-justify: auto;
+}
+.cms-page .book-text:lang(en) p + p {
+	text-indent: 0;
+	margin-top: 0;
+}
 .book-text h1,
 .book-text h2,
 .book-text h3,

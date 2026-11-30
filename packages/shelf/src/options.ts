@@ -1,4 +1,7 @@
+import { DEFAULT_LOCALE, type ShelfLocale } from "./lib/i18n/locale.js";
 import { normalizeBasePath } from "./lib/ui/paths.js";
+
+export type { ShelfLocale };
 
 export interface ShelfComponentOverrides {
 	/** Replace the site header (`SiteHeader.astro`). Receives `{ showAddAction?: boolean }`. */
@@ -19,7 +22,7 @@ export interface ShelfLinksOptions {
 }
 
 export interface ShelfOptions {
-	/** Site title shown in browser tabs and EmDash pages. Default: `"lukurauha"`. */
+	/** Site title shown in browser tabs and EmDash pages. Default: `"lukurauha shelf"`. */
 	title?: string;
 	/** Default meta description. */
 	description?: string;
@@ -37,6 +40,8 @@ export interface ShelfOptions {
 	disable404Route?: boolean;
 	/** Footer and settings links for about and privacy pages. */
 	links?: ShelfLinksOptions;
+	/** Default UI language when no browser preference cookie is set. Default: `"en"`. */
+	defaultLocale?: ShelfLocale;
 }
 
 export type ShelfFontVar = "--font-latin" | "--font-gothic" | "--font-mincho";
@@ -44,6 +49,8 @@ export type ShelfFontVar = "--font-latin" | "--font-gothic" | "--font-mincho";
 export interface ResolvedShelfConfig {
 	title: string;
 	description: string;
+	hasCustomDescription: boolean;
+	defaultLocale: ShelfLocale;
 	basePath: string;
 	customCss: string[];
 	components: Required<ShelfComponentOverrides>;
@@ -57,9 +64,8 @@ export interface ResolvedShelfConfig {
 	};
 }
 
-const DEFAULT_TITLE = "lukurauha";
-const DEFAULT_DESCRIPTION =
-	"手元の長文を、本の最初のページへ。自分のサーバーに本を置いて読める、静かな読書ツール。";
+const DEFAULT_TITLE = "lukurauha shelf";
+const DEFAULT_DESCRIPTION = "Turn long texts into page one. A quiet, self-hosted reading shelf.";
 
 export function normalizeOptions(options: ShelfOptions = {}): ResolvedShelfConfig {
 	const basePath = normalizeBasePath(options.basePath);
@@ -69,6 +75,8 @@ export function normalizeOptions(options: ShelfOptions = {}): ResolvedShelfConfi
 	return {
 		title: options.title ?? DEFAULT_TITLE,
 		description: options.description ?? DEFAULT_DESCRIPTION,
+		hasCustomDescription: options.description !== undefined,
+		defaultLocale: options.defaultLocale ?? DEFAULT_LOCALE,
 		basePath,
 		customCss: options.customCss ?? [],
 		components: {

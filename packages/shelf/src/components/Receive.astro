@@ -1,8 +1,15 @@
 ---
+import config from "virtual:lukurauha-shelf/config";
+
+import { resolveShelfLocale } from "../lib/i18n/locale";
+import { getMessages } from "../lib/i18n/messages";
+
 interface Props {
 	id: string;
 }
 const { id } = Astro.props;
+const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
+const m = getMessages(locale).receive;
 ---
 
 <div class="receive" data-receive>
@@ -14,27 +21,27 @@ const { id } = Astro.props;
 				class="visually-hidden"
 				data-receive-file
 			/>
-			ファイルを選んで読む
+			{m.chooseFile}
 		</label>
 		<details class="receive-paste">
-			<summary class="btn btn-quiet">貼り付けて読む</summary>
+			<summary class="btn btn-quiet">{m.pasteSummary}</summary>
 			<div class="receive-paste-body">
 				<label for={`${id}-text`} class="visually-hidden">
-					読みたい文章
+					{m.textLabel}
 				</label>
 				<textarea
 					id={`${id}-text`}
 					rows="7"
-					placeholder="Markdown でも、ただの文章でも。"
+					placeholder={m.textPlaceholder}
 					data-receive-text
 				></textarea>
 				<button type="button" class="btn btn-primary" data-receive-paste>
-					この文章を読む
+					{m.readThisText}
 				</button>
 			</div>
 		</details>
 	</div>
-	<p class="note">.md / .txt / .html（900 KB まで）に対応。画面のどこへドロップしても開けます。</p>
+	<p class="note">{m.note}</p>
 	<p class="status" role="status" data-receive-status></p>
 </div>
 
@@ -46,9 +53,15 @@ const { id } = Astro.props;
 		MAX_SOURCE_BYTES,
 	} from "../lib/book/client-meta";
 	import type { BookFormat } from "../lib/book/types";
+	import { getClientLocale, syncEmdashLocaleCookie } from "../lib/i18n/locale";
+	import { getMessages } from "../lib/i18n/messages";
 	import { loginUrl, shelfPath } from "../lib/ui/paths";
 
 	class ReceiveError extends Error {}
+
+	function receiveMessages() {
+		return getMessages(getClientLocale()).receive;
+	}
 
 	function say(root: HTMLElement, message: string, tone: "info" | "error" = "info") {
 		const status = root.querySelector<HTMLElement>("[data-receive-status]");
@@ -58,7 +71,8 @@ const { id } = Astro.props;
 	}
 
 	async function createBook(payload: { format: BookFormat; source: string; filename?: string }) {
-		const res = await fetch("/_emdash/api/plugins/lukurauha-library/create", {
+		const m = receiveMessages();
+		const res = await fetch("/_emdash/api/plugins/lukurauha-shelf/create", {
 			method: "POST",
 			credentials: "same-origin",
 			headers: {
@@ -68,6 +82,7 @@ const { id } = Astro.props;
 			body: JSON.stringify(payload),
 		});
 		if (res.status === 401) {
+			syncEmdashLocaleCookie(getClientLocale());
 			location.assign(loginUrl(location.pathname + location.search));
 			return null;
 		}
@@ -82,61 +97,57 @@ const { id } = Astro.props;
 		const errorCode = data?.error?.code ?? json?.error?.code;
 		if (json?.success === false || !res.ok || !data || data.ok === false || !data.book?.id) {
 			if (errorCode === "TOO_LARGE") {
-				throw new ReceiveError("900 KB までの文章を保存できます。");
+				throw new ReceiveError(m.errTooLargeApi);
 			}
 			if (errorCode === "LIMIT_REACHED") {
-				throw new ReceiveError(
-					"本棚の上限（500 冊）に達しています。不要な本を削除してから追加してください。",
-				);
+				throw new ReceiveError(m.errLimitReached);
 			}
 			if (errorCode === "EMPTY_SOURCE") {
-				throw new ReceiveError("読みたい文章を貼り付けてください。");
+				throw new ReceiveError(m.errEmptyPaste);
 			}
-			throw new ReceiveError("本を開けませんでした。少し待ってから、もう一度試してください。");
+			throw new ReceiveError(m.errGenericCreate);
 		}
 		return data.book;
 	}
 
 	async function openFromFile(root: HTMLElement | null, file: File) {
-		if (root) say(root, "本を開いています…");
+		const m = receiveMessages();
+		if (root) say(root, m.opening);
 		try {
 			const format = detectFormat(file.name, file.type);
 			if (!format) {
-				throw new ReceiveError(
-					`「${file.name}」は開けません。.md、.txt、.html のファイルを選んでください。`,
-				);
+				throw new ReceiveError(m.errUnsupportedFile(file.name));
 			}
 			if (file.size > MAX_SOURCE_BYTES) {
-				throw new ReceiveError("900 KB までのファイルを選んでください。");
+				throw new ReceiveError(m.errFileTooLarge);
 			}
 			const source = await file.text();
-			if (!source.trim()) throw new ReceiveError("中身が空のファイルです。");
+			if (!source.trim()) throw new ReceiveError(m.errEmptyFile);
 			if (byteLength(source) > MAX_SOURCE_BYTES) {
-				throw new ReceiveError("900 KB までのファイルを選んでください。");
+				throw new ReceiveError(m.errFileTooLarge);
 			}
 			const book = await createBook({ format, source, filename: file.name });
 			if (book) location.assign(shelfPath(`/read/?book=${encodeURIComponent(book.id)}`));
 		} catch (e) {
-			const message =
-				e instanceof ReceiveError ? e.message : "本を開けませんでした。もう一度選んでください。";
+			const message = e instanceof ReceiveError ? e.message : m.errGenericOpen;
 			if (root) say(root, message, "error");
 			else alert(message);
 		}
 	}
 
 	async function openFromText(root: HTMLElement | null, source: string) {
-		if (root) say(root, "本を開いています…");
+		const m = receiveMessages();
+		if (root) say(root, m.opening);
 		try {
-			if (!source.trim()) throw new ReceiveError("読みたい文章を貼り付けてください。");
+			if (!source.trim()) throw new ReceiveError(m.errEmptyPaste);
 			if (byteLength(source) > MAX_SOURCE_BYTES) {
-				throw new ReceiveError("900 KB までの文章を貼り付けてください。");
+				throw new ReceiveError(m.errPasteTooLarge);
 			}
 			const format = guessPastedFormat(source);
 			const book = await createBook({ format, source });
 			if (book) location.assign(shelfPath(`/read/?book=${encodeURIComponent(book.id)}`));
 		} catch (e) {
-			const message =
-				e instanceof ReceiveError ? e.message : "本を開けませんでした。もう一度選んでください。";
+			const message = e instanceof ReceiveError ? e.message : m.errGenericOpen;
 			if (root) say(root, message, "error");
 			else alert(message);
 		}

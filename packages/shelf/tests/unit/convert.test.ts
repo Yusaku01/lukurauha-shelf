@@ -43,6 +43,7 @@ describe("deriveTitle", () => {
 			"題名 & 副題",
 		);
 		expect(deriveTitle("   ", "text", "メモ")).toBe("メモ");
+		expect(deriveTitle("   ", "text")).toBe("Untitled");
 	});
 });
 

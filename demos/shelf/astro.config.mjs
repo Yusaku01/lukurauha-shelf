@@ -1,6 +1,6 @@
 import node from "@astrojs/node";
 import react from "@astrojs/react";
-import lukurauhaShelf, { libraryPlugin } from "@lukurauha/shelf";
+import lukurauhaShelf, { shelfPlugin } from "@lukurauha/shelf";
 import { defineConfig } from "astro/config";
 import emdash, { local } from "emdash/astro";
 import { sqlite } from "emdash/db";
@@ -9,6 +9,11 @@ export default defineConfig({
 	output: "server",
 	adapter: node({ mode: "standalone" }),
 	trailingSlash: "ignore",
+	i18n: {
+		defaultLocale: "en",
+		locales: ["en", "ja"],
+		routing: { prefixDefaultLocale: false },
+	},
 	integrations: [
 		react(),
 		emdash({
@@ -17,7 +22,7 @@ export default defineConfig({
 				directory: "./uploads",
 				baseUrl: "/_emdash/api/media/file",
 			}),
-			plugins: [libraryPlugin()],
+			plugins: [shelfPlugin()],
 			toolbar: false,
 		}),
 		lukurauhaShelf(),

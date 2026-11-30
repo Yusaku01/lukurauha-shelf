@@ -2,26 +2,38 @@
 import config from "virtual:lukurauha-shelf/config";
 
 import Base from "../layouts/Base.astro";
+import { resolveShelfLocale } from "../lib/i18n/locale";
+import { getMessages } from "../lib/i18n/messages";
 import { listUserBooks } from "../lib/server/library";
 import { loginUrl, shelfPath } from "../lib/ui/paths";
+
+const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
+const messages = getMessages(locale);
+const m = messages.settings;
+const f = messages.footer;
 
 const user = Astro.locals.user;
 const books = user ? await listUserBooks(Astro.locals, Astro.url.origin) : [];
 const totalBytes = books.reduce((n, b) => n + b.bytes, 0);
 const totalMb = totalBytes / 1024 / 1024;
-const usageLabel = books.length
-	? `${books.length}冊・${totalMb < 0.1 ? "0.1 MB 未満" : `${totalMb.toFixed(1)} MB`}`
-	: "まだ本はありません";
+const mbText = totalMb < 0.1 ? m.underSmallMb : `${totalMb.toFixed(1)} MB`;
+const usageLabel = books.length ? m.usageSummary(books.length, mbText) : m.usageEmpty;
 const host = Astro.url.host;
-const accountLabel = user ? user.name || user.email || "あなた" : "";
+const accountLabel = user ? user.name || user.email || null : null;
+const infoSectionHeading =
+	config.links.about && config.links.privacy
+		? m.infoSectionHeadingBoth
+		: config.links.about
+			? m.infoSectionHeadingAbout
+			: m.infoSectionHeadingPrivacy;
 ---
 
-<Base title="設定" showAddAction={Boolean(user)}>
+<Base title={m.pageTitle} showAddAction={Boolean(user)} locale={locale}>
 	<main class="wrap settings">
-		<h1>設定</h1>
+		<h1>{m.pageTitle}</h1>
 
 		<section class="group" aria-labelledby="account-title">
-			<h2 id="account-title">アカウントと本棚</h2>
+			<h2 id="account-title">{m.accountSectionHeading}</h2>
 			{user ? (
 				<div class="card">
 					<div class="row">
@@ -37,66 +49,83 @@ const accountLabel = user ? user.name || user.email || "あなた" : "";
 							</svg>
 						</span>
 						<div class="row-text">
-							<p class="row-title">{accountLabel} のアカウント</p>
-							<p class="note">
-								本は {host} のサーバーに保存されています（{usageLabel}）。
-							</p>
+							<p class="row-title">{m.accountTitle(accountLabel)}</p>
+							<p class="note">{m.accountStorageNote(host, usageLabel)}</p>
 						</div>
 					</div>
 					<div class="actions">
 						<button type="button" class="btn btn-quiet" data-signout>
-							サインアウト
+							{m.signOut}
 						</button>
 					</div>
 					<details class="danger-zone">
-						<summary>サーバーに預けた本を消す</summary>
-						<p class="note">
-							サーバーからこのアカウントの本をすべて削除します。消した本は元に戻せません。
-						</p>
+						<summary>{m.dangerSummary}</summary>
+						<p class="note">{m.dangerNote}</p>
 						<button
 							type="button"
 							class="btn btn-quiet danger"
 							data-delete-all
 							disabled={books.length === 0}
 						>
-							サーバーの本をすべて削除
+							{m.deleteAllButton}
 						</button>
 					</details>
 				</div>
 			) : (
 				<div class="card">
-					<p>本を開いたり、別の端末で続きを読んだりするにはサインインが必要です。</p>
-					<a class="btn btn-primary" href={loginUrl(shelfPath("/settings/", config.basePath))}>
-						サインイン
+					<p>{m.signedOutCopy}</p>
+					<a
+						class="btn btn-primary"
+						href={loginUrl(shelfPath("/settings/", config.basePath))}
+						data-login-link
+					>
+						{m.signIn}
 					</a>
 				</div>
 			)}
 		</section>
 
-		<section class="group" aria-labelledby="device-title">
-			<h2 id="device-title">この端末</h2>
+		<section class="group" aria-labelledby="theme-title">
+			<h2 id="theme-title">{m.themeSectionHeading}</h2>
 			<div class="card">
 				<fieldset class="theme">
-					<legend>画面の色</legend>
+					<legend class="visually-hidden">{m.themeLegend}</legend>
 					<label>
-						<input type="radio" name="theme" value="auto" /> 端末に合わせる
+						<input type="radio" name="theme" value="auto" /> {m.themeAuto}
 					</label>
 					<label>
-						<input type="radio" name="theme" value="light" /> 明るい
+						<input type="radio" name="theme" value="light" /> {m.themeLight}
 					</label>
 					<label>
-						<input type="radio" name="theme" value="dark" /> 暗い
+						<input type="radio" name="theme" value="dark" /> {m.themeDark}
 					</label>
 				</fieldset>
+				<p class="note">{m.themeBrowserNote}</p>
+			</div>
+		</section>
+
+		<section class="group" aria-labelledby="language-title">
+			<h2 id="language-title">{m.languageSectionHeading}</h2>
+			<div class="card">
+				<fieldset class="theme">
+					<legend class="visually-hidden">{m.languageLegend}</legend>
+					<label lang="en">
+						<input type="radio" name="locale" value="en" checked={locale === "en"} /> English
+					</label>
+					<label lang="ja">
+						<input type="radio" name="locale" value="ja" checked={locale === "ja"} /> 日本語
+					</label>
+				</fieldset>
+				<p class="note">{m.languageBrowserNote}</p>
 			</div>
 		</section>
 
 		{(config.links.about || config.links.privacy) && (
 			<section class="group" aria-labelledby="about-title">
-				<h2 id="about-title">このサイトについて</h2>
+				<h2 id="about-title">{infoSectionHeading}</h2>
 				<div class="card links">
-					{config.links.about && <a href={config.links.about}>{config.title} について</a>}
-					{config.links.privacy && <a href={config.links.privacy}>データの扱い</a>}
+					{config.links.about && <a href={config.links.about}>{f.aboutLink(config.title)}</a>}
+					{config.links.privacy && <a href={config.links.privacy}>{f.privacyLink}</a>}
 				</div>
 			</section>
 		)}
@@ -104,6 +133,9 @@ const accountLabel = user ? user.name || user.email || "あなた" : "";
 </Base>
 
 <script>
+	import { getClientLocale, parseShelfLocale, setClientLocale } from "../lib/i18n/locale";
+	import { getMessages } from "../lib/i18n/messages";
+
 	document.querySelector("[data-signout]")?.addEventListener("click", async () => {
 		await fetch("/_emdash/api/auth/logout", {
 			method: "POST",
@@ -114,11 +146,12 @@ const accountLabel = user ? user.name || user.email || "あなた" : "";
 	});
 
 	document.querySelector("[data-delete-all]")?.addEventListener("click", async (e) => {
-		if (!confirm("サーバーに預けた本をすべて削除しますか？\n消した本は元に戻せません。")) return;
+		const m = getMessages(getClientLocale()).settings;
+		if (!confirm(m.confirmDeleteAll)) return;
 		const btn = e.currentTarget as HTMLButtonElement;
 		btn.setAttribute("aria-busy", "true");
 		try {
-			const res = await fetch("/_emdash/api/plugins/lukurauha-library/clear", {
+			const res = await fetch("/_emdash/api/plugins/lukurauha-shelf/clear", {
 				method: "POST",
 				credentials: "same-origin",
 				headers: { "X-EmDash-Request": "1" },
@@ -127,7 +160,7 @@ const accountLabel = user ? user.name || user.email || "あなた" : "";
 			location.reload();
 		} catch {
 			btn.removeAttribute("aria-busy");
-			alert("削除できませんでした。通信を確かめて、もう一度試してください。");
+			alert(m.deleteAllError);
 		}
 	});
 
@@ -147,6 +180,15 @@ const accountLabel = user ? user.name || user.email || "あなた" : "";
 			} catch {}
 			if (i.value === "auto") delete document.documentElement.dataset.theme;
 			else document.documentElement.dataset.theme = i.value;
+		});
+	});
+
+	document.querySelectorAll<HTMLInputElement>('input[name="locale"]').forEach((i) => {
+		i.addEventListener("change", () => {
+			const next = parseShelfLocale(i.value);
+			if (!next || next === getClientLocale()) return;
+			setClientLocale(next);
+			location.reload();
 		});
 	});
 </script>
@@ -233,14 +275,11 @@ const accountLabel = user ? user.name || user.email || "あなた" : "";
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 1.25rem;
+		width: 100%;
+		min-inline-size: 0;
 		margin: 0;
 		padding: 0;
 		border: 0;
-	}
-	.theme legend {
-		width: 100%;
-		margin-bottom: 0.5rem;
-		font-weight: 600;
 	}
 	.theme label {
 		display: inline-flex;

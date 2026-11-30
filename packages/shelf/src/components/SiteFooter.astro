@@ -1,18 +1,21 @@
 ---
 import config from "virtual:lukurauha-shelf/config";
+
+import { resolveShelfLocale } from "../lib/i18n/locale";
+import { getMessages } from "../lib/i18n/messages";
+
+const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
+const m = getMessages(locale).footer;
 ---
 
-<footer class="site-footer">
-	<div class="wrap site-footer-inner">
-		{(config.links.about || config.links.privacy) && (
-			<nav aria-label="サイト情報">
-				{config.links.about && <a href={config.links.about}>{config.title} について</a>}
-				{config.links.privacy && <a href={config.links.privacy}>データの扱い</a>}
-			</nav>
-		)}
-		<p class="note">オープンソース（MIT）</p>
-	</div>
-</footer>
+{(config.links.about || config.links.privacy) && (
+	<footer class="site-footer">
+		<nav class="wrap" aria-label={m.navAriaLabel}>
+			{config.links.about && <a href={config.links.about}>{m.aboutLink(config.title)}</a>}
+			{config.links.privacy && <a href={config.links.privacy}>{m.privacyLink}</a>}
+		</nav>
+	</footer>
+)}
 
 <style>
 	.site-footer {
@@ -20,14 +23,9 @@ import config from "virtual:lukurauha-shelf/config";
 		border-top: 1px solid var(--rule);
 		margin-top: 2rem;
 	}
-	.site-footer-inner {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		gap: 1rem;
-	}
 	nav {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 1.25rem;
 		font-size: 0.875rem;
 	}

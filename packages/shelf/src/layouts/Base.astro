@@ -7,6 +7,8 @@ import Header from "virtual:lukurauha-shelf/components/Header";
 import config from "virtual:lukurauha-shelf/config";
 
 import AddBookSheet from "../components/AddBookSheet.astro";
+import { resolveShelfLocale, type ShelfLocale } from "../lib/i18n/locale";
+import { getMessages } from "../lib/i18n/messages";
 
 import "../styles/global.css";
 import "virtual:lukurauha-shelf/user-css";
@@ -17,29 +19,37 @@ interface Props {
 	bare?: boolean;
 	showAddAction?: boolean;
 	canonical?: string;
+	locale?: ShelfLocale;
 }
 
 const {
 	title,
-	description = config.description,
+	description,
 	bare = false,
 	showAddAction = false,
 	canonical,
+	locale: localeProp,
 } = Astro.props;
-const fullTitle = title
-	? `${title} — ${config.title}`
-	: `${config.title} — 手元の長文を、本の最初のページへ`;
+const locale = localeProp ?? resolveShelfLocale(Astro.cookies, config.defaultLocale);
+const m = getMessages(locale);
+const resolvedDescription =
+	description ?? (config.hasCustomDescription ? config.description : m.meta.description);
+const fullTitle = title ? `${title} — ${config.title}` : `${config.title} — ${m.meta.tagline}`;
+const currentVary = Astro.response.headers.get("Vary");
+if (!currentVary || !currentVary.toLowerCase().includes("cookie")) {
+	Astro.response.headers.append("Vary", "Cookie");
+}
 type FontCssVar = ComponentProps<typeof Font>["cssVariable"];
 const hasFont = (v: string) => config.fontVars.includes(v as (typeof config.fontVars)[number]);
 ---
 
 <!doctype html>
-<html lang="ja" data-shelf-base={config.basePath}>
+<html lang={locale} data-shelf-base={config.basePath} data-shelf-locale={locale}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<title>{fullTitle}</title>
-		<meta name="description" content={description} />
+		<meta name="description" content={resolvedDescription} />
 		{canonical && <link rel="canonical" href={canonical} />}
 		<meta name="theme-color" content="#ecede6" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#161d1b" media="(prefers-color-scheme: dark)" />
@@ -66,5 +76,15 @@ const hasFont = (v: string) => config.fontVars.includes(v as (typeof config.font
 		<slot />
 		{!bare && <Footer />}
 		{!bare && showAddAction && <AddBookSheet />}
+		<script>
+			import { getClientLocale, syncEmdashLocaleCookie } from "../lib/i18n/locale";
+
+			document.addEventListener("click", (e) => {
+				const target = e.target as Element | null;
+				if (target?.closest("[data-login-link]")) {
+					syncEmdashLocaleCookie(getClientLocale());
+				}
+			});
+		</script>
 	</body>
 </html>
