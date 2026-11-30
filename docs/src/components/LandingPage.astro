@@ -62,7 +62,7 @@ const COPY = {
 		features: [
 			{
 				title: "渡すとすぐ一ページ目へ",
-				body: ".md・.txt・.html ファイルや貼り付けた文章を保存し、確認画面なしでそのまま本文を開きます。",
+				body: ".md、.txt、.html のファイルや貼り付けた文章を保存し、確認画面なしでそのまま本文を開きます。",
 			},
 			{
 				title: "一ページずつ、静かに読む",
@@ -107,12 +107,12 @@ pnpm install
 pnpm dev`;
 
 const integrationSnippet = `import lukurauhaShelf, {
-  libraryPlugin,
+  shelfPlugin,
 } from "@lukurauha/shelf";
 
 export default defineConfig({
   integrations: [
-    emdash({ plugins: [libraryPlugin()] }),
+    emdash({ plugins: [shelfPlugin()] }),
     lukurauhaShelf({ basePath: "/shelf" }),
   ],
 });`;

@@ -26,13 +26,13 @@ In the reader, open **Aa** in the top right to adjust display settings per devic
 - Line spacing (tight, standard, relaxed)
 - Paper tone (white, sepia, night)
 
-Sign in with the same account on another device to access your shelf and resume from your saved reading position. See [Reading across devices](/docs/sync/).
+Sign in with the same account on another device to access your shelf and resume from your saved reading position. See [Reading across devices](/docs/devices/).
 
 ## Guides
 
 - [Run locally](/docs/getting-started/): create a project, start the dev server, and open your first book
 - [Self-hosting](/docs/self-hosting/): run on Node.js or Cloudflare Workers
 - [Books and data storage](/docs/data/): where books are stored, who can read them, and limits
-- [Reading across devices](/docs/sync/): cross-device progress and deletion behavior
+- [Reading across devices](/docs/devices/): cross-device progress and deletion behavior
 - [Inviting people](/docs/operating/): invite family or friends to your server
 - [Customizing](/docs/customizing/): customize styles, components, options, and `/about` or `/privacy` pages

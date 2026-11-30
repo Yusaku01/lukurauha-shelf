@@ -42,11 +42,11 @@ If you already run Astro and EmDash, install `@lukurauha/shelf` directly.
    pnpm add @lukurauha/shelf
    ```
 
-2. Add `libraryPlugin()` and `lukurauhaShelf()` to `astro.config.mjs`. Pass `basePath` if you mount the shelf under a sub-path:
+2. Add `shelfPlugin()` and `lukurauhaShelf()` to `astro.config.mjs`. Pass `basePath` if you mount the shelf under a sub-path:
 
    ```js title="astro.config.mjs" ins={2,11,13-16}
    import { defineConfig } from "astro/config";
-   import lukurauhaShelf, { libraryPlugin } from "@lukurauha/shelf";
+   import lukurauhaShelf, { shelfPlugin } from "@lukurauha/shelf";
    import emdash, { local } from "emdash/astro";
    import { sqlite } from "emdash/db";
 
@@ -56,7 +56,7 @@ If you already run Astro and EmDash, install `@lukurauha/shelf` directly.
    		emdash({
    			database: sqlite({ url: "file:./data.db" }),
    			storage: local({ directory: "./uploads", baseUrl: "/_emdash/api/media/file" }),
-   			plugins: [libraryPlugin()],
+   			plugins: [shelfPlugin()],
    		}),
    		lukurauhaShelf({
    			basePath: "/shelf",

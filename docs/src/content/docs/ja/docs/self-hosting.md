@@ -60,7 +60,7 @@ Cloudflare 向けに切り替えるときは、プロジェクトルートの `a
 import node from "@astrojs/node";
 import cloudflare from "@astrojs/cloudflare";
 import { d1, r2 } from "@emdash-cms/cloudflare";
-import lukurauhaShelf, { libraryPlugin } from "@lukurauha/shelf";
+import lukurauhaShelf, { shelfPlugin } from "@lukurauha/shelf";
 
 export default defineConfig({
 	output: "server",
@@ -76,7 +76,7 @@ export default defineConfig({
 			}),
 			database: d1({ binding: "DB" }),
 			storage: r2({ binding: "MEDIA" }),
-			plugins: [libraryPlugin()],
+			plugins: [shelfPlugin()],
 			toolbar: false,
 		}),
 		lukurauhaShelf({ customCss: ["./src/styles/custom.css"] }),

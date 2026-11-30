@@ -40,7 +40,7 @@ Available integration options:
 
 | Option            | Default                                    | Purpose                                                       |
 | ----------------- | ------------------------------------------ | ------------------------------------------------------------- |
-| `title`           | `"lukurauha"`                              | Site title shown in browser tabs and footers                  |
+| `title`           | `"lukurauha shelf"`                        | Site title shown in browser tabs and footers                  |
 | `basePath`        | `"/"`                                      | Mount path for shelf routes (for example `"/shelf"`)          |
 | `customCss`       | `[]`                                       | Stylesheets loaded after base styles                          |
 | `components`      | `{}`                                       | Overrides for `Header`, `Footer`, `Logo`, and `Head`          |

@@ -1,6 +1,6 @@
 ---
 title: Reading across devices
-description: Open your shelf from another device, sync reading progress, and remove books.
+description: Open your shelf from another device, pick up where you left off, and remove books.
 ---
 
 Because all books live on your server, signing in with the same account on another device shares your entire shelf and reading progress. Any EmDash account with Subscriber (`閲覧者`) role or higher can use the shelf.

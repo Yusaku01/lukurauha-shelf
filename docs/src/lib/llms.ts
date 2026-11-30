@@ -11,7 +11,7 @@ const DOC_SLUGS = [
 	"getting-started",
 	"self-hosting",
 	"data",
-	"sync",
+	"devices",
 	"operating",
 	"customizing",
 ] as const;

@@ -11,7 +11,7 @@ const USER_DOC_FILES = [
 	"getting-started.md",
 	"self-hosting.md",
 	"data.md",
-	"sync.md",
+	"devices.md",
 	"operating.md",
 	"customizing.md",
 ];

@@ -6,6 +6,11 @@ import { REPO } from "./src/consts.ts";
 
 export default defineConfig({
 	site: "https://shelf.lukurauha.me",
+	// Old address of the "Reading across devices" page.
+	redirects: {
+		"/docs/sync": "/docs/devices/",
+		"/ja/docs/sync": "/ja/docs/devices/",
+	},
 	fonts: [
 		{
 			provider: fontProviders.google(),
@@ -88,7 +93,7 @@ export default defineConfig({
 						{
 							label: "Multi-Device Reading",
 							translations: { ja: "複数端末で読む" },
-							slug: "docs/sync",
+							slug: "docs/devices",
 						},
 						{
 							label: "Inviting People",

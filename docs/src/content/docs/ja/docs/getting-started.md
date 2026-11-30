@@ -44,11 +44,11 @@ description: プロジェクトを作成して開発サーバーを起動し、�
    pnpm add @lukurauha/shelf
    ```
 
-2. `astro.config.mjs` に `libraryPlugin()` と `lukurauhaShelf()` を足します。パスを分ける場合は `basePath` を指定します。
+2. `astro.config.mjs` に `shelfPlugin()` と `lukurauhaShelf()` を足します。パスを分ける場合は `basePath` を指定します。
 
    ```js title="astro.config.mjs" ins={2,11,13-16}
    import { defineConfig } from "astro/config";
-   import lukurauhaShelf, { libraryPlugin } from "@lukurauha/shelf";
+   import lukurauhaShelf, { shelfPlugin } from "@lukurauha/shelf";
    import emdash, { local } from "emdash/astro";
    import { sqlite } from "emdash/db";
 
@@ -58,7 +58,7 @@ description: プロジェクトを作成して開発サーバーを起動し、�
    		emdash({
    			database: sqlite({ url: "file:./data.db" }),
    			storage: local({ directory: "./uploads", baseUrl: "/_emdash/api/media/file" }),
-   			plugins: [libraryPlugin()],
+   			plugins: [shelfPlugin()],
    		}),
    		lukurauhaShelf({
    			basePath: "/shelf",
