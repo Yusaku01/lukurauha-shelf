@@ -6,11 +6,6 @@ import { REPO } from "./src/consts.ts";
 
 export default defineConfig({
 	site: "https://shelf.lukurauha.me",
-	// Old address of the "Reading across devices" page.
-	redirects: {
-		"/docs/sync": "/docs/devices/",
-		"/ja/docs/sync": "/ja/docs/devices/",
-	},
 	fonts: [
 		{
 			provider: fontProviders.google(),
@@ -43,6 +38,7 @@ export default defineConfig({
 			description:
 				"Turn long Markdown, text, and HTML into a quiet, paged reading shelf. Built with Astro and EmDash.",
 			disable404Route: true,
+			routeMiddleware: "./src/route-middleware.ts",
 			defaultLocale: "root",
 			locales: {
 				root: { label: "English", lang: "en" },

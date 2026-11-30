@@ -123,6 +123,8 @@ export default defineConfig({
 	frontmatter={{
 		title: c.title,
 		description: c.description,
+		// c.title already leads with the site name, so skip Starlight's " | lukurauha shelf" suffix.
+		head: [{ tag: "title", content: c.title }],
 		template: "splash",
 		pagefind: false,
 		editUrl: false,
