@@ -65,7 +65,8 @@ jobs:
       - uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: pnpm changeset version && pnpm sync:docs && pnpm install --no-frozen-lockfile && pnpm verify
+          # The action runs this without a shell, so the steps live in one package script.
+          script: pnpm release:version
           commit-message: "ci: release"
           pr-title: "ci: release"
 

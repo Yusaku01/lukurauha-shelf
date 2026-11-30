@@ -38,6 +38,7 @@
 		"format:check": "oxfmt --check",
 		"knip": "knip",
 		"changeset": "changeset",
+		"release:version": "changeset version && pnpm sync:docs && pnpm install --no-frozen-lockfile && pnpm verify",
 		"release": "pnpm sync:docs && pnpm build:packages && changeset publish",
 		"verify": "pnpm build:packages && pnpm format:check && pnpm lint && pnpm knip && pnpm check && pnpm test",
 		"prepare": "lefthook install"
