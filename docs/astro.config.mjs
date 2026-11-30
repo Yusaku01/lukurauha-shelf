@@ -13,7 +13,18 @@ export default defineConfig({
 			cssVariable: "--font-gothic",
 			weights: ["400 700"],
 			subsets: ["latin", "japanese"],
-			fallbacks: ["system-ui", "sans-serif"],
+			// Same as @lukurauha/shelf: Astro takes family-wide metrics from the Japanese
+			// subset, so its generated Latin fallback renders about twice as wide. Use plain
+			// system fonts instead.
+			fallbacks: [
+				"Arial",
+				"Hiragino Sans",
+				"Hiragino Kaku Gothic ProN",
+				"Yu Gothic",
+				"Meiryo",
+				"sans-serif",
+			],
+			optimizedFallbacks: false,
 		},
 		{
 			provider: fontProviders.google(),
@@ -29,7 +40,8 @@ export default defineConfig({
 			cssVariable: "--font-mincho",
 			weights: ["500 700"],
 			subsets: ["japanese"],
-			fallbacks: ["serif"],
+			fallbacks: ["Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "serif"],
+			optimizedFallbacks: false,
 		},
 	],
 	integrations: [
