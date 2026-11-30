@@ -1,5 +1,15 @@
-# Old address of the "Reading across devices" page.
-/docs/sync /docs/devices/ 301
-/docs/sync/ /docs/devices/ 301
-/ja/docs/sync /ja/docs/devices/ 301
-/ja/docs/sync/ /ja/docs/devices/ 301
+# Merged "Reading across devices" (and its older /sync address) into "Data and storage".
+/docs/sync /docs/data/ 301
+/docs/sync/ /docs/data/ 301
+/ja/docs/sync /ja/docs/data/ 301
+/ja/docs/sync/ /ja/docs/data/ 301
+/docs/devices /docs/data/ 301
+/docs/devices/ /docs/data/ 301
+/ja/docs/devices /ja/docs/data/ 301
+/ja/docs/devices/ /ja/docs/data/ 301
+
+# Merged "Inviting people" into "Self-hosting".
+/docs/operating /docs/self-hosting/ 301
+/docs/operating/ /docs/self-hosting/ 301
+/ja/docs/operating /ja/docs/self-hosting/ 301
+/ja/docs/operating/ /ja/docs/self-hosting/ 301

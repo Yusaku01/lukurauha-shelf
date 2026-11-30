@@ -1,62 +1,47 @@
 ---
-title: 公開する
-description: 自分のサーバーや Cloudflare で lukurauha shelf を動かす手順。
+title: 公開と運用
+description: Node.js や Cloudflare Workers での公開、バックアップ、人の招待手順。
 ---
 
-lukurauha shelf の既定の構成は、Node.js + SQLite + ローカルファイルです。サーバーが 1 台あれば動きます。
+既定の構成は、Node.js、SQLite（`data.db`）、ローカルディスク（`uploads/`）です。サーバープロセスが 1 つあれば動きます。
 
-## 公開する前に決めること
-
-起動してアカウントを作る前に、次の点を確認しておきます。
-
-- パスキーはドメインに結びつくため、最初のアカウントを作る前に公開する URL と HTTPS を決めます。あとから URL を変えると、それまでに登録したパスキーではサインインできなくなります。
-- ほかの人に使ってもらう場合は、招待（[人を招待する](/ja/docs/operating/)）と紹介ページの書き換え（[部品と紹介ページを変える](/ja/docs/customizing/)）を済ませてから案内してください。
+:::caution
+パスキーはドメインに結びつくため、最初のアカウントを作る前に公開する HTTPS の URL を決めます。あとからドメインを変えると、登録済みのパスキーではサインインできなくなります。
+:::
 
 ## Node.js で動かす
 
-Node.js 24 以上と pnpm が入ったサーバーに、作成したプロジェクトを配置した状態から進めます（作成手順は [手元で動かす](/ja/docs/getting-started/) を参照してください）。
+Node.js 24 以上と pnpm が入ったサーバーに、作成したプロジェクト（[手元で動かす](/ja/docs/getting-started/)）を置いた状態から進めます。
 
-1. プロジェクトのルートで依存関係を入れ、本番ビルドを作ります。
+1. 依存関係を入れて本番ビルドを作ります。
 
    ```sh
    pnpm install
    pnpm build
    ```
 
-2. TLS を終端するリバースプロキシの後ろで動かす場合は、環境変数 `EMDASH_SITE_URL` に公開する URL を設定します。EmDash がリダイレクト先やリンクの URL を正しく組み立てるために使います。
+2. TLS を終端するリバースプロキシの後ろで動かす場合は、`EMDASH_SITE_URL` に公開する URL を設定して起動します。
 
    ```sh
    export EMDASH_SITE_URL="https://example.com"
-   ```
-
-3. ビルド済みのサーバーを起動します。
-
-   ```sh
    pnpm start
    ```
 
-4. 公開 URL の `/_emdash/admin` をブラウザで開き、画面の案内に従って最初のアカウントを作成します。
+3. 公開 URL の `/_emdash/admin` を開き、最初の管理者アカウントを作ります。
 
-公開 URL のトップページでサインインし、本を開いて読めれば公開は完了です。リバースプロキシや常駐プロセスの設定は、[EmDash の Node.js デプロイガイド（外部サイト）](https://docs.emdashcms.com/deployment/nodejs/) を参照してください。
+公開 URL の `/` でサインインして本を開ければ完了です。リバースプロキシや常駐プロセスの設定は、[EmDash の Node.js デプロイガイド（外部サイト）](https://docs.emdashcms.com/deployment/nodejs/) を参照してください。
 
-## バックアップと移行
+## バックアップ
 
-既定の構成では、サーバーのデータは次の 2 か所に保存されます。
-
-| データ                                         | 場所                |
-| ---------------------------------------------- | ------------------- |
-| アカウント、保存した本、管理画面で作ったページ | `data.db`（SQLite） |
-| 管理画面からアップロードしたファイル           | `uploads/`          |
-
-サーバーを移行するときやバックアップを取るときは、`data.db` と `uploads/` の両方をそろえて保存してください。
+Node.js 構成の永続データは、`data.db`（アカウント、保存した本、管理画面のページ）と `uploads/`（管理画面からアップロードしたファイル）の 2 か所にあります。バックアップや移行では両方をそろえて保存してください。
 
 ## Cloudflare で動かす
 
-EmDash は Cloudflare（Workers + D1 + R2）でも動きます。shelf のプラグインはネイティブプラグインのため、`sandboxRunner` の設定はいりません。
+`@lukurauha/shelf/plugin` はネイティブプラグインのため `sandboxRunner` の設定はいりません。また `@astrojs/cloudflare` を使っているときは、`lukurauhaShelf()` が `vite.ssr.noExternal` を自動で設定します。
 
-Cloudflare 向けに切り替えるときは、プロジェクトルートの `astro.config.mjs` のアダプターを `@astrojs/cloudflare` に、`database` と `storage` を `@emdash-cms/cloudflare` の `d1()` と `r2()` に替えます。次の例は、変える行だけを示しています。
+`astro.config.mjs` でアダプター、データベース、ストレージを切り替え、不要になった `sqlite` と `local` の import を消します。
 
-```js title="astro.config.mjs" del={1,10,14-18} ins={2-3,11,19-20}
+```js title="astro.config.mjs" del={1,9,13-17} ins={2-3,10,18-19}
 import node from "@astrojs/node";
 import cloudflare from "@astrojs/cloudflare";
 import { d1, r2 } from "@emdash-cms/cloudflare";
@@ -64,7 +49,7 @@ import lukurauhaShelf, { shelfPlugin } from "@lukurauha/shelf";
 
 export default defineConfig({
 	output: "server",
-	// trailingSlash と integrations 配列の react()・lukurauhaShelf() はそのまま
+	// trailingSlash、i18n、react()、lukurauhaShelf() はそのまま残す
 	adapter: node({ mode: "standalone" }),
 	adapter: cloudflare(),
 	integrations: [
@@ -84,6 +69,14 @@ export default defineConfig({
 });
 ```
 
-使わなくなった `sqlite` と `local` の import は消してください。
+パッケージの追加や D1 と R2 のバインディング設定は、[EmDash の Cloudflare デプロイガイド（外部サイト）](https://docs.emdashcms.com/deployment/cloudflare/) に従って進めてください。
 
-パッケージの追加や D1・R2 のバインディング設定は、[EmDash の Cloudflare デプロイガイド（外部サイト）](https://docs.emdashcms.com/deployment/cloudflare/) に従って進めてください。
+## 人を招待する
+
+アカウントは招待制です。管理画面の言語は shelf の言語切り替えかブラウザの設定に従います。招待する前に `/_emdash/admin` の「ページ」（Pages）から `about` と `privacy`（英語と日本語の両方を収録）を書き換え、運営者と連絡先、サーバーを運営する人が保存された本を技術的に読めること、バックアップ方針、終了時の扱いを明記してください。
+
+1. `/_emdash/admin` を開き、「ユーザー」（Users）→「ユーザーを招待」（Invite User）を押します。
+2. 招待する人のメールアドレスを入力し、「権限」（Role）を既定の「投稿者」（Author）から「閲覧者」（Subscriber）に変えます。
+3. 「招待を送信」（Send Invite）を押します。メール送信を設定していない場合は、1 回限り有効な招待リンク（有効期限 7 日間）が表示されるのでコピーして渡します。
+
+招待された人はリンクを開いてパスキーを登録し、`/` から自分の本棚を使えます。本を追加する前に、サーバーを運営する人がデータベースから本を読める立場にあることを伝えてください（[本とデータの置き場所](/ja/docs/data/)）。

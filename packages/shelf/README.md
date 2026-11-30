@@ -1,44 +1,22 @@
 # @lukurauha/shelf
 
-Astro integration and EmDash plugin for **lukurauha shelf** — turn Markdown, plain text, or HTML into a quiet, paged book stored privately on your own EmDash server and rendered via Astro SSR.
+Astro integration and EmDash native plugin for **lukurauha shelf**.
 
-## Installation
+Requires Node.js 24+, Astro 7+, EmDash 1.6+, `@astrojs/react` 7+, and React 19+.
+
+## Install
 
 ```sh
 pnpm add @lukurauha/shelf
-```
-
-Or scaffold a complete project:
-
-```sh
+# or scaffold a standalone project:
 pnpm create lukurauha-shelf my-shelf
 ```
 
-## Usage
+Add `shelfPlugin()` to `emdash({ plugins })` and `lukurauhaShelf()` to Astro `integrations`. See [Getting started](https://shelf.lukurauha.me/docs/getting-started/) for the full `astro.config.mjs` and `src/live.config.ts` setup.
 
-```js
-// astro.config.mjs
-import node from "@astrojs/node";
-import react from "@astrojs/react";
-import lukurauhaShelf, { shelfPlugin } from "@lukurauha/shelf";
-import { defineConfig } from "astro/config";
-import emdash, { local } from "emdash/astro";
-import { sqlite } from "emdash/db";
+## Documentation
 
-export default defineConfig({
-	output: "server",
-	adapter: node({ mode: "standalone" }),
-	integrations: [
-		react(),
-		emdash({
-			database: sqlite({ url: "file:./data.db" }),
-			storage: local({ directory: "./uploads", baseUrl: "/_emdash/api/media/file" }),
-			plugins: [shelfPlugin()],
-			toolbar: false,
-		}),
-		lukurauhaShelf(),
-	],
-});
-```
-
-Docs for users and AI agents are bundled inside `./docs/` and published at https://shelf.lukurauha.me/.
+- Offline docs: [`./docs/README.md`](./docs/README.md)
+- Online docs: https://shelf.lukurauha.me/docs/
+- Options and component overrides: https://shelf.lukurauha.me/docs/customizing/
+- LLM index: https://shelf.lukurauha.me/llms.txt

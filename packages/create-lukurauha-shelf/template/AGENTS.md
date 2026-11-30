@@ -1,20 +1,10 @@
-# __SHELF_TITLE__ — guide for coding agents
+# __SHELF_TITLE__ — notes for coding agents
 
-This project runs [`@lukurauha/shelf`](node_modules/@lukurauha/shelf/README.md) on Astro + EmDash.
+Astro + EmDash site using [`@lukurauha/shelf`](node_modules/@lukurauha/shelf/README.md).
 
-## Where to read the docs
-
-- Offline docs bundled with the installed package: [`node_modules/@lukurauha/shelf/docs/README.md`](node_modules/@lukurauha/shelf/docs/README.md)
-- Online AI index: https://shelf.lukurauha.me/llms.txt (full markdown: https://shelf.lukurauha.me/llms-full.txt)
-
-## Customization entrypoints
-
-- **Header, Footer, Logo, `<head>` tags**: Pass `components: { Header, Footer, Logo, Head }` to `lukurauhaShelf(...)` in `astro.config.mjs`.
-- **Mount under a sub-path** (e.g. an existing blog at `/shelf`): Set `basePath: "/shelf"` on `lukurauhaShelf(...)`.
-- **About & Privacy pages**: Edit via EmDash admin at `/_emdash/admin` ("Pages"), or change initial seed copy in `seed/seed.json`.
-- **Deploy to Cloudflare Workers + D1 + R2**: Replace `@astrojs/node` with `@astrojs/cloudflare` and `sqlite()`/`local()` with `d1()`/`r2()` from `@emdash-cms/cloudflare` in `astro.config.mjs` — keep `plugins: [shelfPlugin()]` and `lukurauhaShelf(...)`.
-
-## Data rules
-
-- Books are stored per signed-in user in EmDash plugin storage (`lukurauha-shelf`), never in EmDash public collections or `emdash.storage` media storage.
-- Verify changes with `pnpm check` and `pnpm build`.
+- Docs: [`node_modules/@lukurauha/shelf/docs/README.md`](node_modules/@lukurauha/shelf/docs/README.md), https://shelf.lukurauha.me/llms.txt, https://shelf.lukurauha.me/llms-full.txt
+- `astro.config.mjs`: configure `lukurauhaShelf(...)` (`title`, `defaultLocale`, `basePath`, `components`) and switch adapters (`@astrojs/node` or `@astrojs/cloudflare` with `d1()`/`r2()`). Keep `plugins: [shelfPlugin()]`.
+- `src/live.config.ts`: registers the `shelfBooks` live collection via `shelfBooksLoader()`.
+- `seed/seed.json`: initial `/about` and `/privacy` copy (also editable under **Pages** in `/_emdash/admin`).
+- Storage invariant: books live per signed-in user in EmDash plugin storage (`lukurauha-shelf`), never in public collections or `emdash.storage` media.
+- Verify with `pnpm check` and `pnpm build`.

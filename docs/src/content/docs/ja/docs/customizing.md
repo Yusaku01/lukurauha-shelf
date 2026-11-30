@@ -1,13 +1,29 @@
 ---
-title: 部品と紹介ページを変える
-description: ヘッダーなどの部品と、「lukurauha shelf について」「データの扱い」を書き換える手順。
+title: 設定と部品
+description: "@lukurauha/shelf のオプション、部品の差し替え、初期シードページの変え方。"
 ---
 
-`@lukurauha/shelf` はリポジトリをフォークしなくても、`astro.config.mjs` の設定でヘッダーなどの部品や構成を調整できます。紹介ページ（`/about`）と「データの扱い」（`/privacy`）は管理画面またはシードファイルから書き換えます。
+`@lukurauha/shelf` はリポジトリをフォークせずに、`astro.config.mjs` のオプションで設定や部品を変えられます。
 
-## ヘッダー・フッター・ロゴを差し替える
+## オプション
 
-ヘッダー、フッター、ロゴ、`<head>` への追加タグは、`lukurauhaShelf()` の `components` オプションで自分の `.astro` コンポーネントに差し替えられます。
+`lukurauhaShelf()` に指定できるオプションは次のとおりです。
+
+| オプション        | 既定値                                                                                       | 用途                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `title`           | `"lukurauha shelf"`                                                                          | ブラウザのタブ、フッター、EmDash のページに出るサイト名                                   |
+| `description`     | 言語ごとの既定文                                                                             | 既定の `<meta name="description">`                                                        |
+| `defaultLocale`   | `"en"`                                                                                       | 表示言語の Cookie がないときの既定の言語（`"en"` または `"ja"`）                          |
+| `basePath`        | `"/"`                                                                                        | 本棚のルートを置くパス（例：`"/shelf"`）                                                  |
+| `components`      | `{}`                                                                                         | `Header`、`Footer`、`Logo`、`Head` の差し替えコンポーネント                               |
+| `fonts`           | `true`                                                                                       | Astro のフォント API で Google Fonts（Literata、Noto Sans JP、Noto Serif JP）を登録するか |
+| `cmsPages`        | `"/"` では `true`、サブパスでは `false`                                                      | EmDash の `/[slug]` ルートを注入するか                                                    |
+| `disable404Route` | `"/"` では `false`、サブパスでは `true`                                                      | `/404` ルートを注入しない場合に `true`                                                    |
+| `links`           | `cmsPages` が `true` なら `{ about: "/about", privacy: "/privacy" }`、そうでなければ `false` | フッターと設定画面のリンク先（項目を `false` にすると非表示）                             |
+
+## 部品を差し替える
+
+`components` に自分の `.astro` コンポーネントへのパスを渡します。差し替える `Header` には `{ showAddAction?: boolean }` が渡されます。
 
 ```js title="astro.config.mjs"
 lukurauhaShelf({
@@ -19,35 +35,6 @@ lukurauhaShelf({
 });
 ```
 
-指定できる主なオプションは次のとおりです。
+## 初期シードページ
 
-| オプション        | 既定値                                     | 用途                                                                |
-| ----------------- | ------------------------------------------ | ------------------------------------------------------------------- |
-| `title`           | `"lukurauha shelf"`                        | ページタイトルやフッターの名称                                      |
-| `basePath`        | `"/"`                                      | 本棚を置くパス（例：`"/shelf"`）                                    |
-| `components`      | `{}`                                       | `Header`、`Footer`、`Logo`、`Head` の差し替えコンポーネント         |
-| `fonts`           | `true`                                     | Google Fonts（Literata / Noto Sans JP / Noto Serif JP）を登録するか |
-| `cmsPages`        | `basePath` が `"/"` なら `true`            | EmDash の `/[slug]` ルートを注入するか                              |
-| `disable404Route` | `basePath` が `"/"` なら `false`           | `/404` ルートを注入しない場合に `true`                              |
-| `links`           | `{ about: "/about", privacy: "/privacy" }` | フッターと設定画面のリンク先（`false` で非表示）                    |
-
-## 紹介ページを管理画面から書き換える
-
-すでにサーバーを動かしている場合は、EmDash の管理画面から「lukurauha shelf について」（`/about`）と「データの扱い」（`/privacy`）を編集します。管理画面の言語はブラウザの設定に従います。
-
-1. 管理画面 `/_emdash/admin` を開いてサインインします。
-2. メニューの「ページ」（Pages）を開きます。
-3. `about` と `privacy` をそれぞれ開き、本文を書き換えて保存・公開します。
-
-ブラウザで `/about` と `/privacy` を開き、書き換えた内容が表示されれば完了です。
-
-利用者が安心して使えるよう、次の点を書いておくことをおすすめします。
-
-- だれが運営しているかと、連絡先
-- 保存された本をだれが読めるか（サーバーを運営する人が技術的に読めること）
-- バックアップの方針
-- サーバーの運営をやめるときの扱い
-
-## 初期文面をファイルで変える
-
-最初に作られる 2 つのページは、プロジェクトルートの `seed/seed.json` から生成されます。新しくサーバーを立てるときに最初から自分の文面を入れたい場合は、`seed/seed.json` の `content.pages` にある `about` と `privacy` を書き換えてください。
+最初に作られる `/about` と `/privacy`（英語と日本語の両方を収録）は、`seed/seed.json` の `content.pages` から生成されます。新しく立てるサーバーの初期文面を変えるときは、初期設定の前に `seed/seed.json` を書き換えます。稼働中のサーバーでは管理画面の「ページ」（Pages）から編集してください（[公開と運用](/ja/docs/self-hosting/)）。

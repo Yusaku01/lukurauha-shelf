@@ -1,21 +1,20 @@
 # __SHELF_TITLE__
 
-A self-hosted reading shelf powered by Astro and EmDash (`@lukurauha/shelf`).
+Self-hosted reading shelf built with Astro, EmDash, and `@lukurauha/shelf`. Requires Node.js 24+ and pnpm.
 
-## Getting started
+## Run locally
 
 ```sh
 pnpm install
 pnpm dev
 ```
 
-1. Open `http://localhost:4321/`.
-2. During development, sign in at `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/`.
-3. Upload or paste a `.md`, `.txt`, or `.html` file (up to 900 KB) to open page one.
+Open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/` to create the dev account, sign in, and open `/`.
 
-## Customizing
+## Commands
 
-- Deployment adapter (`@astrojs/node` or `@astrojs/cloudflare`) and component overrides: `astro.config.mjs`
-- Initial `/about` and `/privacy` seed copy: `seed/seed.json` (also editable in `/_emdash/admin`)
+- `pnpm dev` — start the development server
+- `pnpm build` / `pnpm start` — build and run the Node.js standalone server
+- `pnpm check` — run Astro type checks
 
-Documentation: `node_modules/@lukurauha/shelf/docs/` or https://shelf.lukurauha.me/
+Docs: [`node_modules/@lukurauha/shelf/docs/README.md`](node_modules/@lukurauha/shelf/docs/README.md) or https://shelf.lukurauha.me/docs/

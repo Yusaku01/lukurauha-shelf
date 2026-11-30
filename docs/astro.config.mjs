@@ -69,8 +69,8 @@ export default defineConfig({
 			},
 			sidebar: [
 				{
-					label: "Start Here",
-					translations: { ja: "はじめに" },
+					label: "Using",
+					translations: { ja: "使う" },
 					items: [
 						{
 							label: "Introduction",
@@ -78,39 +78,29 @@ export default defineConfig({
 							slug: "docs",
 						},
 						{
-							label: "Getting Started",
-							translations: { ja: "手元で動かす" },
-							slug: "docs/getting-started",
-						},
-						{
-							label: "Self-Hosting",
-							translations: { ja: "公開する" },
-							slug: "docs/self-hosting",
+							label: "Data and storage",
+							translations: { ja: "本とデータの置き場所" },
+							slug: "docs/data",
 						},
 					],
 				},
 				{
-					label: "Guides",
-					translations: { ja: "ガイド" },
+					label: "Setup and hosting",
+					translations: { ja: "導入と運用" },
 					items: [
 						{
-							label: "Data & Storage",
-							translations: { ja: "本とデータの置き場所" },
-							slug: "docs/data",
+							label: "Getting started",
+							translations: { ja: "手元で動かす" },
+							slug: "docs/getting-started",
 						},
 						{
-							label: "Multi-Device Reading",
-							translations: { ja: "複数端末で読む" },
-							slug: "docs/devices",
-						},
-						{
-							label: "Inviting People",
-							translations: { ja: "人を招待する" },
-							slug: "docs/operating",
+							label: "Self-hosting",
+							translations: { ja: "公開と運用" },
+							slug: "docs/self-hosting",
 						},
 						{
 							label: "Customizing",
-							translations: { ja: "部品と紹介ページを変える" },
+							translations: { ja: "設定と部品" },
 							slug: "docs/customizing",
 						},
 					],
