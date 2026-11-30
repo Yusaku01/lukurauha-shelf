@@ -26,15 +26,19 @@ CI enforces this: a pull request that changes published package files without ad
 
 ## Which bump?
 
-While a package is below 1.0, Semantic Versioning treats `0.x` as unstable, so the minor number takes the role of major. This repository uses that convention:
+The same rules as Astro and EmDash, which follow Semantic Versioning:
 
-| Change                                                                                                                                                                  | Bump while 0.x | Bump from 1.0 |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------- |
-| Bug fix, copy fix, small improvement, dependency update                                                                                                                 | `patch`        | `patch`       |
-| New feature, new option, new page, new admin capability                                                                                                                 | `patch`        | `minor`       |
-| Breaking change: removed or renamed option or export, changed plugin ID or storage layout, changed default that alters existing sites, raised minimum Node/Astro/EmDash | `minor`        | `major`       |
+| Change                                                                                                                                                                  | Bump                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Bug fix, copy fix, small improvement, dependency update                                                                                                                 | `patch`                                   |
+| New backwards-compatible feature: new option, new page, new admin capability                                                                                            | `minor`                                   |
+| Breaking change: removed or renamed option or export, changed plugin ID or storage layout, changed default that alters existing sites, raised minimum Node/Astro/EmDash | `major` from 1.0; `minor` while below 1.0 |
 
-A breaking change also needs an explicit maintainer decision and a migration section in the changeset (see below). Never use `major` while below 1.0; going to 1.0 is a deliberate release, made when the options, plugin ID, and stored data format are expected to stay stable.
+A breaking change or significant default change needs the maintainer's approval before it is written, and a migration section in the changeset (see below).
+
+While a package is below 1.0, a breaking change uses `minor`, because `major` would jump straight to 1.0.0. Going to 1.0 is a deliberate release, made when the options, plugin ID, and stored data format are expected to stay stable.
+
+Where versions live: each package's `version` in its `package.json`. Nobody edits it by hand. The release pull request runs `changeset version`, which adds up the pending changesets, writes the new `version` and `CHANGELOG.md`, and deletes the changeset files; merging it publishes that version.
 
 ### Pre-releases (alpha, beta, rc)
 

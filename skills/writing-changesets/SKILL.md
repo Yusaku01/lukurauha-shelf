@@ -1,6 +1,6 @@
 ---
 name: writing-changesets
-description: Decide whether a lukurauha shelf change needs a changeset, pick the bump (patch/minor, pre-releases), and write the entry as user-facing release notes. Use after any change to packages/shelf or packages/create-lukurauha-shelf, when preparing a pull request or release, when the CI "Changeset" check fails, or when asked to write, review, or fix a changeset or CHANGELOG entry.
+description: Decide whether a lukurauha shelf change needs a changeset, pick the bump (patch/minor/major, pre-releases), and write the entry as user-facing release notes. Use after any change to packages/shelf or packages/create-lukurauha-shelf, when preparing a pull request or release, when the CI "Changeset" check fails, or when asked to write, review, or fix a changeset or CHANGELOG entry.
 ---
 
 # Writing changesets for lukurauha shelf
@@ -24,7 +24,7 @@ One changeset per user-facing change. Split unrelated fixes into separate files.
 
 ## 3. Bump
 
-Below 1.0 (current): breaking → `minor`; feature, fix, improvement, dependency → `patch`. Breaking means existing sites need action after upgrading: renamed or removed options/exports, plugin ID or stored data changes, defaults that change existing behavior, higher minimum Node/Astro/EmDash. Ask the user before writing a breaking change. Never `major` below 1.0. Use pre-release mode only when the user asks for a beta/alpha.
+Same rules as Astro and EmDash: fix or small improvement → `patch`; new backwards-compatible feature → `minor`; breaking → `major`, but `minor` while the package is below 1.0 (it is now). Breaking means existing sites need action after upgrading: renamed or removed options/exports, plugin ID or stored data changes, defaults that change existing behavior, higher minimum Node/Astro/EmDash. Ask the user before writing a breaking or default change. Never `major` below 1.0, and never edit `version` in `package.json` by hand; the release pull request does that. Use pre-release mode only when the user asks for a beta/alpha.
 
 ## 4. Write
 

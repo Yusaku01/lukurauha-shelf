@@ -20,6 +20,6 @@
 - Releases: managed with Changesets and `.github/workflows/release.yml`. Rules: [.changeset/README.md](.changeset/README.md).
 - Changesets, every time you finish a change (do not wait to be asked):
   1. If you changed anything a published package ships (`packages/shelf` or `packages/create-lukurauha-shelf`, excluding tests, `README.md`, `CHANGELOG.md`, and devDependencies), add `.changeset/<short-name>.md` in the same commit. CI's **Changeset** check fails otherwise.
-  2. Pick the bump from the table in `.changeset/README.md` (below 1.0: breaking → `minor`, everything else → `patch`). Never `major` below 1.0. A breaking change needs the user's explicit OK before you write it.
+  2. Pick the bump from the table in `.changeset/README.md` (same as Astro and EmDash: fix → `patch`, feature → `minor`, breaking → `major`, or `minor` below 1.0). Never `major` below 1.0, and never edit `version` by hand. A breaking or default change needs the user's explicit OK before you write it.
   3. Write it with the `writing-changesets` skill: user-facing, present tense, a migration section for breaking or default changes.
   4. If the change needs no release, add no changeset and say so in the PR description; the PR needs the `no-changeset` label.
