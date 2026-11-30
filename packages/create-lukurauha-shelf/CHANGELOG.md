@@ -1,5 +1,11 @@
 # create-lukurauha-shelf
 
+## 0.2.1
+
+### Patch Changes
+
+- 4be20c1: Updates the README and agent guide in scaffolded projects with the direct dev sign-in URL, available commands, and integration options such as `defaultLocale`.
+
 ## 0.2.0
 
 ### Minor Changes
