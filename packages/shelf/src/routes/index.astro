@@ -5,6 +5,8 @@ import BookCover from "../components/BookCover.astro";
 import Receive from "../components/Receive.astro";
 import SampleBook from "../components/SampleBook.astro";
 import Base from "../layouts/Base.astro";
+import { resolveShelfLocale } from "../lib/i18n/locale";
+import { getMessages } from "../lib/i18n/messages";
 import { listUserBooks } from "../lib/server/library";
 import { progressLabel, relative } from "../lib/ui/format";
 import { loginUrl, shelfPath } from "../lib/ui/paths";
@@ -12,6 +14,8 @@ import { loginUrl, shelfPath } from "../lib/ui/paths";
 import "../styles/book.css";
 import "../styles/shelf.css";
 
+const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
+const m = getMessages(locale).home;
 const user = Astro.locals.user;
 const books = user ? await listUserBooks(Astro.locals, Astro.url.origin) : [];
 const hasBooks = books.length > 0;
@@ -22,31 +26,28 @@ const current = hasBooks
 const currentRatio = current?.progress?.ratio ?? 0;
 const currentReadLabel =
 	currentRatio > 0 && currentRatio < 1
-		? `${progressLabel(currentRatio)}まで読みました`
-		: progressLabel(currentRatio);
+		? m.continueReadProgress(progressLabel(currentRatio, locale))
+		: progressLabel(currentRatio, locale);
 
 const readHref = (id: string) =>
 	shelfPath(`/read/?book=${encodeURIComponent(id)}`, config.basePath);
 const homeHref = shelfPath("/", config.basePath);
 ---
 
-<Base showAddAction={hasBooks}>
+<Base showAddAction={hasBooks} locale={locale}>
 	<main class="home">
 		{!user ? (
 			<section class="wrap intro">
 				<div class="intro-copy">
 					<h1>
-						<span>手元の長文を、</span>
-						<span>本の最初のページへ。</span>
+						<span>{m.heroLine1}</span> <span>{m.heroLine2}</span>
 					</h1>
-					<p class="lede">
-						調べものの結果も、長いメモも。自分のサーバーにサインインして文章を渡すと一ページ目が開き、同じアカウントでどの端末からも続きを読めます。
-					</p>
+					<p class="lede">{m.signedOutLede}</p>
 					<div class="intro-actions">
-						<a class="btn btn-primary" href={loginUrl(homeHref)}>
-							サインインして本棚を開く
+						<a class="btn btn-primary" href={loginUrl(homeHref)} data-login-link>
+							{m.signInButton}
 						</a>
-						<p class="note">本はサインインしたアカウントごとにサーバーへ保存されます。</p>
+						<p class="note">{m.signedOutNote}</p>
 					</div>
 				</div>
 				<SampleBook />
@@ -55,21 +56,18 @@ const homeHref = shelfPath("/", config.basePath);
 			<section class="wrap intro">
 				<div class="intro-copy">
 					<h1>
-						<span>手元の長文を、</span>
-						<span>本の最初のページへ。</span>
+						<span>{m.heroLine1}</span> <span>{m.heroLine2}</span>
 					</h1>
-					<p class="lede">
-						調べものの結果も、長いメモも。ファイルを渡すとすぐに一ページ目が開き、あとは自分のペースでめくるだけです。本はこのサーバーの本棚に並びます。
-					</p>
+					<p class="lede">{m.emptyLede}</p>
 					<Receive id="intro" />
 				</div>
 				<SampleBook />
 			</section>
 		) : (
 			<div class="wrap library">
-				<h1 class="visually-hidden">本棚</h1>
+				<h1 class="visually-hidden">{m.shelfHeading}</h1>
 				{current && (
-					<section class="shelf-section" aria-label="続きから読む">
+					<section class="shelf-section" aria-label={m.continueSectionAriaLabel}>
 						<a class="continue" href={readHref(current.id)} data-book-link={current.id}>
 							<BookCover
 								id={current.id}
@@ -80,11 +78,13 @@ const homeHref = shelfPath("/", config.basePath);
 							<div class="continue-body">
 								<span class="continue-title">{current.title}</span>
 								<span class="continue-meta">
-									{currentReadLabel}　最後に開いたのは
-									{relative(current.openedAt ?? current.createdAt)}
+									{m.continueMeta(
+										currentReadLabel,
+										relative(current.openedAt ?? current.createdAt, locale),
+									)}
 								</span>
 								<span class="btn btn-primary continue-go">
-									{currentRatio > 0 ? "続きから読む" : "読みはじめる"}
+									{currentRatio > 0 ? m.continueReading : m.startReading}
 								</span>
 							</div>
 						</a>
@@ -93,7 +93,8 @@ const homeHref = shelfPath("/", config.basePath);
 				<section class="shelf-section">
 					<div class="shelf-head">
 						<h2 class="shelf-heading">
-							本棚<span class="shelf-count">{books.length}冊</span>
+							{m.shelfHeading}
+							<span class="shelf-count">{m.bookCount(books.length)}</span>
 						</h2>
 					</div>
 					<ul class="shelf">
@@ -110,12 +111,14 @@ const homeHref = shelfPath("/", config.basePath);
 									<span class="visually-hidden">{book.title}</span>
 								</a>
 								<div class="shelf-book-meta">
-									<span class="shelf-book-state">{progressLabel(book.progress?.ratio)}</span>
+									<span class="shelf-book-state">
+										{progressLabel(book.progress?.ratio, locale)}
+									</span>
 									<button
 										type="button"
 										class="shelf-more"
 										popovertarget={`menu-${book.id}`}
-										aria-label={`「${book.title}」の操作`}
+										aria-label={m.bookActionsAriaLabel(book.title)}
 									>
 										…
 									</button>
@@ -126,7 +129,7 @@ const homeHref = shelfPath("/", config.basePath);
 											data-delete-book={book.id}
 											data-delete-title={book.title}
 										>
-											削除
+											{m.deleteBook}
 										</button>
 									</div>
 								</div>
@@ -137,29 +140,33 @@ const homeHref = shelfPath("/", config.basePath);
 			</div>
 		)}
 	</main>
+	{/* Prerender a book's reader on hover (desktop) or touch-down (mobile), so its pages are
+	    already laid out when it opens. Browsers without speculation rules ignore this. */}
+	<script
+		type="speculationrules"
+		is:inline
+		set:html={JSON.stringify({
+			prerender: [{ where: { selector_matches: "a[data-book-link]" }, eagerness: "moderate" }],
+		})}
+	/>
 </Base>
 
 <script>
-	document.querySelectorAll<HTMLElement>("[data-book-link]").forEach((link) => {
-		link.addEventListener("click", () => {
-			const id = link.dataset.bookLink;
-			if (!id) return;
-			document.querySelectorAll<HTMLElement>(".cover").forEach((c) => {
-				c.style.viewTransitionName = "";
-			});
-			const cover = link.querySelector<HTMLElement>(".cover");
-			if (cover) cover.style.viewTransitionName = `book-${id}`;
-		});
-	});
+	import { getClientLocale } from "../lib/i18n/locale";
+	import { getMessages } from "../lib/i18n/messages";
+	import { bindOpenBook } from "../lib/ui/open-book";
+
+	bindOpenBook();
 
 	document.querySelectorAll<HTMLButtonElement>("[data-delete-book]").forEach((btn) => {
 		btn.addEventListener("click", async () => {
 			const id = btn.dataset.deleteBook;
 			const title = btn.dataset.deleteTitle ?? "";
-			if (!id || !confirm(`「${title}」を削除しますか？`)) return;
+			const m = getMessages(getClientLocale()).home;
+			if (!id || !confirm(m.confirmDelete(title))) return;
 			btn.disabled = true;
 			try {
-				const res = await fetch("/_emdash/api/plugins/lukurauha-library/remove", {
+				const res = await fetch("/_emdash/api/plugins/lukurauha-shelf/remove", {
 					method: "POST",
 					credentials: "same-origin",
 					headers: {
@@ -172,7 +179,7 @@ const homeHref = shelfPath("/", config.basePath);
 				location.reload();
 			} catch {
 				btn.disabled = false;
-				alert("通信できませんでした。少し待ってから、もう一度試してください。");
+				alert(m.deleteError);
 			}
 		});
 	});
