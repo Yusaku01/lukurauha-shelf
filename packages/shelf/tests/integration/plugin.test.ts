@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createPlugin, MAX_BOOKS_PER_USER, MAX_SOURCE_BYTES } from "../../src/plugin.js";
 
@@ -7,10 +7,12 @@ interface StoredRow<T> {
 	data: T;
 	createdAt: string;
 	updatedAt: string;
+	revision: string;
 }
 
 function memoryCollection<T extends Record<string, unknown>>() {
 	const map = new Map<string, StoredRow<T>>();
+	let revision = 0;
 	return {
 		async get(key: string) {
 			return map.get(key)?.data ?? null;
@@ -18,7 +20,29 @@ function memoryCollection<T extends Record<string, unknown>>() {
 		async put(key: string, data: T) {
 			const now = new Date().toISOString();
 			const prev = map.get(key);
-			map.set(key, { key, data, createdAt: prev?.createdAt ?? now, updatedAt: now });
+			map.set(key, {
+				key,
+				data,
+				createdAt: prev?.createdAt ?? now,
+				updatedAt: now,
+				revision: String(++revision),
+			});
+		},
+		async getVersioned(key: string) {
+			const row = map.get(key);
+			return row ? { value: row.data, revision: row.revision } : null;
+		},
+		async compareAndSet(key: string, expectedRevision: string, data: T) {
+			if (map.get(key)?.revision !== expectedRevision) return { applied: false };
+			await this.put(key, data);
+			return { applied: true };
+		},
+		async updateIf(key: string, args: { where: Record<string, unknown>; set: Partial<T> }) {
+			const row = map.get(key);
+			if (!row || !matches(row.data, args.where)) return { applied: false };
+			const data = { ...row.data, ...args.set };
+			await this.put(key, data);
+			return { applied: true, data };
 		},
 		async delete(key: string) {
 			map.delete(key);
@@ -50,7 +74,7 @@ function matches(data: Record<string, unknown>, where?: Record<string, unknown>)
 	return Object.entries(where).every(([k, v]) => data[k] === v);
 }
 
-describe("lukurauha-library plugin", () => {
+describe("lukurauha-shelf plugin", () => {
 	let plugin: ReturnType<typeof createPlugin>;
 	let storage: {
 		books: ReturnType<typeof memoryCollection>;
@@ -111,6 +135,65 @@ describe("lukurauha-library plugin", () => {
 		};
 		expect(getB.ok).toBe(false);
 		expect(getB.error.code).toBe("NOT_FOUND");
+	});
+
+	it("admin Bookshelf page lists, adds, and deletes only the signed-in user's books", async () => {
+		await callRoute("create", userB, { format: "text", source: "Bの本", title: "B の本" });
+		type Page = {
+			toast?: { type: string };
+			blocks: Array<{ type: string; rows?: Array<{ title: string; actions: { value: string } }> }>;
+		};
+		const rows = (page: Page) => page.blocks.find((b) => b.type === "table")?.rows ?? [];
+
+		const empty = (await callRoute("admin", userA, { type: "page_load", page: "/books" })) as Page;
+		expect(rows(empty)).toHaveLength(0);
+
+		const added = (await callRoute("admin", userA, {
+			type: "form_submit",
+			action_id: "add",
+			values: { title: "管理画面の本", format: "markdown", source: "# 管理画面の本\n\n本文" },
+		})) as Page;
+		expect(added.toast?.type).toBe("success");
+		expect(rows(added).map((r) => r.title)).toEqual(["管理画面の本"]);
+
+		const refused = (await callRoute("admin", userA, {
+			type: "form_submit",
+			action_id: "add",
+			values: { format: "text", source: "   " },
+		})) as Page;
+		expect(refused.toast?.type).toBe("error");
+
+		const id = rows(added)[0].actions.value;
+		const afterDelete = (await callRoute("admin", userA, {
+			type: "block_action",
+			action_id: "delete",
+			value: id,
+		})) as Page;
+		expect(rows(afterDelete)).toHaveLength(0);
+		expect((await callRoute("list", userB)) as { items: unknown[] }).toMatchObject({
+			items: [{ title: "B の本" }],
+		});
+	});
+
+	it("reads a book without marking it opened until the open route is called", async () => {
+		const { book } = (await callRoute("create", userA, { format: "text", source: "本文" })) as {
+			book: { id: string; openedAt: string | null };
+		};
+		const before = (await callRoute("get", userA, { id: book.id })) as {
+			book: { openedAt: string | null };
+		};
+		expect(before.book.openedAt).toBe(book.openedAt);
+
+		await new Promise((r) => setTimeout(r, 5));
+		expect(await callRoute("open", userA, { id: book.id })).toMatchObject({ ok: true });
+		const after = (await callRoute("get", userA, { id: book.id })) as {
+			book: { openedAt: string | null };
+		};
+		expect(after.book.openedAt).not.toBe(book.openedAt);
+		expect(await callRoute("open", userB, { id: book.id })).toMatchObject({
+			ok: false,
+			error: { code: "NOT_FOUND" },
+		});
 	});
 
 	it("merges reading progress by newest timestamp and enforces size/book limits", async () => {
@@ -184,4 +267,38 @@ describe("lukurauha-library plugin", () => {
 		expect(listA.items).toHaveLength(0);
 		expect(listB.items).toHaveLength(1);
 	});
+
+	it.each(["get", "progress"] as const)(
+		"does not restore a book removed during %s",
+		async (route) => {
+			const { book } = (await callRoute("create", userA, { format: "text", source: "本文" })) as {
+				book: { id: string };
+			};
+			const input = {
+				id: book.id,
+				progress: { ratio: 0.5, updatedAt: "2026-11-29T10:00:00.000Z" },
+			};
+			if (route === "get") {
+				const getBody = storage.bodies.get;
+				vi.spyOn(storage.bodies, "get").mockImplementationOnce(async (key) => {
+					const body = await getBody(key);
+					await callRoute("remove", userA, input);
+					return body;
+				});
+			} else {
+				const getMeta = storage.books.getVersioned;
+				vi.spyOn(storage.books, "getVersioned").mockImplementationOnce(async (key) => {
+					const meta = await getMeta(key);
+					await callRoute("remove", userA, input);
+					return meta;
+				});
+			}
+
+			expect(await callRoute(route, userA, input)).toMatchObject({
+				ok: false,
+				error: { code: "NOT_FOUND" },
+			});
+			expect(await callRoute("list", userA)).toMatchObject({ items: [] });
+		},
+	);
 });

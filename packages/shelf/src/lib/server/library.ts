@@ -38,7 +38,7 @@ function unwrapPayload(raw: unknown): ({ ok?: boolean } & Record<string, unknown
 	return envelope as { ok?: boolean } & Record<string, unknown>;
 }
 
-async function callLibraryPlugin<T>(
+async function callShelfPlugin<T>(
 	locals: ShelfLocals,
 	origin: string,
 	routePath: string,
@@ -70,7 +70,7 @@ async function callLibraryPlugin<T>(
 }
 
 export async function listUserBooks(locals: ShelfLocals, origin: string): Promise<BookMeta[]> {
-	const result = await callLibraryPlugin<{ items: BookMeta[] }>(locals, origin, "list");
+	const result = await callShelfPlugin<{ items: BookMeta[] }>(locals, origin, "list");
 	return result?.items ?? [];
 }
 
@@ -79,6 +79,6 @@ export async function getUserBook(
 	origin: string,
 	id: string,
 ): Promise<Book | null> {
-	const result = await callLibraryPlugin<{ book: Book }>(locals, origin, "get", { id });
+	const result = await callShelfPlugin<{ book: Book }>(locals, origin, "get", { id });
 	return result?.book ?? null;
 }

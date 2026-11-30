@@ -8,7 +8,7 @@
   - `docs` (`@lukurauha/docs`, private): `shelf.lukurauha.me` Starlight site deployed to Cloudflare Workers Static Assets (`docs/wrangler.jsonc`), also emitting `/llms.txt` and `/llms-full.txt`.
   - `assets/brand`: logo SVG masters and brand rules.
 - Architecture & security invariants:
-  - Full server-first SSR: books live per authenticated user (`${userId}:${bookId}`) in EmDash plugin storage (`lukurauha-library`). NEVER put books in EmDash public collections or `emdash.storage` media (`/_emdash/api/media/file/[...key]` serves arbitrary non-`backups/`/`transfers/` keys without auth).
+  - Full server-first SSR: books live per authenticated user (`${userId}:${bookId}`) in EmDash plugin storage (`lukurauha-shelf`). NEVER put books in EmDash public collections or `emdash.storage` media (`/_emdash/api/media/file/[...key]` serves arbitrary non-`backups/`/`transfers/` keys without auth).
   - Markdown/text/HTML conversion and sanitization (`marked` + `sanitize-html`) run strictly on the server. NEVER import `convert.ts` into client `<script>` blocks (only `client-meta.ts` is client-safe).
   - Client scripts that touch SSR/dynamic nodes or styling must coordinate cleanly; remember Astro scoped `<style>` does not reach nodes rendered across component boundaries unless `:global(...)` or imported CSS is used.
 - Verification from the repo root:

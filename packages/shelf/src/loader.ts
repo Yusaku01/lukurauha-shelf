@@ -17,7 +17,7 @@ export interface ShelfBookEntryFilter {
 export { getUserBook, listUserBooks, type ShelfLocals };
 
 /**
- * Astro 7 Live Content Layer loader backed by the lukurauha-library EmDash plugin.
+ * Astro 7 Live Content Layer loader backed by the lukurauha-shelf EmDash plugin.
  * Books are scoped to the authenticated caller in `locals.user`.
  */
 export function shelfBooksLoader(): LiveLoader<

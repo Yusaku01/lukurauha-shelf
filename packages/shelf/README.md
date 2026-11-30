@@ -20,7 +20,7 @@ pnpm create lukurauha-shelf my-shelf
 // astro.config.mjs
 import node from "@astrojs/node";
 import react from "@astrojs/react";
-import lukurauhaShelf, { libraryPlugin } from "@lukurauha/shelf";
+import lukurauhaShelf, { shelfPlugin } from "@lukurauha/shelf";
 import { defineConfig } from "astro/config";
 import emdash, { local } from "emdash/astro";
 import { sqlite } from "emdash/db";
@@ -33,7 +33,7 @@ export default defineConfig({
 		emdash({
 			database: sqlite({ url: "file:./data.db" }),
 			storage: local({ directory: "./uploads", baseUrl: "/_emdash/api/media/file" }),
-			plugins: [libraryPlugin()],
+			plugins: [shelfPlugin()],
 			toolbar: false,
 		}),
 		lukurauhaShelf({

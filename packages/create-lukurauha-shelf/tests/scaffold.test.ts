@@ -32,7 +32,7 @@ describe("create-lukurauha-shelf", () => {
 		expect(pkg.dependencies["@lukurauha/shelf"]).toBeDefined();
 
 		const astroConfig = await readFile(path.join(target, "astro.config.mjs"), "utf8");
-		expect(astroConfig).toContain("libraryPlugin()");
+		expect(astroConfig).toContain("shelfPlugin()");
 		expect(astroConfig).toContain('"わたしの本棚"');
 
 		const agents = await readFile(path.join(target, "AGENTS.md"), "utf8");
