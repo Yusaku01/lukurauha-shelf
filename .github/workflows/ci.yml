@@ -63,8 +63,17 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - run: pnpm docs:build
+      # Astro downloads every Google Fonts file at build time. Reusing them
+      # avoids hundreds of requests per run (see scripts/retry-font-fetch.mjs).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            demos/shelf/node_modules/.astro/fonts
+            docs/node_modules/.astro/fonts
+          key: astro-fonts-${{ runner.os }}-${{ hashFiles('packages/shelf/src/index.ts', 'docs/astro.config.mjs', 'pnpm-lock.yaml') }}
+          restore-keys: astro-fonts-${{ runner.os }}-
+      - run: node scripts/retry-font-fetch.mjs pnpm build
+      - run: node scripts/retry-font-fetch.mjs pnpm docs:build
 
   e2e:
     name: Browser tests (Playwright)

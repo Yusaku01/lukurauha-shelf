@@ -35,7 +35,15 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm docs:deploy
+      # Astro downloads every Google Fonts file at build time. Reusing them
+      # avoids hundreds of requests per run (see scripts/retry-font-fetch.mjs).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            docs/node_modules/.astro/fonts
+          key: astro-fonts-${{ runner.os }}-${{ hashFiles('docs/astro.config.mjs', 'pnpm-lock.yaml') }}
+          restore-keys: astro-fonts-${{ runner.os }}-
+      - run: node scripts/retry-font-fetch.mjs pnpm docs:deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
