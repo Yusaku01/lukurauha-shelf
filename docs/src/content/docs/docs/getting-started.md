@@ -1,9 +1,9 @@
 ---
-title: Run locally
+title: Getting started
 description: Create a lukurauha shelf project, start the dev server, and open your first book.
 ---
 
-Follow these steps to run lukurauha shelf locally and open your first book.
+Run lukurauha shelf locally and open your first book.
 
 ## Requirements
 
@@ -12,9 +12,9 @@ Follow these steps to run lukurauha shelf locally and open your first book.
 
 ## Create a new project
 
-Use `create-lukurauha-shelf` to scaffold a minimal Astro + EmDash project.
+`create-lukurauha-shelf` scaffolds a standalone Astro + EmDash project configured with SQLite. Pass `--title "My Shelf"` to set a custom site title, or `-y` to accept defaults without prompts.
 
-1. Scaffold the project and move into its directory:
+1. Scaffold the project and enter its directory:
 
    ```sh
    pnpm create lukurauha-shelf my-shelf
@@ -28,13 +28,13 @@ Use `create-lukurauha-shelf` to scaffold a minimal Astro + EmDash project.
    pnpm dev
    ```
 
-3. Open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/` in your browser. This creates the development account, completes initial setup, signs you in, and redirects to `/`.
+3. Open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/`. This creates the dev account, finishes initial setup, signs you in, and redirects to `/`.
 
-Upload a `.md`, `.txt`, or `.html` file or paste text to open page one. Returning to `/` shows your book cover on the shelf.
+Add a `.md`, `.txt`, or `.html` file via **Choose a file to read**, or open **Paste text to read** and select **Read this text**. Page one opens right away; select **Shelf** to return to `/` and confirm your cover appears on the shelf.
 
 ## Add to an existing Astro + EmDash site
 
-If you already run Astro and EmDash, install `@lukurauha/shelf` directly.
+Requires Astro 7+, EmDash 1.6+, `@astrojs/react` 7+, and React 19+.
 
 1. Install the package:
 
@@ -42,9 +42,10 @@ If you already run Astro and EmDash, install `@lukurauha/shelf` directly.
    pnpm add @lukurauha/shelf
    ```
 
-2. Add `shelfPlugin()` and `lukurauhaShelf()` to `astro.config.mjs`. Pass `basePath` if you mount the shelf under a sub-path:
+2. Add `shelfPlugin()` and `lukurauhaShelf()` to `astro.config.mjs`. Set `basePath` when mounting under a sub-path:
 
-   ```js title="astro.config.mjs" ins={2,11,13-16}
+   ```js title="astro.config.mjs" ins={3,14,16-18}
+   import react from "@astrojs/react";
    import { defineConfig } from "astro/config";
    import lukurauhaShelf, { shelfPlugin } from "@lukurauha/shelf";
    import emdash, { local } from "emdash/astro";
@@ -53,6 +54,7 @@ If you already run Astro and EmDash, install `@lukurauha/shelf` directly.
    export default defineConfig({
    	output: "server",
    	integrations: [
+   		react(),
    		emdash({
    			database: sqlite({ url: "file:./data.db" }),
    			storage: local({ directory: "./uploads", baseUrl: "/_emdash/api/media/file" }),
@@ -65,7 +67,7 @@ If you already run Astro and EmDash, install `@lukurauha/shelf` directly.
    });
    ```
 
-3. To query user books through Astro 7's Live Content Layer, register `shelfBooks` in `src/live.config.ts`:
+3. To query user books through Astro's Live Content Layer, register `shelfBooks` in `src/live.config.ts`:
 
    ```ts title="src/live.config.ts"
    import { shelfBooksLoader } from "@lukurauha/shelf/loader";

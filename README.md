@@ -35,7 +35,7 @@
 
 ## Documentation
 
-Start with [Getting started](https://shelf.lukurauha.me/docs/getting-started/), or browse the [docs](https://shelf.lukurauha.me/docs/) ([日本語](https://shelf.lukurauha.me/ja/)).
+Start with [Getting started](https://shelf.lukurauha.me/docs/getting-started/), or browse the [docs](https://shelf.lukurauha.me/docs/) ([日本語](https://shelf.lukurauha.me/ja/docs/)).
 
 ## Packages
 
@@ -46,8 +46,11 @@ Start with [Getting started](https://shelf.lukurauha.me/docs/getting-started/), 
 
 ## Development
 
+Requires Node.js 24+ and pnpm.
+
 ```sh
 pnpm install
+pnpm build:packages
 pnpm dev      # demo app at http://localhost:4321
 pnpm verify   # format, lint, knip, typecheck, tests
 ```

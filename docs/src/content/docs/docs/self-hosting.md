@@ -3,18 +3,18 @@ title: Self-hosting
 description: Deploy lukurauha shelf on a Node.js server or Cloudflare Workers.
 ---
 
-By default, lukurauha shelf runs on Node.js with SQLite (`data.db`) and local disk storage (`uploads/`). A single server process is all that is required.
+By default, lukurauha shelf runs on Node.js with SQLite (`data.db`) and local disk storage (`uploads/`). One server process is enough.
 
 ## Decide your URL before setup
 
-Check these two points before creating the first account:
+Check two points before creating the first account:
 
-- Passkeys are bound to your domain. Finalize your public HTTPS domain before creating your first passkey—changing the domain later prevents existing passkeys from signing in.
-- If you plan to invite others, review [Inviting people](/docs/operating/) and update `/about` and `/privacy` (see [Customizing](/docs/customizing/)) first.
+- Passkeys bind to your domain. Finalize your public HTTPS URL before creating your first passkey; changing the domain later breaks sign-in with existing passkeys.
+- If you plan to invite others, read [Inviting people](/docs/operating/) and update `/about` and `/privacy` ([Customizing](/docs/customizing/)) first.
 
 ## Deploy on Node.js
 
-Assuming your scaffolded project is on a server with Node.js 24+ and pnpm:
+Start with your scaffolded project on a server that has Node.js 24+ and pnpm ([Getting started](/docs/getting-started/)).
 
 1. Install dependencies and build the production bundle:
 
@@ -23,7 +23,7 @@ Assuming your scaffolded project is on a server with Node.js 24+ and pnpm:
    pnpm build
    ```
 
-2. When running behind a TLS-terminating reverse proxy, set `EMDASH_SITE_URL` so EmDash generates redirects and links with the public origin:
+2. Behind a TLS-terminating reverse proxy, set `EMDASH_SITE_URL` so EmDash builds redirects and links with your public origin:
 
    ```sh
    export EMDASH_SITE_URL="https://example.com"
@@ -37,26 +37,26 @@ Assuming your scaffolded project is on a server with Node.js 24+ and pnpm:
 
 4. Open `/_emdash/admin` on your public URL and create the first administrator account.
 
-Once you can sign in on the home page and open a book, deployment is complete. See the [EmDash Node.js deployment guide](https://docs.emdashcms.com/deployment/nodejs/) for reverse-proxy and process-manager details.
+Sign in on `/` and open a book to verify the deployment. See the [EmDash Node.js deployment guide](https://docs.emdashcms.com/deployment/nodejs/) for reverse-proxy and process-manager setup.
 
 ## Backups and migration
 
-In the default setup, persistent state lives in two places:
+Persistent state in the default setup lives in two places:
 
 | Data                                    | Path               |
 | --------------------------------------- | ------------------ |
 | Accounts, stored books, CMS pages       | `data.db` (SQLite) |
 | Files uploaded through the EmDash admin | `uploads/`         |
 
-Back up or migrate `data.db` and `uploads/` together.
+Back up or move `data.db` and `uploads/` together.
 
 ## Deploy on Cloudflare
 
-EmDash also supports Cloudflare Workers with D1 and R2. Because `@lukurauha/shelf/plugin` is a native EmDash plugin, no separate `sandboxRunner` configuration is needed.
+EmDash also runs on Cloudflare Workers with D1 and R2. Because `@lukurauha/shelf/plugin` is a native EmDash plugin, no `sandboxRunner` configuration is needed, and `lukurauhaShelf()` sets `vite.ssr.noExternal` automatically when `@astrojs/cloudflare` is present.
 
-Replace `@astrojs/node` with `@astrojs/cloudflare`, and replace `sqlite()` / `local()` with `d1()` / `r2()` from `@emdash-cms/cloudflare` in `astro.config.mjs`:
+In `astro.config.mjs`, replace `@astrojs/node` with `@astrojs/cloudflare` and replace `sqlite()` and `local()` with `d1()` and `r2()` from `@emdash-cms/cloudflare`:
 
-```js title="astro.config.mjs" del={1,10,14-18} ins={2-3,11,19-20}
+```js title="astro.config.mjs" del={1,9,13-17} ins={2-3,10,18-19}
 import node from "@astrojs/node";
 import cloudflare from "@astrojs/cloudflare";
 import { d1, r2 } from "@emdash-cms/cloudflare";
@@ -64,7 +64,7 @@ import lukurauhaShelf, { shelfPlugin } from "@lukurauha/shelf";
 
 export default defineConfig({
 	output: "server",
-	// Keep trailingSlash, react(), and lukurauhaShelf() as configured
+	// Keep trailingSlash, i18n, react(), and lukurauhaShelf() as configured
 	adapter: node({ mode: "standalone" }),
 	adapter: cloudflare(),
 	integrations: [
@@ -84,6 +84,4 @@ export default defineConfig({
 });
 ```
 
-Remove the unused `sqlite` and `local` imports.
-
-Follow the [EmDash Cloudflare deployment guide](https://docs.emdashcms.com/deployment/cloudflare/) to configure your D1 and R2 bindings.
+Remove the unused `sqlite` and `local` imports. Follow the [EmDash Cloudflare deployment guide](https://docs.emdashcms.com/deployment/cloudflare/) to install the packages and configure your D1 and R2 bindings.

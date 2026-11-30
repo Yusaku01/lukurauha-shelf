@@ -2,19 +2,21 @@
 
 This project runs [`@lukurauha/shelf`](node_modules/@lukurauha/shelf/README.md) on Astro + EmDash.
 
-## Where to read the docs
+## Documentation
 
-- Offline docs bundled with the installed package: [`node_modules/@lukurauha/shelf/docs/README.md`](node_modules/@lukurauha/shelf/docs/README.md)
-- Online AI index: https://shelf.lukurauha.me/llms.txt (full markdown: https://shelf.lukurauha.me/llms-full.txt)
+- Offline docs bundled with the package: [`node_modules/@lukurauha/shelf/docs/README.md`](node_modules/@lukurauha/shelf/docs/README.md)
+- Online LLM index: https://shelf.lukurauha.me/llms.txt (full Markdown: https://shelf.lukurauha.me/llms-full.txt)
 
-## Customization entrypoints
+## Entrypoints
 
 - **Header, Footer, Logo, `<head>` tags**: Pass `components: { Header, Footer, Logo, Head }` to `lukurauhaShelf(...)` in `astro.config.mjs`.
-- **Mount under a sub-path** (e.g. an existing blog at `/shelf`): Set `basePath: "/shelf"` on `lukurauhaShelf(...)`.
-- **About & Privacy pages**: Edit via EmDash admin at `/_emdash/admin` ("Pages"), or change initial seed copy in `seed/seed.json`.
-- **Deploy to Cloudflare Workers + D1 + R2**: Replace `@astrojs/node` with `@astrojs/cloudflare` and `sqlite()`/`local()` with `d1()`/`r2()` from `@emdash-cms/cloudflare` in `astro.config.mjs` — keep `plugins: [shelfPlugin()]` and `lukurauhaShelf(...)`.
+- **Default UI language**: Pass `defaultLocale: "en" | "ja"` to `lukurauhaShelf(...)` in `astro.config.mjs` (default `"en"`).
+- **Mount under a sub-path** (for example `/shelf` on an existing site): Pass `basePath: "/shelf"` to `lukurauhaShelf(...)`.
+- **Live Content Layer**: `src/live.config.ts` registers the `shelfBooks` live collection via `shelfBooksLoader()`.
+- **About and Privacy pages**: Edit under **Pages** in `/_emdash/admin`, or change initial seed copy in `seed/seed.json`.
+- **Deploy to Cloudflare Workers + D1 + R2**: Replace `@astrojs/node` with `@astrojs/cloudflare` and `sqlite()` / `local()` with `d1()` / `r2()` from `@emdash-cms/cloudflare` in `astro.config.mjs`. Keep `plugins: [shelfPlugin()]` and `lukurauhaShelf(...)`.
 
-## Data rules
+## Data and verification
 
-- Books are stored per signed-in user in EmDash plugin storage (`lukurauha-shelf`), never in EmDash public collections or `emdash.storage` media storage.
+- Books live per signed-in user in EmDash plugin storage (`lukurauha-shelf`), never in EmDash public collections or `emdash.storage` media storage.
 - Verify changes with `pnpm check` and `pnpm build`.

@@ -3,7 +3,7 @@ title: Inviting people
 description: How to invite family or friends to use your lukurauha shelf server.
 ---
 
-Accounts on lukurauha shelf are invite-only. Generate an invite link from the EmDash admin dashboard and send it to each person. The `Subscriber` role is sufficient to use the shelf.
+Accounts on lukurauha shelf are invite-only. Create an invite link in the EmDash admin and share it with each person. The `Subscriber` role is sufficient to use the shelf.
 
 ## Requirements
 
@@ -13,17 +13,17 @@ Accounts on lukurauha shelf are invite-only. Generate an invite link from the Em
 ## Create an invite link
 
 1. Sign in to `/_emdash/admin`.
-2. Open **Users** in the sidebar and click **Invite User**.
+2. Open **Users** in the sidebar and select **Invite User**.
 3. Enter the invitee's email address.
 4. Change **Role** from the default **Author** to **Subscriber**.
-5. Click **Send Invite**. When no email provider is configured, EmDash shows a link-created confirmation screen where you can copy the invite URL to share manually.
+5. Select **Send Invite**. Without a configured email provider, EmDash displays the generated invite URL so you can copy and share it.
 
-Invite links expire after 7 days and can only be used once. Generate a new invite if a link expires.
+Invite links expire after 7 days and work once. Create a new invite if a link expires.
 
 ## Accept an invite
 
-The invited user opens the link, registers a passkey to complete sign-in, and navigates back to `/` to access their private shelf.
+The invited person opens the link, registers a passkey to sign in, and goes to `/` to open their private shelf.
 
 :::caution
-Remind people before they upload anything that stored books live in your server's database, where the server operator can technically read them (see [Books and data storage](/docs/data/)).
+Tell people before they upload anything that stored books live in your server's database, where the server operator can technically read them (see [Data and storage](/docs/data/)).
 :::

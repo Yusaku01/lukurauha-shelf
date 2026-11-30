@@ -1,6 +1,8 @@
 # __SHELF_TITLE__
 
-A self-hosted reading shelf powered by Astro and EmDash (`@lukurauha/shelf`).
+A self-hosted reading shelf built with Astro, EmDash, and `@lukurauha/shelf`.
+
+Requires Node.js 24+ and pnpm.
 
 ## Getting started
 
@@ -9,13 +11,19 @@ pnpm install
 pnpm dev
 ```
 
-1. Open `http://localhost:4321/`.
-2. During development, sign in at `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/`.
-3. Upload or paste a `.md`, `.txt`, or `.html` file (up to 900 KB) to open page one.
+1. Open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/` to create the dev account, sign in, and go to `/`.
+2. Choose a `.md`, `.txt`, or `.html` file or paste text (up to 900 KB) to open page one.
+
+## Commands
+
+- `pnpm dev` — start the development server
+- `pnpm build` — build the production Node.js standalone server
+- `pnpm start` — run the built server (`node ./dist/server/entry.mjs`)
+- `pnpm check` — run Astro type checks
 
 ## Customizing
 
-- Deployment adapter (`@astrojs/node` or `@astrojs/cloudflare`) and component overrides: `astro.config.mjs`
-- Initial `/about` and `/privacy` seed copy: `seed/seed.json` (also editable in `/_emdash/admin`)
+- Integration options, component overrides, and deployment adapter (`@astrojs/node` or `@astrojs/cloudflare`): `astro.config.mjs`
+- Initial `/about` and `/privacy` copy: `seed/seed.json` (also editable under **Pages** in `/_emdash/admin`)
 
 Documentation: `node_modules/@lukurauha/shelf/docs/` or https://shelf.lukurauha.me/

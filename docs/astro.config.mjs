@@ -69,8 +69,8 @@ export default defineConfig({
 			},
 			sidebar: [
 				{
-					label: "Start Here",
-					translations: { ja: "はじめに" },
+					label: "Start here",
+					translations: { ja: "導入" },
 					items: [
 						{
 							label: "Introduction",
@@ -78,12 +78,12 @@ export default defineConfig({
 							slug: "docs",
 						},
 						{
-							label: "Getting Started",
+							label: "Getting started",
 							translations: { ja: "手元で動かす" },
 							slug: "docs/getting-started",
 						},
 						{
-							label: "Self-Hosting",
+							label: "Self-hosting",
 							translations: { ja: "公開する" },
 							slug: "docs/self-hosting",
 						},
@@ -94,17 +94,17 @@ export default defineConfig({
 					translations: { ja: "ガイド" },
 					items: [
 						{
-							label: "Data & Storage",
+							label: "Data and storage",
 							translations: { ja: "本とデータの置き場所" },
 							slug: "docs/data",
 						},
 						{
-							label: "Multi-Device Reading",
+							label: "Reading across devices",
 							translations: { ja: "複数端末で読む" },
 							slug: "docs/devices",
 						},
 						{
-							label: "Inviting People",
+							label: "Inviting people",
 							translations: { ja: "人を招待する" },
 							slug: "docs/operating",
 						},

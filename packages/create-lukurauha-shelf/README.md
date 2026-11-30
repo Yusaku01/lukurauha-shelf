@@ -1,6 +1,6 @@
 # create-lukurauha-shelf
 
-Create a standalone [lukurauha shelf](https://shelf.lukurauha.me/) project powered by Astro and EmDash.
+Scaffold a standalone [lukurauha shelf](https://shelf.lukurauha.me/) project using Astro and EmDash. Requires Node.js 24+ and pnpm.
 
 ```sh
 pnpm create lukurauha-shelf my-shelf
@@ -9,8 +9,13 @@ pnpm install
 pnpm dev
 ```
 
-Options:
+## Usage
 
-- `--title <title>` — site title passed to `lukurauhaShelf({ title })`
+```sh
+create-lukurauha-shelf [directory] [options]
+```
+
+- `directory` — target folder (default: `my-shelf`)
+- `--title <title>` — site title (default: `lukurauha`; custom values are passed to `lukurauhaShelf({ title })`)
 - `-y, --yes` — accept defaults without prompting
-- `-h, --help` — show usage
+- `-h, --help` — show help
