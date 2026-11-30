@@ -26,13 +26,31 @@ const m = getMessages(locale).sampleBook;
 	</div>
 	<figcaption class="sample-foot">
 		<button type="button" class="sample-turn" data-sample-prev aria-label={m.prevAriaLabel}>
-			‹
+			<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+				<path
+					d="M12 5 7 10l5 5"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.6"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				/>
+			</svg>
 		</button>
 		<span data-sample-count aria-live="polite">
 			1 / 1
 		</span>
 		<button type="button" class="sample-turn" data-sample-next aria-label={m.nextAriaLabel}>
-			›
+			<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+				<path
+					d="M8 5l5 5-5 5"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.6"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				/>
+			</svg>
 		</button>
 	</figcaption>
 </figure>
@@ -139,13 +157,14 @@ const m = getMessages(locale).sampleBook;
 		font-variant-numeric: tabular-nums;
 	}
 	.sample-turn {
+		display: inline-grid;
+		place-items: center;
+		padding: 0;
 		width: 2.25rem;
 		height: 2.25rem;
 		border-radius: 999px;
 		border: 1px solid var(--rule);
 		background: transparent;
-		font-size: 1.25rem;
-		line-height: 1;
 		cursor: pointer;
 	}
 	.sample-turn:hover {
