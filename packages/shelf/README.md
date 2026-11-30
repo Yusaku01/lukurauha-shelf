@@ -36,9 +36,7 @@ export default defineConfig({
 			plugins: [shelfPlugin()],
 			toolbar: false,
 		}),
-		lukurauhaShelf({
-			customCss: ["./src/styles/custom.css"],
-		}),
+		lukurauhaShelf(),
 	],
 });
 ```

@@ -46,7 +46,6 @@ const VIRTUAL_TYPES_DECLARATION = `declare module "virtual:lukurauha-shelf/confi
 	const config: import("@lukurauha/shelf").ResolvedShelfConfig;
 	export default config;
 }
-declare module "virtual:lukurauha-shelf/user-css" {}
 declare module "virtual:lukurauha-shelf/components/Header" {
 	const Header: import("astro/runtime/server/index.js").AstroComponentFactory;
 	export default Header;
@@ -71,7 +70,12 @@ export default function lukurauhaShelf(options: ShelfOptions = {}): AstroIntegra
 	return {
 		name: "@lukurauha/shelf",
 		hooks: {
-			"astro:config:setup": ({ config, injectRoute, updateConfig }) => {
+			"astro:config:setup": ({ config, injectRoute, logger, updateConfig }) => {
+				if (Object.hasOwn(options, "customCss")) {
+					logger.warn(
+						"The `customCss` option was removed and is ignored. Remove it from lukurauhaShelf() in astro.config.mjs.",
+					);
+				}
 				const existingFontVars = new Set((config.fonts ?? []).map((f) => f.cssVariable));
 				const fontsToAdd = resolved.fonts
 					? DEFAULT_FONT_DEFS.filter((f) => !existingFontVars.has(f.cssVariable))

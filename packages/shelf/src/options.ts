@@ -28,8 +28,6 @@ export interface ShelfOptions {
 	description?: string;
 	/** Mount path for shelf routes (`"/"` by default, or e.g. `"/shelf"`). */
 	basePath?: string;
-	/** Extra stylesheets loaded after lukurauha's base styles (for token/theme overrides). */
-	customCss?: string[];
 	/** Component override entrypoints (relative to project root or package specifiers). */
 	components?: ShelfComponentOverrides;
 	/** Register Google Fonts (Literata, Noto Sans JP, Noto Serif JP) via Astro's font API. Default: `true`. */
@@ -52,7 +50,6 @@ export interface ResolvedShelfConfig {
 	hasCustomDescription: boolean;
 	defaultLocale: ShelfLocale;
 	basePath: string;
-	customCss: string[];
 	components: Required<ShelfComponentOverrides>;
 	fonts: boolean;
 	fontVars: ShelfFontVar[];
@@ -78,7 +75,6 @@ export function normalizeOptions(options: ShelfOptions = {}): ResolvedShelfConfi
 		hasCustomDescription: options.description !== undefined,
 		defaultLocale: options.defaultLocale ?? DEFAULT_LOCALE,
 		basePath,
-		customCss: options.customCss ?? [],
 		components: {
 			Header: options.components?.Header ?? "",
 			Footer: options.components?.Footer ?? "",

@@ -9,7 +9,6 @@ This project runs [`@lukurauha/shelf`](node_modules/@lukurauha/shelf/README.md) 
 
 ## Customization entrypoints
 
-- **Colors, typography, tokens**: Edit `src/styles/custom.css` (loaded after `@lukurauha/shelf` defaults via `customCss` in `astro.config.mjs`). Token definitions are in `node_modules/@lukurauha/shelf/src/styles/tokens.css`.
 - **Header, Footer, Logo, `<head>` tags**: Pass `components: { Header, Footer, Logo, Head }` to `lukurauhaShelf(...)` in `astro.config.mjs`.
 - **Mount under a sub-path** (e.g. an existing blog at `/shelf`): Set `basePath: "/shelf"` on `lukurauhaShelf(...)`.
 - **About & Privacy pages**: Edit via EmDash admin at `/_emdash/admin` ("Pages"), or change initial seed copy in `seed/seed.json`.

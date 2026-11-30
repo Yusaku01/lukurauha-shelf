@@ -3,23 +3,13 @@ title: 見た目と紹介ページを変える
 description: 配色やヘッダーなどの見た目と、「lukurauha shelf について」「データの扱い」を書き換える手順。
 ---
 
-`@lukurauha/shelf` はリポジトリをフォークしなくても、`astro.config.mjs` の設定と CSS で見た目や構成を調整できます。紹介ページ（`/about`）と「データの扱い」（`/privacy`）は管理画面またはシードファイルから書き換えます。
+`@lukurauha/shelf` はリポジトリをフォークしなくても、`astro.config.mjs` の設定でヘッダーなどの部品や構成を調整できます。紹介ページ（`/about`）と「データの扱い」（`/privacy`）は管理画面またはシードファイルから書き換えます。
 
 ## 色や文字の見た目を変える
 
-`create-lukurauha-shelf` で作ったプロジェクトには `src/styles/custom.css` が用意されています。`astro.config.mjs` の `customCss` で読みこまれるため、CSS カスタムプロパティを上書きして配色や余白を変えられます。
+`@lukurauha/shelf` には、自分の CSS を読みこませるオプションはありません。スタイルはパッケージの中の `src/styles/` と、`src/components/`・`src/routes/` の `<style>` に書かれています。
 
-```css title="src/styles/custom.css"
-:root {
-	--bg: #f4f1ea;
-	--surface: #fbf9f4;
-	--ink: #222624;
-	--lamp: #c9812b;
-	--action: #222624;
-}
-```
-
-定義されているトークンの一覧は `node_modules/@lukurauha/shelf/src/styles/tokens.css` にあります。
+見た目を変えたいときは、`pnpm patch @lukurauha/shelf` でパッケージにパッチを当てます。`node_modules` を直接書き換えると、次のインストールで消えます。パッチはパッケージの更新に追従しないので、`@lukurauha/shelf` を更新したときは新しいスタイルと照らし合わせてください。
 
 ## ヘッダー・フッター・ロゴを差し替える
 
@@ -28,7 +18,6 @@ description: 配色やヘッダーなどの見た目と、「lukurauha shelf に
 ```js title="astro.config.mjs"
 lukurauhaShelf({
 	title: "わたしの本棚",
-	customCss: ["./src/styles/custom.css"],
 	components: {
 		Header: "./src/components/MyHeader.astro",
 		Footer: "./src/components/MyFooter.astro",
@@ -42,7 +31,6 @@ lukurauhaShelf({
 | ----------------- | ------------------------------------------ | ------------------------------------------------------------------- |
 | `title`           | `"lukurauha shelf"`                        | ページタイトルやフッターの名称                                      |
 | `basePath`        | `"/"`                                      | 本棚を置くパス（例：`"/shelf"`）                                    |
-| `customCss`       | `[]`                                       | 基本スタイルより後に読みこむ CSS ファイルの配列                     |
 | `components`      | `{}`                                       | `Header`、`Footer`、`Logo`、`Head` の差し替えコンポーネント         |
 | `fonts`           | `true`                                     | Google Fonts（Literata / Noto Sans JP / Noto Serif JP）を登録するか |
 | `cmsPages`        | `basePath` が `"/"` なら `true`            | EmDash の `/[slug]` ルートを注入するか                              |
