@@ -33,6 +33,8 @@
 
 Read the [docs](https://shelf.lukurauha.me/docs/) ([日本語](https://shelf.lukurauha.me/ja/docs/)) or start with [Getting started](https://shelf.lukurauha.me/docs/getting-started/).
 
+`@lukurauha/shelf` also bundles offline Markdown docs at `node_modules/@lukurauha/shelf/docs/README.md` for local lookup and AI coding agents (see [AI coding agents](https://shelf.lukurauha.me/docs/ai-agents/) and [`llms.txt`](https://shelf.lukurauha.me/llms.txt)).
+
 ## Packages
 
 | Package                                                   | Description                         |

@@ -12,6 +12,7 @@ const USER_DOC_FILES = [
 	"getting-started.md",
 	"self-hosting.md",
 	"customizing.md",
+	"ai-agents.md",
 ];
 
 const FRONTMATTER_BLOCK = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
