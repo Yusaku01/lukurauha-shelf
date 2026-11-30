@@ -6,6 +6,11 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    # One PR for all action bumps: they edit neighbouring lines in the same
+    # workflow files, so separate PRs conflict once the first one merges.
+    groups:
+      actions:
+        patterns: ["*"]
 
   # Covers the whole pnpm workspace.
   - package-ecosystem: "npm"
@@ -25,4 +30,12 @@ updates:
       production-dependencies:
         dependency-type: "production"
         update-types: ["minor", "patch"]
+    ignore:
+      # Tracks the Node.js runtime (CI and engines: Node 24). Bump the major by
+      # hand together with node-version and engines.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # astro check does not support TypeScript 7 yet. Bump by hand once it does.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     open-pull-requests-limit: 10
