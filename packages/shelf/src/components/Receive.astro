@@ -9,7 +9,9 @@ interface Props {
 }
 const { id } = Astro.props;
 const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
-const m = getMessages(locale).receive;
+const messages = getMessages(locale);
+const m = messages.receive;
+const closeAriaLabel = messages.addSheet.closeAriaLabel;
 ---
 
 <div class="receive" data-receive>
@@ -23,26 +25,55 @@ const m = getMessages(locale).receive;
 			/>
 			{m.chooseFile}
 		</label>
-		<details class="receive-paste">
-			<summary class="btn btn-quiet">{m.pasteSummary}</summary>
+		<button type="button" class="btn btn-quiet" data-receive-paste-open>
+			{m.pasteSummary}
+		</button>
+	</div>
+	<p class="note">{m.note}</p>
+	<p class="status" role="status" data-receive-status></p>
+
+	<dialog
+		class="sheet"
+		id={`${id}-paste-dialog`}
+		aria-labelledby={`${id}-paste-title`}
+		closedby="any"
+		data-receive-paste-dialog
+	>
+		<div class="sheet-inner">
+			<div class="sheet-head">
+				<h2 class="sheet-title" id={`${id}-paste-title`}>
+					{m.pasteSummary}
+				</h2>
+				<button type="button" class="icon-btn" aria-label={closeAriaLabel} data-receive-paste-close>
+					<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+						<path
+							d="M5 5l10 10M15 5 5 15"
+							stroke="currentColor"
+							stroke-width="1.7"
+							stroke-linecap="round"
+						/>
+					</svg>
+				</button>
+			</div>
 			<div class="receive-paste-body">
 				<label for={`${id}-text`} class="visually-hidden">
 					{m.textLabel}
 				</label>
 				<textarea
 					id={`${id}-text`}
-					rows="7"
+					rows="9"
 					placeholder={m.textPlaceholder}
 					data-receive-text
 				></textarea>
-				<button type="button" class="btn btn-primary" data-receive-paste>
-					{m.readThisText}
-				</button>
+				<div class="receive-paste-foot">
+					<button type="button" class="btn btn-primary" data-receive-paste>
+						{m.readThisText}
+					</button>
+					<p class="status" role="status" data-receive-paste-status></p>
+				</div>
 			</div>
-		</details>
-	</div>
-	<p class="note">{m.note}</p>
-	<p class="status" role="status" data-receive-status></p>
+		</div>
+	</dialog>
 </div>
 
 <script>
@@ -63,8 +94,15 @@ const m = getMessages(locale).receive;
 		return getMessages(getClientLocale()).receive;
 	}
 
-	function say(root: HTMLElement, message: string, tone: "info" | "error" = "info") {
-		const status = root.querySelector<HTMLElement>("[data-receive-status]");
+	function say(
+		root: HTMLElement,
+		message: string,
+		tone: "info" | "error" = "info",
+		inDialog = false,
+	) {
+		const status = root.querySelector<HTMLElement>(
+			inDialog ? "[data-receive-paste-status]" : "[data-receive-status]",
+		);
 		if (!status) return;
 		status.textContent = message;
 		status.dataset.tone = tone;
@@ -137,7 +175,7 @@ const m = getMessages(locale).receive;
 
 	async function openFromText(root: HTMLElement | null, source: string) {
 		const m = receiveMessages();
-		if (root) say(root, m.opening);
+		if (root) say(root, m.opening, "info", true);
 		try {
 			if (!source.trim()) throw new ReceiveError(m.errEmptyPaste);
 			if (byteLength(source) > MAX_SOURCE_BYTES) {
@@ -148,18 +186,29 @@ const m = getMessages(locale).receive;
 			if (book) location.assign(shelfPath(`/read/?book=${encodeURIComponent(book.id)}`));
 		} catch (e) {
 			const message = e instanceof ReceiveError ? e.message : m.errGenericOpen;
-			if (root) say(root, message, "error");
+			if (root) say(root, message, "error", true);
 			else alert(message);
 		}
 	}
 
 	for (const root of document.querySelectorAll<HTMLElement>("[data-receive]")) {
+		const dialog = root.querySelector<HTMLDialogElement>("[data-receive-paste-dialog]");
+		const textarea = root.querySelector<HTMLTextAreaElement>("[data-receive-text]");
 		root.querySelector<HTMLInputElement>("[data-receive-file]")?.addEventListener("change", (e) => {
 			const file = (e.currentTarget as HTMLInputElement).files?.[0];
 			if (file) void openFromFile(root, file);
 		});
+		root.querySelector("[data-receive-paste-open]")?.addEventListener("click", () => {
+			if (!dialog) return;
+			say(root, "", "info", true);
+			dialog.showModal();
+			textarea?.focus();
+		});
+		root.querySelector("[data-receive-paste-close]")?.addEventListener("click", () => {
+			dialog?.close();
+		});
 		root.querySelector("[data-receive-paste]")?.addEventListener("click", () => {
-			const text = root.querySelector<HTMLTextAreaElement>("[data-receive-text]")?.value ?? "";
+			const text = textarea?.value ?? "";
 			void openFromText(root, text);
 		});
 	}
@@ -203,25 +252,13 @@ const m = getMessages(locale).receive;
 		outline: 2px solid var(--focus);
 		outline-offset: 3px;
 	}
-	.receive-paste {
-		flex: 1 1 100%;
-		order: 2;
-	}
-	.receive-paste > summary {
-		list-style: none;
-		width: max-content;
-	}
-	.receive-paste > summary::-webkit-details-marker {
-		display: none;
-	}
-	.receive-actions:has(.receive-paste:not([open])) .receive-paste {
-		flex: 0 0 auto;
-		order: 0;
-	}
 	.receive-paste-body {
 		display: grid;
-		gap: 0.6rem;
-		margin-top: 0.75rem;
+		gap: 0.75rem;
+	}
+	.receive-paste-foot {
+		display: grid;
+		gap: 0.4rem;
 		justify-items: start;
 	}
 	textarea {

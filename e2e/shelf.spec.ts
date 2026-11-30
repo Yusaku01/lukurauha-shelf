@@ -27,7 +27,7 @@ test("defaults to English across signed-out home, empty shelf, reading, and SSR 
 	await expect(page.locator("[data-receive]")).toBeVisible();
 	await expect(page.getByText("Choose a file to read")).toBeVisible();
 
-	await page.locator("summary", { hasText: "Paste text to read" }).click();
+	await page.getByRole("button", { name: "Paste text to read" }).click();
 	await page.locator("[data-receive-text]").fill(LONG_BOOK);
 	await page.locator("[data-receive-paste]").click();
 
@@ -61,7 +61,7 @@ test("switches between English and Japanese across pages while preserving user b
 	await page.waitForURL((u) => u.pathname === "/");
 
 	if ((await page.locator(".continue").count()) === 0) {
-		await page.locator("summary", { hasText: "Paste text to read" }).click();
+		await page.getByRole("button", { name: "Paste text to read" }).click();
 		await page.locator("[data-receive-text]").fill(LONG_BOOK);
 		await page.locator("[data-receive-paste]").click();
 		await page.waitForURL("**/read/?book=*");
@@ -103,7 +103,7 @@ test("persists reader display preferences and clears server shelf from settings"
 
 	const bookLink = page.locator(".continue");
 	if ((await bookLink.count()) === 0) {
-		await page.locator("summary", { hasText: "Paste text to read" }).click();
+		await page.getByRole("button", { name: "Paste text to read" }).click();
 		await page.locator("[data-receive-text]").fill(LONG_BOOK);
 		await page.locator("[data-receive-paste]").click();
 	} else {
