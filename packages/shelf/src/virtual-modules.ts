@@ -20,9 +20,6 @@ export function vitePluginShelfVirtualModules(config: ResolvedShelfConfig, root:
 
 	const modules: Record<string, string> = {
 		"virtual:lukurauha-shelf/config": `export default ${JSON.stringify(config)};`,
-		"virtual:lukurauha-shelf/user-css": config.customCss
-			.map((id) => `import ${resolveUserId(id)};`)
-			.join("\n"),
 		"virtual:lukurauha-shelf/components/Header": componentModule(
 			config.components.Header,
 			"SiteHeader.astro",

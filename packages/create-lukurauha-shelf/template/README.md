@@ -15,7 +15,6 @@ pnpm dev
 
 ## Customizing
 
-- Theme tokens and typography: `src/styles/custom.css`
 - Deployment adapter (`@astrojs/node` or `@astrojs/cloudflare`) and component overrides: `astro.config.mjs`
 - Initial `/about` and `/privacy` seed copy: `seed/seed.json` (also editable in `/_emdash/admin`)
 

@@ -42,7 +42,6 @@ describe("create-lukurauha-shelf", () => {
 		for (const rel of [
 			".gitignore",
 			"src/live.config.ts",
-			"src/styles/custom.css",
 			"seed/seed.json",
 			"public/favicon.svg",
 			"README.md",

@@ -26,10 +26,7 @@
 		"typescript/no-floating-promises": "error",
 		"typescript/no-unnecessary-boolean-literal-compare": "off",
 		"import/no-named-as-default": "off",
-		"import/no-unassigned-import": [
-			"warn",
-			{ "allow": ["**/*.css", "virtual:lukurauha-shelf/user-css"] }
-		],
+		"import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }],
 		"e18e/prefer-array-at": "error",
 		"e18e/prefer-includes": "error",
 		"e18e/prefer-nullish-coalescing": "error",

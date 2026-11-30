@@ -92,10 +92,7 @@ export async function scaffoldProject(
 		__PROJECT_NAME__: packageName,
 		__SHELF_TITLE__: title,
 		__SHELF_VERSION__: shelfVersion,
-		__SHELF_CONFIG__:
-			title === "lukurauha"
-				? `{ customCss: ["./src/styles/custom.css"] }`
-				: `{ title: ${JSON.stringify(title)}, customCss: ["./src/styles/custom.css"] }`,
+		__SHELF_CONFIG__: title === "lukurauha" ? "" : `{ title: ${JSON.stringify(title)} }`,
 	};
 
 	await copyTemplateDir(defaultTemplateDir(), resolvedDir, replacements);

@@ -5,8 +5,6 @@ declare module "virtual:lukurauha-shelf/config" {
 	export default config;
 }
 
-declare module "virtual:lukurauha-shelf/user-css" {}
-
 declare module "virtual:lukurauha-shelf/components/Header" {
 	import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 	const Header: AstroComponentFactory;

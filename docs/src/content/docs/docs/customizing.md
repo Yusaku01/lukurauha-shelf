@@ -1,25 +1,15 @@
 ---
 title: Customizing
-description: Customize theme tokens, override components, configure integration options, and edit about/privacy pages.
+description: Change the look, override components, configure integration options, and edit about/privacy pages.
 ---
 
-You can customize styling, layout chrome, and routing through `astro.config.mjs` and CSS without forking `@lukurauha/shelf`. Edit `/about` and `/privacy` from the EmDash admin dashboard or via `seed/seed.json`.
+You can customize layout chrome and routing through `astro.config.mjs` without forking `@lukurauha/shelf`. Edit `/about` and `/privacy` from the EmDash admin dashboard or via `seed/seed.json`.
 
 ## Colors and typography
 
-Projects created with `create-lukurauha-shelf` include `src/styles/custom.css`, loaded via `customCss` in `astro.config.mjs`. Override CSS custom properties here:
+`@lukurauha/shelf` has no option for loading your own stylesheet. The styles live inside the package, in `src/styles/` and in the `<style>` blocks of `src/components/` and `src/routes/`.
 
-```css title="src/styles/custom.css"
-:root {
-	--bg: #f4f1ea;
-	--surface: #fbf9f4;
-	--ink: #222624;
-	--lamp: #c9812b;
-	--action: #222624;
-}
-```
-
-Full token definitions live in `node_modules/@lukurauha/shelf/src/styles/tokens.css`.
+To change them, patch the package with `pnpm patch @lukurauha/shelf`. Editing `node_modules` directly is lost on the next install. A patch is not updated with the package, so check it against the new styles whenever you update `@lukurauha/shelf`.
 
 ## Override Header, Footer, Logo, or Head
 
@@ -28,7 +18,6 @@ Pass Astro component entrypoints to `lukurauhaShelf()` under `components`:
 ```js title="astro.config.mjs"
 lukurauhaShelf({
 	title: "My Shelf",
-	customCss: ["./src/styles/custom.css"],
 	components: {
 		Header: "./src/components/MyHeader.astro",
 		Footer: "./src/components/MyFooter.astro",
@@ -42,7 +31,6 @@ Available integration options:
 | ----------------- | ------------------------------------------ | ------------------------------------------------------------- |
 | `title`           | `"lukurauha shelf"`                        | Site title shown in browser tabs and footers                  |
 | `basePath`        | `"/"`                                      | Mount path for shelf routes (for example `"/shelf"`)          |
-| `customCss`       | `[]`                                       | Stylesheets loaded after base styles                          |
 | `components`      | `{}`                                       | Overrides for `Header`, `Footer`, `Logo`, and `Head`          |
 | `fonts`           | `true`                                     | Register Google Fonts (Literata, Noto Sans JP, Noto Serif JP) |
 | `cmsPages`        | `true` when `basePath` is `"/"`            | Inject EmDash-managed `/[slug]` route                         |
