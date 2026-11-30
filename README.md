@@ -2,9 +2,9 @@
   <br>
   <a href="https://shelf.lukurauha.me" target="_blank" rel="noopener noreferrer">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/brand/horizontal-reversed.svg">
-      <source media="(prefers-color-scheme: light)" srcset="assets/brand/horizontal-lamp.svg">
-      <img alt="lukurauha" src="assets/brand/horizontal-lamp.svg" height="56">
+      <source media="(prefers-color-scheme: dark)" srcset="assets/brand/shelf-horizontal-reversed.svg">
+      <source media="(prefers-color-scheme: light)" srcset="assets/brand/shelf-horizontal-lamp.svg">
+      <img alt="lukurauha shelf" src="assets/brand/shelf-horizontal-lamp.svg" height="56">
     </picture>
   </a>
   <br>
@@ -35,7 +35,7 @@
 
 ## Documentation
 
-[Getting started](https://shelf.lukurauha.me/docs/getting-started/) · [Docs](https://shelf.lukurauha.me/docs/) · [日本語](https://shelf.lukurauha.me/ja/)
+Start with [Getting started](https://shelf.lukurauha.me/docs/getting-started/), or browse the [docs](https://shelf.lukurauha.me/docs/) ([日本語](https://shelf.lukurauha.me/ja/)).
 
 ## Packages
 

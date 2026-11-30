@@ -61,21 +61,6 @@ header.header {
 	border-top: 0;
 }
 
-.site-title {
-	gap: 0.45rem;
-}
-
-.site-title::after {
-	content: "shelf";
-	font-family: var(--font-ui-stack);
-	font-size: 1.05rem;
-	font-weight: 500;
-	letter-spacing: 0.01em;
-	color: var(--sl-color-gray-3);
-	line-height: 1;
-	transform: translateY(2px);
-}
-
 .sl-markdown-content :is(h1, h2, h3),
 h1#_top {
 	font-family: var(--font-ui-stack);

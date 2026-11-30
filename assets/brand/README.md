@@ -6,17 +6,20 @@
 
 **Variants**: Horizontal (primary), stacked, mark only, wordmark only.
 
-| Use case                     | File                                                                                                               |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Horizontal (primary)         | `horizontal.svg`                                                                                                   |
-| Horizontal with lamp accent  | `horizontal-lamp.svg`                                                                                              |
-| Horizontal for dark surfaces | `horizontal-reversed.svg`                                                                                          |
-| Stacked                      | `stacked.svg`                                                                                                      |
-| Wordmark only                | `wordmark.svg`                                                                                                     |
-| Mark                         | `symbol.svg` / `symbol-lamp.svg` / `symbol-reversed.svg`                                                           |
-| Small mark (16–24 px)        | `symbol-small.svg` (wider grooves)                                                                                 |
-| Monochrome (black / white)   | `lukurauha-*-black.svg` / `lukurauha-*-white.svg`                                                                  |
-| Favicon & PWA icons          | `public/` (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192/512.png`, `maskable-512.png`, manifest) |
+| Use case                         | File                                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Horizontal (primary)             | `horizontal.svg`                                                                                                   |
+| Horizontal with lamp accent      | `horizontal-lamp.svg`                                                                                              |
+| Horizontal for dark surfaces     | `horizontal-reversed.svg`                                                                                          |
+| Product lockup (lukurauha shelf) | `shelf-horizontal.svg`                                                                                             |
+| Product lockup with lamp         | `shelf-horizontal-lamp.svg`                                                                                        |
+| Product lockup, dark surfaces    | `shelf-horizontal-reversed.svg`                                                                                    |
+| Stacked                          | `stacked.svg`                                                                                                      |
+| Wordmark only                    | `wordmark.svg`                                                                                                     |
+| Mark                             | `symbol.svg` / `symbol-lamp.svg` / `symbol-reversed.svg`                                                           |
+| Small mark (16–24 px)            | `symbol-small.svg` (wider grooves)                                                                                 |
+| Monochrome (black / white)       | `lukurauha-*-black.svg` / `lukurauha-*-white.svg`                                                                  |
+| Favicon & PWA icons              | `public/` (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192/512.png`, `maskable-512.png`, manifest) |
 
 ## 2. Clear space
 

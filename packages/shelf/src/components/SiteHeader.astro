@@ -2,6 +2,8 @@
 import Logo from "virtual:lukurauha-shelf/components/Logo";
 import config from "virtual:lukurauha-shelf/config";
 
+import { resolveShelfLocale } from "../lib/i18n/locale";
+import { getMessages } from "../lib/i18n/messages";
 import { shelfPath } from "../lib/ui/paths";
 
 interface Props {
@@ -9,18 +11,24 @@ interface Props {
 }
 
 const { showAddAction = true } = Astro.props;
+const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
+const m = getMessages(locale).header;
 const settingsPath = shelfPath("/settings/", config.basePath);
 const onSettings = Astro.url.pathname.startsWith(settingsPath.replace(/\/$/, ""));
 ---
 
 <header class="site-header">
 	<div class="wrap site-header-inner">
-		<a class="wordmark" href={shelfPath("/", config.basePath)} aria-label={`${config.title} 本棚`}>
+		<a
+			class="wordmark"
+			href={shelfPath("/", config.basePath)}
+			aria-label={m.shelfAriaLabel(config.title)}
+		>
 			<Logo height={26} lamp />
 		</a>
 		<div class="site-actions">
 			{showAddAction && (
-				<button type="button" class="btn btn-primary btn-s" data-open-add>
+				<button type="button" class="btn btn-primary btn-s add-btn" data-open-add>
 					<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
 						<path
 							d="M10 4v12M4 10h12"
@@ -29,13 +37,22 @@ const onSettings = Astro.url.pathname.startsWith(settingsPath.replace(/\/$/, "")
 							stroke-linecap="round"
 						/>
 					</svg>
-					本を追加
+					<span class="add-label">{m.addBook}</span>
 				</button>
 			)}
+			<button
+				type="button"
+				class="lang-btn"
+				data-toggle-locale={m.switchTargetLocale}
+				lang={m.switchTargetLocale}
+				aria-label={m.switchLanguageAriaLabel}
+			>
+				{m.switchLanguageLabel}
+			</button>
 			<a
 				class="icon-btn"
 				href={settingsPath}
-				aria-label="設定"
+				aria-label={m.settingsAriaLabel}
 				aria-current={onSettings ? "page" : undefined}
 			>
 				<svg
@@ -55,6 +72,19 @@ const onSettings = Astro.url.pathname.startsWith(settingsPath.replace(/\/$/, "")
 	</div>
 </header>
 
+<script>
+	import { parseShelfLocale, setClientLocale } from "../lib/i18n/locale";
+
+	document.querySelectorAll<HTMLButtonElement>("[data-toggle-locale]").forEach((btn) => {
+		btn.addEventListener("click", () => {
+			const next = parseShelfLocale(btn.dataset.toggleLocale);
+			if (!next) return;
+			setClientLocale(next);
+			location.reload();
+		});
+	});
+</script>
+
 <style>
 	.site-header {
 		padding-block: 1rem;
@@ -63,11 +93,12 @@ const onSettings = Astro.url.pathname.startsWith(settingsPath.replace(/\/$/, "")
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
+		gap: 0.75rem;
 	}
 	.wordmark {
 		display: inline-flex;
 		align-items: center;
+		flex-shrink: 0;
 		padding-block: 0.25rem;
 		color: var(--ink);
 		text-decoration: none;
@@ -76,5 +107,61 @@ const onSettings = Astro.url.pathname.startsWith(settingsPath.replace(/\/$/, "")
 		display: flex;
 		align-items: center;
 		gap: 0.35rem;
+		min-width: 0;
+	}
+	.lang-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 2.5rem;
+		padding: 0 0.65rem;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--ink-soft);
+		font-size: 0.875rem;
+		line-height: 1;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.lang-btn:hover {
+		background: color-mix(in oklab, var(--ink) 8%, transparent);
+		color: var(--ink);
+	}
+	@media (max-width: 40rem) {
+		.wordmark :global(.logo) {
+			height: 19px;
+			width: auto;
+		}
+		.site-actions {
+			gap: 0.2rem;
+		}
+		.site-actions :global(.btn-s) {
+			padding-inline: 0.75em;
+			font-size: 0.875rem;
+			white-space: nowrap;
+		}
+		/* On phones the add button is the plus icon alone; the label stays for screen readers. */
+		.add-btn {
+			width: 2.5rem;
+			height: 2.5rem;
+			padding: 0;
+		}
+		.add-btn :global(svg) {
+			width: 18px;
+			height: 18px;
+		}
+		.add-label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		/* On phones the language switch lives in Settings (the gear) only. */
+		.lang-btn {
+			display: none;
+		}
 	}
 </style>
