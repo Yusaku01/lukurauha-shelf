@@ -1,15 +1,9 @@
 ---
-title: 見た目と紹介ページを変える
-description: 配色やヘッダーなどの見た目と、「lukurauha shelf について」「データの扱い」を書き換える手順。
+title: 部品と紹介ページを変える
+description: ヘッダーなどの部品と、「lukurauha shelf について」「データの扱い」を書き換える手順。
 ---
 
 `@lukurauha/shelf` はリポジトリをフォークしなくても、`astro.config.mjs` の設定でヘッダーなどの部品や構成を調整できます。紹介ページ（`/about`）と「データの扱い」（`/privacy`）は管理画面またはシードファイルから書き換えます。
-
-## 色や文字の見た目を変える
-
-`@lukurauha/shelf` には、自分の CSS を読みこませるオプションはありません。スタイルはパッケージの中の `src/styles/` と、`src/components/`・`src/routes/` の `<style>` に書かれています。
-
-見た目を変えたいときは、`pnpm patch @lukurauha/shelf` でパッケージにパッチを当てます。`node_modules` を直接書き換えると、次のインストールで消えます。パッチはパッケージの更新に追従しないので、`@lukurauha/shelf` を更新したときは新しいスタイルと照らし合わせてください。
 
 ## ヘッダー・フッター・ロゴを差し替える
 

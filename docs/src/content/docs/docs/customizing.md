@@ -1,15 +1,9 @@
 ---
 title: Customizing
-description: Change the look, override components, configure integration options, and edit about/privacy pages.
+description: Override components, configure integration options, and edit about/privacy pages.
 ---
 
 You can customize layout chrome and routing through `astro.config.mjs` without forking `@lukurauha/shelf`. Edit `/about` and `/privacy` from the EmDash admin dashboard or via `seed/seed.json`.
-
-## Colors and typography
-
-`@lukurauha/shelf` has no option for loading your own stylesheet. The styles live inside the package, in `src/styles/` and in the `<style>` blocks of `src/components/` and `src/routes/`.
-
-To change them, patch the package with `pnpm patch @lukurauha/shelf`. Editing `node_modules` directly is lost on the next install. A patch is not updated with the package, so check it against the new styles whenever you update `@lukurauha/shelf`.
 
 ## Override Header, Footer, Logo, or Head
 

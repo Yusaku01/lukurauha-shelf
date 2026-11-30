@@ -35,4 +35,4 @@ Sign in with the same account on another device to access your shelf and resume 
 - [Books and data storage](/docs/data/): where books are stored, who can read them, and limits
 - [Reading across devices](/docs/devices/): cross-device progress and deletion behavior
 - [Inviting people](/docs/operating/): invite family or friends to your server
-- [Customizing](/docs/customizing/): customize styles, components, options, and `/about` or `/privacy` pages
+- [Customizing](/docs/customizing/): override components, set options, and edit the `/about` and `/privacy` pages

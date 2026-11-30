@@ -98,7 +98,7 @@ export default defineConfig({
 						},
 						{
 							label: "Customizing",
-							translations: { ja: "見た目と紹介ページを変える" },
+							translations: { ja: "部品と紹介ページを変える" },
 							slug: "docs/customizing",
 						},
 					],
