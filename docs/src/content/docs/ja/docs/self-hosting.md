@@ -69,7 +69,59 @@ export default defineConfig({
 });
 ```
 
-パッケージの追加や D1 と R2 のバインディング設定は、[EmDash の Cloudflare デプロイガイド（外部サイト）](https://docs.emdashcms.com/deployment/cloudflare/) に従って進めてください。
+Cloudflare 用のパッケージを入れ、`@astrojs/node` を外します。
+
+```sh
+pnpm add @astrojs/cloudflare @emdash-cms/cloudflare kysely
+pnpm add -D wrangler @cloudflare/workers-types
+pnpm remove @astrojs/node
+```
+
+pnpm が `esbuild` や `workerd` のビルドスクリプトを実行しなかったと表示した場合は、`pnpm-workspace.yaml` の `allowBuilds` などで許可してください。Wrangler はこの 2 つを使います。
+
+Worker の入口を追加します。EmDash の Worker をそのまま書き出すだけで、定期実行（cron）の処理もここに含まれます。
+
+```ts title="src/worker.ts"
+export { default } from "@emdash-cms/cloudflare/worker";
+```
+
+次に `wrangler.jsonc` を追加します。shelf に必要なのは `DB`、`MEDIA`、cron の 3 つです。`worker_loaders`（`LOADER`）はサンドボックスのプラグインでしか使わないため入れません。EmDash のテンプレートにある Durable Object の `EMDASH_ROOMS` はなくても動き、その場合は管理画面の編集が 1 人ずつになります。
+
+```jsonc title="wrangler.jsonc"
+{
+	"name": "my-shelf",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-02-24",
+	"compatibility_flags": ["nodejs_compat"],
+	"d1_databases": [{ "binding": "DB", "database_name": "my-shelf" }],
+	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "my-shelf-media" }],
+	"triggers": { "crons": ["* * * * *"] },
+}
+```
+
+`package.json` では Node.js 用の `start` を消し、`"deploy": "astro build && wrangler deploy"` のようなスクリプトと `"preview": "wrangler dev"` を置きます。実行するときは `pnpm run deploy` と書いてください。`pnpm deploy` だけだと pnpm に組み込みのワークスペース用コマンドが動き、このスクリプトは実行されません。
+
+`wrangler.jsonc` の `vars` に `EMDASH_SITE_URL` を書くと、手元の `pnpm dev` でもその値が使われ、`localhost` でパスキーを登録できなくなります。手元では `.dev.vars` で上書きしてください（このファイルは git に入れません）。
+
+```sh title=".dev.vars"
+EMDASH_SITE_URL=http://localhost:4321
+```
+
+D1 と R2 の作り方やそのほかの設定は、[EmDash の Cloudflare デプロイガイド（外部サイト）](https://docs.emdashcms.com/deployment/cloudflare/) を参照してください。
+
+### Cloudflare のサーバーを非公開にする
+
+招待制のアカウントだけでなく、サーバーそのものを決めた人にしか見せたくない場合は、Worker の前に [Cloudflare Access（外部サイト）](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) を置きます。最初は `"workers_dev": false` と `"preview_urls": false` でデプロイし、ホスト名に Access のポリシーを作ってから `workers_dev` を有効にします（独自ドメインの場合も同じ順番です）。R2 の公開アクセスは無効のままにします。
+
+### Cloudflare でのバックアップ
+
+アカウント、保存した本、管理画面のページは D1 に、管理画面からアップロードしたファイルは R2 にあります。D1 はリポジトリの外の非公開の場所に書き出し（アカウントの情報や本文が入るため）、R2 のバケットは別にコピーします。
+
+```sh
+pnpm wrangler d1 export my-shelf --remote --output=/path/to/private-backups/shelf.sql
+```
+
+Node.js から切り替えても、`data.db` と `uploads/` の中身は D1 と R2 に移りません。
 
 ## 人を招待する
 
