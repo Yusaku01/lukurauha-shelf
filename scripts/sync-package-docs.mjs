@@ -8,11 +8,9 @@ const packageDocsDir = path.join(root, "packages/shelf/docs");
 
 const USER_DOC_FILES = [
 	"index.md",
+	"data.md",
 	"getting-started.md",
 	"self-hosting.md",
-	"data.md",
-	"devices.md",
-	"operating.md",
 	"customizing.md",
 ];
 

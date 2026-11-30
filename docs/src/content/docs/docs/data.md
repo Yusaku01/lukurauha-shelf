@@ -1,41 +1,48 @@
 ---
 title: Data and storage
-description: Where books and display settings live, who can access them, and size and count limits.
+description: Where books and settings live, who can read them, cross-device reading, deletion, and limits.
 ---
 
-lukurauha shelf stores added books on the server you are signed in to. The browser stores only device-local display settings and cookies for sign-in and language preference.
+Books and reading positions are stored on the server under your account. Display settings stay on each device.
 
-## Stored on the server
+## On the server
 
-When you add a book, the server stores its source text, title, format (`markdown`, `text`, or `html`), byte size, created/updated/last-opened timestamps, and reading position in EmDash plugin storage (`lukurauha-shelf`). Your sign-in email address and passkey credentials also live in the server database.
+When you add a book, the server stores its text, title, format, timestamps, and reading position, along with your account email and passkey credentials. HTML is sanitized on the server before rendering.
 
-Books are keyed per authenticated user (`${userId}:${bookId}`). Other users cannot list or read your books, and books never enter EmDash public collections, site search, or public media storage (`uploads/` or R2).
-
-In the EmDash admin, **Plugins → Bookshelf** (`/_emdash/admin/plugins/lukurauha-shelf/books`) lists, adds, and deletes only the signed-in user's own books. Administrators cannot view other users' books there.
-
-When you open `/read/`, the server converts the stored text to HTML and sanitizes it with `marked` and `sanitize-html` before rendering.
+Books are private to your account. Other users cannot list or read them, and books never appear in EmDash public pages, search, or media storage. In the EmDash admin, **Plugins → Bookshelf** shows only the signed-in user's own books.
 
 :::caution
-Because the server operator has direct access to the server database, **the operator can technically read stored books**. `/settings/` links to `/privacy` (**Data handling**) so you can state your server's policy before inviting others.
+The server operator has direct access to the database and **can technically read stored books**. `/settings/` links to `/privacy` (**Data handling**) so the operator can state their policy before inviting others.
 :::
 
-## Stored on the device
+## On your device
 
-Display settings stay in browser `localStorage` and are never sent to the server:
+**Site theme** (**Match device**, **Light**, or **Dark**) and reader display settings (text size, typeface, line spacing, paper) stay in your browser on each device and are never sent to the server.
 
-- **Site theme** (`lukurauha:theme`: `light` or `dark`; removed when set to **Match device**)
-- Reader display settings (`lukurauha:reader`: text size, typeface, line spacing, paper)
+Your browser also keeps same-origin cookies for your sign-in session and language preference.
 
-The browser also stores same-origin cookies sent with requests to the site:
+## Reading across devices
 
-- EmDash sign-in session cookie
-- Language preference cookies (`lukurauha-locale` for `/` and `emdash-locale` for `/_emdash`)
+Any account with the `Subscriber` role or higher can open the same shelf on multiple devices:
+
+1. Open your server URL in another browser and select **Sign in to open your shelf**.
+2. Sign in with the same account to open your shelf at `/`.
+
+Your place is saved as you read, and the most recent position wins across devices.
+
+## Deleting books and signing out
+
+Deletions cannot be undone. Display settings and language preference stay on each browser.
+
+| Action                                                                                 | Effect                                                         |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Book menu (`…`) → **Delete** (or admin **Plugins → Bookshelf** → **Delete**)           | Permanently deletes that book from the server on every device  |
+| `/settings/` → **Sign out**                                                            | Signs out this browser only; books on the server stay          |
+| `/settings/` → **Delete books stored on this server** → **Delete all books on server** | Permanently deletes every book in your account from the server |
 
 ## Limits
 
-| Limit                  | Value                      | Behavior when exceeded                                |
-| ---------------------- | -------------------------- | ----------------------------------------------------- |
-| Maximum size per book  | 900 KB (UTF-8 byte length) | Upload or paste is rejected with an error             |
-| Maximum books per user | 500 books                  | New books are blocked until existing ones are deleted |
-
-See [Reading across devices](/docs/devices/) for cross-device reading position and deletion behavior.
+| Limit             | Value          | When exceeded                                        |
+| ----------------- | -------------- | ---------------------------------------------------- |
+| Size per book     | 900 KB (UTF-8) | Upload or paste is rejected                          |
+| Books per account | 500 books      | New books are blocked until you delete existing ones |

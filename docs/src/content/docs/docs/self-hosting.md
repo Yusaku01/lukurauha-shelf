@@ -1,60 +1,45 @@
 ---
 title: Self-hosting
-description: Deploy lukurauha shelf on a Node.js server or Cloudflare Workers.
+description: Deploy on Node.js or Cloudflare Workers, back up data, and invite people.
 ---
 
-By default, lukurauha shelf runs on Node.js with SQLite (`data.db`) and local disk storage (`uploads/`). One server process is enough.
+By default, lukurauha shelf runs as a single Node.js process with SQLite (`data.db`) and local disk storage (`uploads/`).
 
-## Decide your URL before setup
-
-Check two points before creating the first account:
-
-- Passkeys bind to your domain. Finalize your public HTTPS URL before creating your first passkey; changing the domain later breaks sign-in with existing passkeys.
-- If you plan to invite others, read [Inviting people](/docs/operating/) and update `/about` and `/privacy` ([Customizing](/docs/customizing/)) first.
+:::caution
+Passkeys bind to your domain. Finalize your public HTTPS URL before creating the first account; changing domains later breaks existing passkeys.
+:::
 
 ## Deploy on Node.js
 
-Start with your scaffolded project on a server that has Node.js 24+ and pnpm ([Getting started](/docs/getting-started/)).
+Start with a scaffolded project ([Getting started](/docs/getting-started/)) on a server with Node.js 24+ and pnpm.
 
-1. Install dependencies and build the production bundle:
+1. Install dependencies and build:
 
    ```sh
    pnpm install
    pnpm build
    ```
 
-2. Behind a TLS-terminating reverse proxy, set `EMDASH_SITE_URL` so EmDash builds redirects and links with your public origin:
+2. Behind a TLS-terminating reverse proxy, set `EMDASH_SITE_URL` to your public origin, then start the server:
 
    ```sh
    export EMDASH_SITE_URL="https://example.com"
-   ```
-
-3. Start the built server:
-
-   ```sh
    pnpm start
    ```
 
-4. Open `/_emdash/admin` on your public URL and create the first administrator account.
+3. Open `/_emdash/admin` on your public URL and create the first administrator account.
 
-Sign in on `/` and open a book to verify the deployment. See the [EmDash Node.js deployment guide](https://docs.emdashcms.com/deployment/nodejs/) for reverse-proxy and process-manager setup.
+Sign in on `/` and open a book to verify. See the [EmDash Node.js guide](https://docs.emdashcms.com/deployment/nodejs/) for reverse-proxy and process-manager setup.
 
-## Backups and migration
+## Backups
 
-Persistent state in the default setup lives in two places:
-
-| Data                                    | Path               |
-| --------------------------------------- | ------------------ |
-| Accounts, stored books, CMS pages       | `data.db` (SQLite) |
-| Files uploaded through the EmDash admin | `uploads/`         |
-
-Back up or move `data.db` and `uploads/` together.
+Persistent state in the Node.js setup lives in `data.db` (accounts, stored books, CMS pages) and `uploads/` (admin media uploads). Back up or move both together.
 
 ## Deploy on Cloudflare
 
-EmDash also runs on Cloudflare Workers with D1 and R2. Because `@lukurauha/shelf/plugin` is a native EmDash plugin, no `sandboxRunner` configuration is needed, and `lukurauhaShelf()` sets `vite.ssr.noExternal` automatically when `@astrojs/cloudflare` is present.
+`@lukurauha/shelf/plugin` is a native EmDash plugin, so no `sandboxRunner` is needed, and `lukurauhaShelf()` configures `vite.ssr.noExternal` automatically when `@astrojs/cloudflare` is present.
 
-In `astro.config.mjs`, replace `@astrojs/node` with `@astrojs/cloudflare` and replace `sqlite()` and `local()` with `d1()` and `r2()` from `@emdash-cms/cloudflare`:
+In `astro.config.mjs`, swap the adapter, database, and storage, and remove unused `sqlite` and `local` imports:
 
 ```js title="astro.config.mjs" del={1,9,13-17} ins={2-3,10,18-19}
 import node from "@astrojs/node";
@@ -84,4 +69,14 @@ export default defineConfig({
 });
 ```
 
-Remove the unused `sqlite` and `local` imports. Follow the [EmDash Cloudflare deployment guide](https://docs.emdashcms.com/deployment/cloudflare/) to install the packages and configure your D1 and R2 bindings.
+Follow the [EmDash Cloudflare guide](https://docs.emdashcms.com/deployment/cloudflare/) to install the packages and configure D1 and R2 bindings.
+
+## Invite people
+
+Accounts are invite-only. Before inviting others, open `/_emdash/admin` → **Pages** and update `about` and `privacy` (English and Japanese versions are seeded) to state who runs the server and how to contact them, that the operator has database access to stored books, your backup policy, and what happens on shutdown.
+
+1. Open `/_emdash/admin` → **Users** → **Invite User**.
+2. Enter the invitee's email address and change **Role** from **Author** to **Subscriber**.
+3. Select **Send Invite**. Without an email provider, EmDash shows a one-time invite URL (valid 7 days) to copy and share.
+
+The invitee opens the link, registers a passkey, and goes to `/` to use their shelf. Tell them beforehand that the server operator can technically read stored books ([Data and storage](/docs/data/)).

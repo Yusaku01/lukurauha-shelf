@@ -1,36 +1,30 @@
 ---
 title: Getting started
-description: Create a lukurauha shelf project, start the dev server, and open your first book.
+description: Create a lukurauha shelf project locally or add @lukurauha/shelf to an existing Astro + EmDash site.
 ---
 
-Run lukurauha shelf locally and open your first book.
-
-## Requirements
-
-- Node.js 24 or later
-- pnpm
+Requires Node.js 24+ and pnpm.
 
 ## Create a new project
 
-`create-lukurauha-shelf` scaffolds a standalone Astro + EmDash project configured with SQLite. Pass `--title "My Shelf"` to set a custom site title, or `-y` to accept defaults without prompts.
-
-1. Scaffold the project and enter its directory:
+1. Scaffold a SQLite-backed Astro + EmDash project and start the dev server (pass `--title "My Shelf"` for a custom title, or `-y` to skip prompts):
 
    ```sh
    pnpm create lukurauha-shelf my-shelf
    cd my-shelf
-   ```
-
-2. Install dependencies and start the development server:
-
-   ```sh
    pnpm install
    pnpm dev
    ```
 
-3. Open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/`. This creates the dev account, finishes initial setup, signs you in, and redirects to `/`.
+2. Open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/`. This creates the dev account, finishes setup, signs you in, and opens `/`.
+3. Add a `.md`, `.txt`, or `.html` file or paste text. Page one opens right away; select **Shelf** to confirm the cover appears on `/`.
 
-Add a `.md`, `.txt`, or `.html` file via **Choose a file to read**, or open **Paste text to read** and select **Read this text**. Page one opens right away; select **Shelf** to return to `/` and confirm your cover appears on the shelf.
+| Command      | Purpose                                               |
+| ------------ | ----------------------------------------------------- |
+| `pnpm dev`   | Start the development server                          |
+| `pnpm build` | Build the Node.js standalone server                   |
+| `pnpm start` | Run the built server (`node ./dist/server/entry.mjs`) |
+| `pnpm check` | Run Astro type checks                                 |
 
 ## Add to an existing Astro + EmDash site
 
@@ -42,7 +36,7 @@ Requires Astro 7+, EmDash 1.6+, `@astrojs/react` 7+, and React 19+.
    pnpm add @lukurauha/shelf
    ```
 
-2. Add `shelfPlugin()` and `lukurauhaShelf()` to `astro.config.mjs`. Set `basePath` when mounting under a sub-path:
+2. Add `shelfPlugin()` and `lukurauhaShelf()` to `astro.config.mjs` (set `basePath` to mount under a sub-path):
 
    ```js title="astro.config.mjs" ins={3,14,16-18}
    import react from "@astrojs/react";
@@ -67,7 +61,7 @@ Requires Astro 7+, EmDash 1.6+, `@astrojs/react` 7+, and React 19+.
    });
    ```
 
-3. To query user books through Astro's Live Content Layer, register `shelfBooks` in `src/live.config.ts`:
+3. Optional: to query user books via Astro's Live Content Layer, register `shelfBooks` in `src/live.config.ts`:
 
    ```ts title="src/live.config.ts"
    import { shelfBooksLoader } from "@lukurauha/shelf/loader";
@@ -80,13 +74,4 @@ Requires Astro 7+, EmDash 1.6+, `@astrojs/react` 7+, and React 19+.
    };
    ```
 
-## Common commands
-
-| Command      | Purpose                                               |
-| ------------ | ----------------------------------------------------- |
-| `pnpm dev`   | Start the Astro development server                    |
-| `pnpm build` | Build the production Node.js standalone output        |
-| `pnpm start` | Run the built server (`node ./dist/server/entry.mjs`) |
-| `pnpm check` | Run Astro type checks                                 |
-
-Continue to [Self-hosting](/docs/self-hosting/) when you are ready to deploy.
+Ready to deploy? Continue to [Self-hosting](/docs/self-hosting/).
