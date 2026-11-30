@@ -37,4 +37,4 @@ lukurauha shelf は、手元にある長い文章を、ページをめくって�
 - [本とデータの置き場所](/ja/docs/data/)：本の保存先、だれが読めるか、上限を確かめる
 - [複数端末で読む](/ja/docs/devices/)：別の端末での共有と削除の動きを確かめる
 - [人を招待する](/ja/docs/operating/)：家族や友人にサーバーを使ってもらう
-- [見た目と紹介ページを変える](/ja/docs/customizing/)：配色、部品の差し替え、「lukurauha shelf について」などの編集方法
+- [部品と紹介ページを変える](/ja/docs/customizing/)：部品の差し替え、オプション、「lukurauha shelf について」などの編集方法
