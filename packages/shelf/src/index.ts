@@ -30,9 +30,9 @@ const DEFAULT_FONT_DEFS = [
 		cssVariable: "--font-gothic" as ShelfFontVar,
 		weights: ["300 700"] as [string, ...string[]],
 		subsets: ["latin", "japanese"] as [string, ...string[]],
-		// Astro's metric-adjusted fallback is computed from the CJK glyphs and renders Latin
-		// text about twice as wide until the font loads. Plain system fonts are much closer:
-		// Arial for Latin, then Japanese system fonts for kana and kanji.
+		// Astro takes family-wide metrics from the Japanese subset, so its generated Latin
+		// fallback renders about twice as wide until the font loads. Plain system fonts are
+		// much closer: Arial for Latin, then Japanese system fonts for kana and kanji.
 		fallbacks: [
 			"Arial",
 			"Hiragino Sans",
