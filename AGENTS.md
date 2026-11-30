@@ -17,4 +17,9 @@
   - `pnpm build` builds packages and `demos/shelf`. `pnpm docs:build` builds the docs site including `llms.txt` and `llms-full.txt`.
   - `pnpm test:e2e` runs Playwright tests against `demos/shelf` on an isolated SQLite DB.
 - Japanese docs: follow `skills/writing-lukurauha-docs` (also linked from `.claude/skills` and `.agents/skills`).
-- Releases: managed with Changesets (`pnpm changeset`) and `.github/workflows/release.yml`.
+- Releases: managed with Changesets and `.github/workflows/release.yml`. Rules: [.changeset/README.md](.changeset/README.md).
+- Changesets, every time you finish a change (do not wait to be asked):
+  1. If you changed anything a published package ships (`packages/shelf` or `packages/create-lukurauha-shelf`, excluding tests, `README.md`, `CHANGELOG.md`, and devDependencies), add `.changeset/<short-name>.md` in the same commit. CI's **Changeset** check fails otherwise.
+  2. Pick the bump from the table in `.changeset/README.md` (below 1.0: breaking → `minor`, everything else → `patch`). Never `major` below 1.0. A breaking change needs the user's explicit OK before you write it.
+  3. Write it with the `writing-changesets` skill: user-facing, present tense, a migration section for breaking or default changes.
+  4. If the change needs no release, add no changeset and say so in the PR description; the PR needs the `no-changeset` label.
