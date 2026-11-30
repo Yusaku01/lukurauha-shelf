@@ -69,13 +69,34 @@ export default defineConfig({
 			},
 			sidebar: [
 				{
-					label: "Using",
-					translations: { ja: "使う" },
+					label: "Build a shelf",
+					translations: { ja: "本棚を作る" },
 					items: [
 						{
-							label: "Introduction",
+							label: "Overview",
 							translations: { ja: "はじめに" },
 							slug: "docs",
+						},
+						{
+							label: "Run locally",
+							translations: { ja: "手元で動かす" },
+							slug: "docs/getting-started",
+						},
+						{
+							label: "Put it online",
+							translations: { ja: "公開と運用" },
+							slug: "docs/self-hosting",
+						},
+					],
+				},
+				{
+					label: "Using the shelf",
+					translations: { ja: "本棚を使う" },
+					items: [
+						{
+							label: "Add and read books",
+							translations: { ja: "本を追加して読む" },
+							slug: "docs/reading",
 						},
 						{
 							label: "Data and storage",
@@ -85,22 +106,12 @@ export default defineConfig({
 					],
 				},
 				{
-					label: "Setup and hosting",
-					translations: { ja: "導入と運用" },
+					label: "Customize & integrate",
+					translations: { ja: "設定と組み込み" },
 					items: [
 						{
-							label: "Getting started",
-							translations: { ja: "手元で動かす" },
-							slug: "docs/getting-started",
-						},
-						{
-							label: "Self-hosting",
-							translations: { ja: "公開と運用" },
-							slug: "docs/self-hosting",
-						},
-						{
-							label: "Customizing",
-							translations: { ja: "設定と部品" },
+							label: "Customize and integrate",
+							translations: { ja: "設定と組み込み" },
 							slug: "docs/customizing",
 						},
 					],

@@ -6,7 +6,14 @@ export interface DocPage {
 	body: string;
 }
 
-const DOC_SLUGS = ["index", "data", "getting-started", "self-hosting", "customizing"] as const;
+const DOC_SLUGS = [
+	"index",
+	"getting-started",
+	"self-hosting",
+	"reading",
+	"data",
+	"customizing",
+] as const;
 
 const RAW_EN_DOCS = import.meta.glob<string>("../content/docs/docs/*.md", {
 	query: "?raw",
@@ -25,6 +32,12 @@ const TITLE_LINE = /^title:\s*(.+)$/m;
 const DESCRIPTION_LINE = /^description:\s*(.+)$/m;
 const OUTER_QUOTES = /^["']|["']$/g;
 const TRAILING_SLASH = /\/$/;
+const RELATIVE_IMAGE_LINE = /^!\[[^\]]*\]\(\.\.\/[^)]+\)\r?\n?/gm;
+const EXCESS_BLANK_LINES = /\n{3,}/g;
+
+function stripRelativeImages(markdown: string): string {
+	return markdown.replace(RELATIVE_IMAGE_LINE, "").replace(EXCESS_BLANK_LINES, "\n\n").trim();
+}
 
 function stripQuotes(value: string): string {
 	return value.trim().replace(OUTER_QUOTES, "");
@@ -49,7 +62,7 @@ export function loadDocPages(locale: "en" | "ja" = "en"): DocPage[] {
 		const frontmatter = fm?.[1] ?? "";
 		const title = stripQuotes(TITLE_LINE.exec(frontmatter)?.[1] ?? slug);
 		const description = stripQuotes(DESCRIPTION_LINE.exec(frontmatter)?.[1] ?? "");
-		const body = fm ? raw.slice(fm[0].length).trim() : raw.trim();
+		const body = stripRelativeImages(fm ? raw.slice(fm[0].length) : raw);
 		const urlPath = slug === "index" ? `${prefix}/docs/` : `${prefix}/docs/${slug}/`;
 		pages.push({ slug, urlPath, title, description, body });
 	}

@@ -75,3 +75,8 @@ nav.sidebar a[aria-current="page"] {
 	box-shadow: inset 3px 0 0 var(--lamp);
 	border-radius: 0;
 }
+
+.sl-markdown-content img {
+	border: 1px solid var(--sl-color-hairline);
+	border-radius: 0.5rem;
+}

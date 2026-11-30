@@ -1,25 +1,69 @@
 ---
 title: 手元で動かす
-description: プロジェクトを作成して手元で起動する手順と、既存の Astro + EmDash サイトへ追加する手順。
+description: プロジェクトを作成して手元で起動し、最初の本を追加して読む手順。
 ---
 
 Node.js 24 以上と pnpm が必要です。
 
-## 新しくプロジェクトを作る
+新しくプロジェクトを作るのではなく、既存の Astro + EmDash サイトへ `@lukurauha/shelf` を組み込む場合は、[既存の Astro + EmDash サイトへ追加する](/ja/docs/customizing/#既存の-astro--emdash-サイトへ追加する) を参照してください。
 
-1. SQLite 構成の Astro + EmDash プロジェクトを作り、開発サーバーを起動します（サイト名を指定するなら `--title "わたしの本棚"`、対話を省くなら `-y` を付けます）。
+## プロジェクトを作る
 
-   ```sh
-   pnpm create lukurauha-shelf my-shelf
-   cd my-shelf
-   pnpm install
-   pnpm dev
-   ```
+SQLite 構成の Astro + EmDash プロジェクトを作り、依存関係を入れて開発サーバーを起動します。ディレクトリ名 `my-shelf` を省くと、`Project directory (my-shelf)` と `Site title (lukurauha)` を対話で聞かれます。サイト名を指定するなら `--title "わたしの本棚"`、対話を省くなら `-y` を付けてください。
 
-2. ブラウザで `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/` を開きます。開発用アカウントの作成、初期設定、サインインが進み、本棚（`/`）が開きます。
-3. `.md`、`.txt`、`.html` のファイルを渡すか文章を貼り付けます。一ページ目が開き、「本棚」を押して戻ったときに表紙が並んでいれば完了です。
+```sh
+pnpm create lukurauha-shelf my-shelf
+cd my-shelf
+pnpm install
+pnpm dev
+```
 
-作成したプロジェクトで使う主なコマンドは次のとおりです。
+作成が終わると、CLI は `cd`、`pnpm install`、`pnpm dev` と開発用のサインイン URL を表示します。
+
+## 開発用 URL でサインインする
+
+`http://localhost:4321/` を開くと、見本の本と「サインインして本棚を開く」ボタンが表示されます。新しいデータベースでこのボタンを押すと、EmDash の初期設定画面（`/_emdash/admin/setup`）へ進みます。パスキーを登録して進めることもできますが、手元の開発では次の開発用 URL で省けます。
+
+手元の開発では、ブラウザで次の開発用バイパス URL を開きます。
+
+```text
+http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/
+```
+
+この URL は `pnpm dev` のときだけ動き、本番ビルドでは `403` を返します。開くと初期シードの投入、開発用管理者アカウント（`dev@emdash.local`）の作成、初期設定の完了、サインインまでを済ませて `/` へ移動します。
+
+`pnpm dev` の起動メッセージには `?redirect=/_emdash/admin`（管理画面へ移動）が表示されますが、本棚をすぐ開くには `?redirect=/` を使ってください。手元の SQLite ファイル（`data.db`）と開発用アカウントは自分のパソコンにだけ残り、本番サーバーには移りません。
+
+![サインイン直後の空の本棚の上に、「貼り付けて読む」ダイアログが開き、本文の入力欄と「この文章を読む」ボタンが表示されている](../../../../assets/screenshots/ja/empty-shelf-paste.png)
+
+## 最初の本を追加して読む
+
+本棚に本がまだないときは、`/` に本を追加する操作がそのまま並びます。
+
+1. 「ファイルを選んで読む」から `.md`、`.markdown`、`.txt`、`.html`、`.htm`（900 KB 以下、UTF-8）のファイルを選ぶか、画面のどこかにファイルをドロップします。文章を直接渡すときは「貼り付けて読む」を押してダイアログを開き、文章を貼り付けて「この文章を読む」を押します。
+2. サーバーが文章を変換して無害化し、アカウントに保存したうえで一ページ目を開きます。
+3. 画面の右端を押すか `ArrowRight` キーでページをめくります。上下のバーが消えていたら画面の中央を押し、右上の「Aa」から表示設定を試します。
+4. 左上の「‹ 本棚」を押して `/` へ戻り、本棚に表紙が並んでいることを確かめます。
+
+![読む画面の一ページ目。上下のバーと右上の「Aa」表示の調整メニューが開いている](../../../../assets/screenshots/ja/reader-aa.png)
+
+本が 1 冊以上になると、ヘッダーに「本を追加」（狭い画面では `+`）ボタンが出ます。読む操作や削除の詳しい手順は [本を追加して読む](/ja/docs/reading/) にまとめています。
+
+## 管理画面の「Bookshelf」で本を見る
+
+`http://localhost:4321/_emdash/admin/plugins/lukurauha-shelf/books` を開くと、EmDash の管理画面からも自分の本を見たり、貼り付けで追加したり、削除したりできます。
+
+`/_emdash/admin` からたどるときは、サイドバーに「プラグイン」に関する項目が 2 か所ある点に気をつけてください。「管理者」（Admin）の中の「プラグイン」はプラグイン自体の管理画面で、下側にある独立した「プラグイン」（Plugins）の欄にプラグインのページが並びます。その下の「Bookshelf」を開きます（サイドバーの項目名は日本語でも「Bookshelf」、ページの見出しは「本棚」です）。
+
+- 画面にはサインイン中の本人の本だけが出ます。「冊数」、「合計サイズ」、一覧表（「題名」、「形式」、「読んだ位置」、「最後に開いた日時」）を確認できます。
+- 下の「本を追加」フォームでは、「題名（省略可）」、「形式」、「本文」を入れて「追加する」を押すと文章を貼り付けて追加できます。ファイルのアップロードには対応していません。ここで追加しても読む画面は自動で開かないため、読むときは `/` を開いてください。
+- 行の「削除」を押し、「この本を削除しますか？」で確認するとその本を削除します。
+
+![EmDash の管理画面。左サイドバーの「プラグイン」欄の「Bookshelf」が選ばれ、本の一覧表と「本を追加」の貼り付けフォームが表示されている](../../../../assets/screenshots/ja/admin-bookshelf.png)
+
+## プロジェクトのコマンド
+
+作成したプロジェクトの `package.json` には次のコマンドが入っています。
 
 | コマンド     | 内容                                                             |
 | ------------ | ---------------------------------------------------------------- |
@@ -28,52 +72,4 @@ Node.js 24 以上と pnpm が必要です。
 | `pnpm start` | ビルド済みのサーバーを起動する（`node ./dist/server/entry.mjs`） |
 | `pnpm check` | Astro の型チェックを実行する                                     |
 
-## 既存の Astro + EmDash サイトへ追加する
-
-Astro 7 以上、EmDash 1.6 以上、`@astrojs/react` 7 以上、React 19 以上が必要です。
-
-1. パッケージを入れます。
-
-   ```sh
-   pnpm add @lukurauha/shelf
-   ```
-
-2. `astro.config.mjs` に `shelfPlugin()` と `lukurauhaShelf()` を足します（サブパスに置く場合は `basePath` を指定します）。
-
-   ```js title="astro.config.mjs" ins={3,14,16-18}
-   import react from "@astrojs/react";
-   import { defineConfig } from "astro/config";
-   import lukurauhaShelf, { shelfPlugin } from "@lukurauha/shelf";
-   import emdash, { local } from "emdash/astro";
-   import { sqlite } from "emdash/db";
-
-   export default defineConfig({
-   	output: "server",
-   	integrations: [
-   		react(),
-   		emdash({
-   			database: sqlite({ url: "file:./data.db" }),
-   			storage: local({ directory: "./uploads", baseUrl: "/_emdash/api/media/file" }),
-   			plugins: [shelfPlugin()],
-   		}),
-   		lukurauhaShelf({
-   			basePath: "/shelf",
-   		}),
-   	],
-   });
-   ```
-
-3. Astro の Live Content Layer から本を読む場合は、`src/live.config.ts` に `shelfBooks` を登録します。
-
-   ```ts title="src/live.config.ts"
-   import { shelfBooksLoader } from "@lukurauha/shelf/loader";
-   import { defineLiveCollection } from "astro:content";
-   import { emdashLoader } from "emdash/runtime";
-
-   export const collections = {
-   	_emdash: defineLiveCollection({ loader: emdashLoader() }),
-   	shelfBooks: defineLiveCollection({ loader: shelfBooksLoader() }),
-   };
-   ```
-
-自分のサーバーで公開する手順は [公開と運用](/ja/docs/self-hosting/) にあります。
+手元で動きを確かめられたら、[公開と運用](/ja/docs/self-hosting/) に進んでサーバーを公開します。

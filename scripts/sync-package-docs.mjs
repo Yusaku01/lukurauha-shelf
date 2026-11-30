@@ -8,9 +8,10 @@ const packageDocsDir = path.join(root, "packages/shelf/docs");
 
 const USER_DOC_FILES = [
 	"index.md",
-	"data.md",
 	"getting-started.md",
 	"self-hosting.md",
+	"reading.md",
+	"data.md",
 	"customizing.md",
 ];
 
@@ -18,6 +19,12 @@ const FRONTMATTER_BLOCK = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const TITLE_LINE = /^title:\s*(.+)$/m;
 const DESCRIPTION_LINE = /^description:\s*(.+)$/m;
 const OUTER_QUOTES = /^["']|["']$/g;
+const RELATIVE_IMAGE_LINE = /^!\[[^\]]*\]\(\.\.\/[^)]+\)\r?\n?/gm;
+const EXCESS_BLANK_LINES = /\n{3,}/g;
+
+function stripRelativeImages(markdown) {
+	return `${markdown.replace(RELATIVE_IMAGE_LINE, "").replace(EXCESS_BLANK_LINES, "\n\n").trim()}\n`;
+}
 
 function stripQuotes(value) {
 	return value.trim().replace(OUTER_QUOTES, "");
@@ -43,7 +50,7 @@ async function syncDocs() {
 		const src = path.join(docsSourceDir, filename);
 		const dest = path.join(packageDocsDir, filename);
 		const raw = await readFile(src, "utf8");
-		await writeFile(dest, raw, "utf8");
+		await writeFile(dest, stripRelativeImages(raw), "utf8");
 
 		const fm = FRONTMATTER_BLOCK.exec(raw)?.[1] ?? "";
 		const title = stripQuotes(TITLE_LINE.exec(fm)?.[1] ?? filename);

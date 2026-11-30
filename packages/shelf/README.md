@@ -12,7 +12,7 @@ pnpm add @lukurauha/shelf
 pnpm create lukurauha-shelf my-shelf
 ```
 
-Add `shelfPlugin()` to `emdash({ plugins })` and `lukurauhaShelf()` to Astro `integrations`. See [Getting started](https://shelf.lukurauha.me/docs/getting-started/) for the full `astro.config.mjs` and `src/live.config.ts` setup.
+Add `shelfPlugin()` to `emdash({ plugins })` and `lukurauhaShelf()` to Astro `integrations`. See [Customize and integrate](https://shelf.lukurauha.me/docs/customizing/#add-to-an-existing-astro--emdash-site) for the full `astro.config.mjs` and `src/live.config.ts` setup.
 
 ## Documentation
 
