@@ -21,8 +21,9 @@ import {
 	MAX_SOURCE_BYTES,
 	type Progress,
 } from "./lib/book/types.js";
+import { PLUGIN_ID } from "./lib/plugin-id.js";
 
-export const PLUGIN_ID = "lukurauha-shelf";
+export { PLUGIN_ID };
 const VERSION = "0.1.0";
 
 export { MAX_BOOKS_PER_USER, MAX_SOURCE_BYTES };

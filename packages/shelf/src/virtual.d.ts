@@ -1,7 +1,7 @@
 /// <reference types="astro/client" />
 
 declare module "virtual:lukurauha-shelf/config" {
-	const config: import("./options.js").ResolvedShelfConfig;
+	const config: import("@lukurauha/shelf").ResolvedShelfConfig;
 	export default config;
 }
 

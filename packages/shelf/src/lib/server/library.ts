@@ -1,5 +1,5 @@
-import { PLUGIN_ID } from "../../plugin.js";
 import type { Book, BookMeta } from "../book/types.js";
+import { PLUGIN_ID } from "../plugin-id.js";
 
 interface ShelfLocalsUser {
 	id: string;
