@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shelf.lukurauha.me/sitemap-index.xml

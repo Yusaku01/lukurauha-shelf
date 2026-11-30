@@ -25,7 +25,7 @@
 		},
 		"docs": {
 			"project": ["src/**/*.{ts,astro,mdx}"],
-			"entry": ["src/pages/**/*.{astro,ts}"]
+			"entry": ["src/pages/**/*.{astro,ts}", "src/route-middleware.ts"]
 		}
 	}
 }

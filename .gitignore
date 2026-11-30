@@ -16,3 +16,6 @@ packages/shelf/docs/
 playwright-report/
 test-results/
 .release/
+
+# Wrangler local dev state
+.wrangler/
