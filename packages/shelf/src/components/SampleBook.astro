@@ -71,7 +71,6 @@ const m = getMessages(locale).sampleBook;
 		document.fonts.ready.then(() => pager.layout(0));
 		document.querySelector("[data-sample-next]")?.addEventListener("click", () => pager.next());
 		document.querySelector("[data-sample-prev]")?.addEventListener("click", () => pager.prev());
-		// Keys only while the sample has focus, so the page stays scrollable.
 		viewport.addEventListener("keydown", (e) => {
 			if (e.key === "ArrowRight") {
 				e.preventDefault();

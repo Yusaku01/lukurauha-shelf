@@ -267,8 +267,6 @@ const homeHref = shelfPath("/", config.basePath);
 			}).catch(() => {});
 		};
 
-		// The page may be prerendered from the shelf on hover; count it as opened only once
-		// the reader actually sees it.
 		const markOpened = () =>
 			fetch("/_emdash/api/plugins/lukurauha-shelf/open", {
 				method: "POST",
@@ -310,11 +308,6 @@ const homeHref = shelfPath("/", config.basePath);
 			}
 		});
 
-		// Japanese fonts arrive in unicode-range slices that are requested only once the
-		// text is laid out, so one fonts.ready is not enough: lay out, wait for the slices
-		// that layout asked for, and repeat until nothing new loads. The page stays hidden
-		// meanwhile, so text never visibly jumps between pages. Capped so a slow network
-		// still opens the book.
 		const settleFonts = async () => {
 			const deadline = performance.now() + 2500;
 			for (let i = 0; i < 4 && performance.now() < deadline; i++) {
@@ -332,7 +325,6 @@ const homeHref = shelfPath("/", config.basePath);
 		lastRatio = pager.ratio;
 		settled = true;
 		reader.dataset.state = "ready";
-		// A slice that still arrives later reflows the text; keep the reader on the same spot.
 		document.fonts.addEventListener("loadingdone", () => pager.layout());
 
 		bindPagerInput(pager, stage, {
@@ -477,9 +469,6 @@ const homeHref = shelfPath("/", config.basePath);
 			width: min(100%, 72rem);
 		}
 	}
-	/* The cover morphs into the clipped page frame (.pager), not into the text strip,
-	   and the text stays hidden until it is paginated: a view-transition snapshot
-	   ignores opacity on ancestors, so hide the track itself. */
 	.reader .pager-track {
 		transition:
 			transform var(--dur-page) var(--ease-page),
@@ -518,8 +507,6 @@ const homeHref = shelfPath("/", config.basePath);
 		background: linear-gradient(90deg, var(--lamp) calc(var(--value, 0) * 100%), var(--rule) 0);
 		transition: background 300ms;
 	}
-	/* While pages are being laid out: a short lamp glint sweeps the progress line. It starts
-	   after a pause, so a book that opens quickly shows nothing. */
 	.reader[data-state="loading"] .reader-meter {
 		background:
 			linear-gradient(90deg, transparent, var(--lamp), transparent) 0 0 / 30% 100% no-repeat,
@@ -654,7 +641,6 @@ const homeHref = shelfPath("/", config.basePath);
 </style>
 
 <style is:global>
-	/* Arriving from the shelf's opening animation: let its white settle into the page. */
 	::view-transition-old(root),
 	::view-transition-new(root) {
 		animation-duration: 0.5s;

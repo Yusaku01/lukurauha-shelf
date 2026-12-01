@@ -71,7 +71,7 @@ async function syncShelfVersion() {
 	const versionFile = path.join(root, "packages/create-lukurauha-shelf/src/shelf-version.ts");
 	await writeFile(
 		versionFile,
-		`// Updated automatically by \`pnpm sync:docs\` from packages/shelf/package.json.\nexport const DEFAULT_SHELF_VERSION = "^${shelfPkg.version}";\n`,
+		`export const DEFAULT_SHELF_VERSION = "^${shelfPkg.version}";\n`,
 		"utf8",
 	);
 }

@@ -1,19 +1,6 @@
-/**
- * The "open a book" animation on the shelf.
- *
- * 1. tap → 2. the book falls back onto the table → 3. the cover opens softly →
- * 4. the spread settles → 5. the camera dives into the page and the scene goes white →
- * 6. the reader appears (a cross-document view transition fades the white away).
- *
- * The book is a 3D stand-in built over the tapped cover: a block with thickness, page
- * edges, a two-panel cover that bends like board and paper, light and a table shadow.
- * The reader page is usually prerendered already (speculation rules on the shelf), so
- * navigation lands at the end of the white.
- */
 import { animate } from "motion";
 
 const FALL_DEG = 62;
-/** The cover bends in two panels; the outer one lags behind to look like paper. */
 const HINGE = 0.56;
 const PAPER = "#f7f5ee";
 const EDGE = "repeating-linear-gradient(90deg, #f6f2e7 0 1px, #ddd6c4 1px 2px)";
@@ -39,7 +26,6 @@ interface Panel {
 	endShade: HTMLElement;
 }
 
-/** One panel of the front board: the cloth outside, the endpaper inside. */
 function panel(cover: HTMLElement, width: number, offset: number, w: number, h: number): Panel {
 	const node = box({
 		left: "0",
@@ -62,7 +48,6 @@ function panel(cover: HTMLElement, width: number, offset: number, w: number, h: 
 		viewTransitionName: "none",
 	});
 	front.append(cloth);
-	// Light from above: a sheen while the book lies, darker as the board turns away.
 	const shade = box({ inset: "0", background: "#0b1210", opacity: "0" }, front);
 	const back = box(
 		{
@@ -81,7 +66,7 @@ function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
 	const r = cover.getBoundingClientRect();
 	const w = r.width;
 	const h = r.height;
-	const d = Math.max(6, w * 0.16); // thickness
+	const thickness = Math.max(6, w * 0.16);
 	const vw = innerWidth;
 	const vh = innerHeight;
 	const root = getComputedStyle(document.documentElement);
@@ -99,11 +84,8 @@ function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
 		overflow: "hidden",
 	});
 	overlay.setAttribute("aria-hidden", "true");
-	// The shelf recedes behind the book: a wash of the page color.
 	const backdrop = box({ inset: "0", background: surface, opacity: "0" }, overlay);
 
-	// Contact shadow on the table, under where the book will lie. Kept out of the 3D
-	// space so it always sits under the book.
 	const shadow = box(
 		{
 			left: "0",
@@ -129,58 +111,56 @@ function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
 			width: `${w}px`,
 			height: `${h}px`,
 			transformStyle: "preserve-3d",
-			transformOrigin: `50% 100% ${-d / 2}px`,
+			transformOrigin: `50% 100% ${-thickness / 2}px`,
 		},
 		camera,
 	);
 
-	// Back board, spine, and the page edges, so the block has real thickness.
 	box(
 		{
 			inset: "0",
 			background: cloth,
 			borderRadius: "3px 5px 16% 3px / 3px 5px 11% 3px",
-			transform: `translateZ(${-d}px)`,
+			transform: `translateZ(${-thickness}px)`,
 		},
 		book,
 	);
 	box(
 		{
-			left: `${-d / 2}px`,
+			left: `${-thickness / 2}px`,
 			top: "0",
-			width: `${d}px`,
+			width: `${thickness}px`,
 			height: `${h}px`,
 			background: cloth,
-			transform: `translateZ(${-d / 2}px) rotateY(90deg)`,
+			transform: `translateZ(${-thickness / 2}px) rotateY(90deg)`,
 			filter: "brightness(.82)",
 		},
 		book,
 	);
 	box(
 		{
-			left: `${w * 0.985 - d / 2}px`,
+			left: `${w * 0.985 - thickness / 2}px`,
 			top: `${h * 0.02}px`,
-			width: `${d}px`,
+			width: `${thickness}px`,
 			height: `${h * 0.9}px`,
 			background: EDGE,
-			transform: `translateZ(${-d / 2}px) rotateY(90deg)`,
+			transform: `translateZ(${-thickness / 2}px) rotateY(90deg)`,
 		},
 		book,
 	);
 	box(
 		{
 			left: `${w * 0.04}px`,
-			top: `${h * 0.985 - d / 2}px`,
+			top: `${h * 0.985 - thickness / 2}px`,
 			width: `${w * 0.88}px`,
-			height: `${d}px`,
+			height: `${thickness}px`,
 			background: EDGE.replace("90deg", "0deg"),
-			transform: `translateZ(${-d / 2}px) rotateX(90deg)`,
+			transform: `translateZ(${-thickness / 2}px) rotateX(90deg)`,
 			filter: "brightness(.92)",
 		},
 		book,
 	);
 
-	// The first page: the book's real title, then a few ragged lines of text.
 	const page = box(
 		{
 			inset: "1.5% 1.5% 1.5% 3%",
@@ -241,13 +221,11 @@ function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
 		overlay,
 	);
 
-	// Where the book lands: centered and large, as if looking down at it on a table.
 	const scale = Math.min((vh * 0.6) / h, (vw * 0.4) / w, 4.5);
 	const landX = vw / 2;
 	const landY = vh * 0.72;
 	const dx = landX - (r.left + w / 2);
 	const dy = landY - (r.top + h);
-	// The open page as seen lying on the table: about a quarter of its height above the landing edge.
 	camera.style.transformOrigin = `${landX + w * scale * 0.08}px ${landY - h * scale * 0.28}px`;
 
 	let lift = 0;
@@ -264,7 +242,6 @@ function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
 		const a = -176 * open;
 		outer.node.style.transform = `rotateY(${a}deg)`;
 		inner.node.style.transform = `rotateY(${a}deg) translateX(${wA}px) rotateY(${bend}deg)`;
-		// Cloth catches light as the book lies down, then darkens as the board turns over.
 		const turn = Math.sin(Math.min(1, open) * Math.PI * 0.5);
 		outer.shade.style.opacity = String(0.08 * (1 - fall) + 0.45 * turn);
 		inner.shade.style.opacity = String(0.08 * (1 - fall) + 0.5 * turn);
@@ -293,7 +270,6 @@ function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
 	const controls = animate([
 		[track((v) => (lift = v)), [0, 1, 0], { duration: 0.26, at: 0 }],
 		[track((v) => (move = v)), [0, 1], { duration: 0.8, at: 0.08, ease: EASE_MOVE }],
-		// Falls with gravity, lands, settles with a small bounce.
 		[
 			track((v) => (fall = v)),
 			[0, 1, 0.965, 1],
@@ -323,7 +299,6 @@ function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
 	});
 	void controls.finished.then(go);
 
-	// Coming back with the back button restores this page from the bfcache: clean up.
 	addEventListener(
 		"pageshow",
 		(e) => {
@@ -343,7 +318,6 @@ export function bindOpenBook(root: ParentNode = document) {
 			if (!cover) return;
 			const plain = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 			if (!plain || reduced.matches) {
-				// Default navigation; the cover morphs into the page frame instead.
 				document
 					.querySelectorAll<HTMLElement>(".cover")
 					.forEach((c) => (c.style.viewTransitionName = ""));

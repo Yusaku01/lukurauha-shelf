@@ -44,7 +44,6 @@ export class Pager {
 		this.viewport.dataset.spread = spread ? "true" : "false";
 		this.step = w + gap;
 		this.viewport.dataset.instant = "";
-		// scrollWidth includes every overflowing column
 		const cols = Math.max(1, Math.round((this.track.scrollWidth + gap) / (colW + gap)));
 		this.pages = Math.max(1, Math.ceil(cols / (spread ? 2 : 1)));
 		this.go(Math.round(keepRatio * (this.pages - 1)));

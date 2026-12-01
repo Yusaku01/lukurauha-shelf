@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Fails when a pull request changes what a published package ships but adds no changeset.
-// Usage: node scripts/check-changeset.mjs <base-sha> <head-sha>
-// Rules live in .changeset/README.md; keep the two in sync.
 import { execFileSync } from "node:child_process";
 
 const [base, head] = process.argv.slice(2);
@@ -20,11 +17,10 @@ const NO_RELEASE = [
 	/\/tests\//,
 	/\.test\.[cm]?[jt]sx?$/,
 	/\/(README|CHANGELOG)\.md$/,
-	/\/docs\//, // generated from docs/ at pack time
+	/\/docs\//,
 	/\/vitest\.config\.[jt]s$/,
 	/\/tsconfig(\.[\w-]+)?\.json$/,
 ];
-// package.json keys that change what users install.
 const RELEASE_KEYS = [
 	"dependencies",
 	"peerDependencies",
