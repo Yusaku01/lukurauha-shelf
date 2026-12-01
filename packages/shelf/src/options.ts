@@ -21,7 +21,23 @@ export interface ShelfLinksOptions {
 	privacy?: string | false;
 }
 
+export interface ShelfFieldsOptions {
+	/** Field that holds a book's title. Default: `"title"`. */
+	title?: string;
+	/** Portable Text field that holds a book's body. Default: `"content"`. */
+	content?: string;
+}
+
 export interface ShelfOptions {
+	/**
+	 * EmDash collection whose entries are the books on the shelf. Default: `"books"`
+	 * (created by the lukurauha seed). Point it at an existing collection such as
+	 * `"posts"` to read that instead. Set the collection's URL pattern to
+	 * `<basePath>/read/{slug}` so EmDash's preview links open in the reader.
+	 */
+	collection?: string;
+	/** Which fields of `collection` hold the title and the body. */
+	fields?: ShelfFieldsOptions;
 	/** Site title shown in browser tabs and EmDash pages. Default: `"lukurauha shelf"`. */
 	title?: string;
 	/** Default meta description. */
@@ -48,6 +64,8 @@ export interface ResolvedShelfConfig {
 	title: string;
 	description: string;
 	hasCustomDescription: boolean;
+	collection: string;
+	fields: Required<ShelfFieldsOptions>;
 	defaultLocale: ShelfLocale;
 	basePath: string;
 	components: Required<ShelfComponentOverrides>;
@@ -61,6 +79,7 @@ export interface ResolvedShelfConfig {
 	};
 }
 
+const DEFAULT_COLLECTION = "books";
 const DEFAULT_TITLE = "lukurauha shelf";
 const DEFAULT_DESCRIPTION = "Turn long texts into page one. A quiet, self-hosted reading shelf.";
 
@@ -73,6 +92,11 @@ export function normalizeOptions(options: ShelfOptions = {}): ResolvedShelfConfi
 		title: options.title ?? DEFAULT_TITLE,
 		description: options.description ?? DEFAULT_DESCRIPTION,
 		hasCustomDescription: options.description !== undefined,
+		collection: options.collection?.trim() || DEFAULT_COLLECTION,
+		fields: {
+			title: options.fields?.title?.trim() || "title",
+			content: options.fields?.content?.trim() || "content",
+		},
 		defaultLocale: options.defaultLocale ?? DEFAULT_LOCALE,
 		basePath,
 		components: {

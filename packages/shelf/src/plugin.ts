@@ -1,32 +1,14 @@
-/**
- * Lukurauha library plugin.
- *
- * Stores the books a signed-in reader created, scoped strictly to that EmDash
- * user. Nothing here is site content: books never appear in collections,
- * search, or public pages, and other users (including admins, through this
- * API) cannot list or read them. The admin "Bookshelf" page shows each user
- * only their own books.
- *
- * Routes mount at /_emdash/api/plugins/lukurauha-shelf/<route>.
- */
 import { definePlugin } from "emdash";
 import type { PluginDescriptor, RouteContext } from "emdash";
 import { z } from "zod";
 
-import { handleAdmin } from "./admin-page.js";
-import { byteLength, deriveTitle, toHtml } from "./lib/book/convert.js";
-import {
-	type BookMeta,
-	MAX_BOOKS_PER_USER,
-	MAX_SOURCE_BYTES,
-	type Progress,
-} from "./lib/book/types.js";
+import type { Progress, ReadingRecord } from "./lib/book/types.js";
 import { PLUGIN_ID } from "./lib/plugin-id.js";
 
 export { PLUGIN_ID };
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
-export { MAX_BOOKS_PER_USER, MAX_SOURCE_BYTES };
+export const MAX_RECORDS_PER_USER = 5000;
 
 export function shelfPlugin(): PluginDescriptor<Record<string, never>> {
 	return {
@@ -38,49 +20,29 @@ export function shelfPlugin(): PluginDescriptor<Record<string, never>> {
 	};
 }
 
-const bookId = z
+const entryId = z
 	.string()
-	.min(8)
-	.max(64)
+	.min(1)
+	.max(128)
 	.regex(/^[A-Za-z0-9_-]+$/);
-const isoDate = z.iso.datetime();
 
 const progressSchema = z.object({
 	ratio: z.number().min(0).max(1),
-	updatedAt: isoDate,
+	updatedAt: z.iso.datetime(),
 });
 
-const createInput = z.object({
-	title: z.string().max(300).optional(),
-	filename: z.string().max(300).optional(),
-	format: z.enum(["markdown", "text", "html"]),
-	source: z.string(),
-});
+const openInput = z.object({ id: entryId });
+const progressInput = z.object({ id: entryId, progress: progressSchema });
 
-const idInput = z.object({ id: bookId });
-const progressInput = z.object({ id: bookId, progress: progressSchema });
-const EXTENSION = /\.[^.]+$/;
-
-interface BookMetaRecord {
+interface ProgressRecord {
 	userId: string;
-	bookId: string;
-	title: string;
-	format: "markdown" | "text" | "html";
-	bytes: number;
-	createdAt: string;
-	updatedAt: string;
-	openedAt: string | null;
+	entryId: string;
 	progress: Progress | null;
-}
-
-interface BookBodyRecord {
-	userId: string;
-	source: string;
+	openedAt: string | null;
 }
 
 type Storage = {
-	books: import("emdash").StorageCollection<BookMetaRecord>;
-	bodies: import("emdash").StorageCollection<BookBodyRecord>;
+	progress: import("emdash").StorageCollection<ProgressRecord>;
 };
 
 function key(userId: string, id: string) {
@@ -94,24 +56,11 @@ function requireUser(ctx: RouteContext) {
 }
 
 function storage(ctx: RouteContext) {
-	return ctx.storage as unknown as Storage;
+	return (ctx.storage as unknown as Storage).progress;
 }
 
 function invalid(error: z.ZodError) {
 	return { ok: false as const, error: { code: "VALIDATION_ERROR", issues: error.issues.length } };
-}
-
-function publicMeta(meta: BookMetaRecord): BookMeta {
-	return {
-		id: meta.bookId,
-		title: meta.title,
-		format: meta.format,
-		bytes: meta.bytes,
-		createdAt: meta.createdAt,
-		updatedAt: meta.updatedAt,
-		openedAt: meta.openedAt ?? null,
-		progress: meta.progress ?? null,
-	};
 }
 
 function newerProgress(a: Progress | null, b: Progress | null): Progress | null {
@@ -120,66 +69,49 @@ function newerProgress(a: Progress | null, b: Progress | null): Progress | null 
 	return b.updatedAt > a.updatedAt ? b : a;
 }
 
-export type CreateBookInput = z.infer<typeof createInput>;
-type CreateResult =
-	| { ok: true; book: BookMeta }
-	| { ok: false; error: { code: string; maxBytes?: number; maxBooks?: number } };
+function toRecord(row: ProgressRecord): ReadingRecord {
+	return { id: row.entryId, progress: row.progress ?? null, openedAt: row.openedAt ?? null };
+}
 
-/** Every book of one reader, most recently opened first. */
-export async function listBooks(ctx: RouteContext, userId: string): Promise<BookMeta[]> {
-	const items: BookMeta[] = [];
+async function upsert(
+	ctx: RouteContext,
+	userId: string,
+	id: string,
+	change: (current: ProgressRecord) => ProgressRecord,
+) {
+	const records = storage(ctx);
+	const k = key(userId, id);
+	for (let attempt = 0; attempt < 3; attempt++) {
+		const existing = await records.getVersioned(k);
+		if (!existing) {
+			if ((await records.count({ userId })) >= MAX_RECORDS_PER_USER) {
+				return { ok: false as const, error: { code: "LIMIT_REACHED" } };
+			}
+			const next = change({ userId, entryId: id, progress: null, openedAt: null });
+			await records.put(k, next);
+			return { ok: true as const, record: toRecord(next) };
+		}
+		const next = change(existing.value);
+		const updated = await records.compareAndSet(k, existing.revision, next);
+		if (updated.applied) return { ok: true as const, record: toRecord(next) };
+	}
+	return { ok: false as const, error: { code: "CONFLICT" } };
+}
+
+export async function listRecords(ctx: RouteContext, userId: string): Promise<ReadingRecord[]> {
+	const items: ReadingRecord[] = [];
 	let cursor: string | undefined;
 	do {
-		const page = await storage(ctx).books.query({
+		const page = await storage(ctx).query({
 			where: { userId },
-			orderBy: { updatedAt: "desc" },
+			orderBy: { openedAt: "desc" },
 			limit: 100,
 			cursor,
 		});
-		for (const row of page.items) items.push(publicMeta(row.data));
+		for (const row of page.items) items.push(toRecord(row.data));
 		cursor = page.hasMore ? page.cursor : undefined;
-	} while (cursor && items.length < 2000);
-	return items.toSorted((a, b) =>
-		(b.openedAt ?? b.updatedAt).localeCompare(a.openedAt ?? a.updatedAt),
-	);
-}
-
-export async function createBook(
-	ctx: RouteContext,
-	userId: string,
-	input: CreateBookInput,
-): Promise<CreateResult> {
-	if (!input.source.trim()) return { ok: false, error: { code: "EMPTY_SOURCE" } };
-	const bytes = byteLength(input.source);
-	if (bytes > MAX_SOURCE_BYTES) {
-		return { ok: false, error: { code: "TOO_LARGE", maxBytes: MAX_SOURCE_BYTES } };
-	}
-	if ((await storage(ctx).books.count({ userId })) >= MAX_BOOKS_PER_USER) {
-		return { ok: false, error: { code: "LIMIT_REACHED", maxBooks: MAX_BOOKS_PER_USER } };
-	}
-	const now = new Date().toISOString();
-	const id = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
-	const fallback = input.filename?.replace(EXTENSION, "").trim() || undefined;
-	const meta: BookMetaRecord = {
-		userId,
-		bookId: id,
-		title: input.title?.trim() || deriveTitle(input.source, input.format, fallback),
-		format: input.format,
-		bytes,
-		createdAt: now,
-		updatedAt: now,
-		openedAt: now,
-		progress: null,
-	};
-	const k = key(userId, id);
-	await storage(ctx).bodies.put(k, { userId, source: input.source });
-	await storage(ctx).books.put(k, meta);
-	return { ok: true, book: publicMeta(meta) };
-}
-
-export async function removeBook(ctx: RouteContext, userId: string, id: string) {
-	const k = key(userId, id);
-	await Promise.all([storage(ctx).bodies.delete(k), storage(ctx).books.delete(k)]);
+	} while (cursor && items.length < MAX_RECORDS_PER_USER);
+	return items;
 }
 
 export function createPlugin() {
@@ -188,70 +120,34 @@ export function createPlugin() {
 		version: VERSION,
 		capabilities: [],
 		storage: {
-			books: { indexes: ["userId", ["userId", "updatedAt"]] },
-			bodies: { indexes: ["userId"] },
-		},
-		// A Block Kit page (no React entry): only the signed-in user's own books.
-		admin: {
-			pages: [{ path: "/books", label: "Bookshelf", icon: "books" }],
+			progress: { indexes: ["userId", ["userId", "openedAt"]] },
 		},
 		routes: {
 			list: {
 				permission: "content:read",
-				handler: async (ctx) => ({ ok: true, items: await listBooks(ctx, requireUser(ctx)) }),
+				handler: async (ctx) => ({ ok: true, items: await listRecords(ctx, requireUser(ctx)) }),
 			},
 
 			get: {
 				permission: "content:read",
 				handler: async (ctx) => {
 					const userId = requireUser(ctx);
-					const parsed = idInput.safeParse(ctx.input);
+					const parsed = openInput.safeParse(ctx.input);
 					if (!parsed.success) return invalid(parsed.error);
-					const k = key(userId, parsed.data.id);
-					const { books, bodies } = storage(ctx);
-					const body = await bodies.get(k);
-					if (!body || body.userId !== userId) {
-						return { ok: false, error: { code: "NOT_FOUND" } };
-					}
-					// Read-only: the reader page may be prerendered on hover, so opening is
-					// recorded separately by the `open` route once the page is shown.
-					const meta = await books.get(k);
-					if (!meta || meta.userId !== userId) {
-						return { ok: false, error: { code: "NOT_FOUND" } };
-					}
-					return {
-						ok: true,
-						book: { ...publicMeta(meta), html: toHtml(body.source, meta.format) },
-					};
+					const row = await storage(ctx).get(key(userId, parsed.data.id));
+					return { ok: true, record: row && row.userId === userId ? toRecord(row) : null };
 				},
 			},
 
-			/** Mark a book as opened now (moves it to the front of the shelf). */
 			open: {
 				permission: "content:read",
 				methods: ["POST"],
 				handler: async (ctx) => {
 					const userId = requireUser(ctx);
-					const parsed = idInput.safeParse(ctx.input);
+					const parsed = openInput.safeParse(ctx.input);
 					if (!parsed.success) return invalid(parsed.error);
-					const updated = await storage(ctx).books.updateIf(key(userId, parsed.data.id), {
-						where: { userId },
-						set: { openedAt: new Date().toISOString() },
-					});
-					if (!updated.applied) return { ok: false, error: { code: "NOT_FOUND" } };
-					return { ok: true };
-				},
-			},
-
-			create: {
-				permission: "content:read",
-				methods: ["POST"],
-				request: { body: "json", maxBytes: 2 * 1024 * 1024 },
-				handler: async (ctx) => {
-					const userId = requireUser(ctx);
-					const parsed = createInput.safeParse(ctx.input);
-					if (!parsed.success) return invalid(parsed.error);
-					return createBook(ctx, userId, parsed.data);
+					const openedAt = new Date().toISOString();
+					return upsert(ctx, userId, parsed.data.id, (current) => ({ ...current, openedAt }));
 				},
 			},
 
@@ -262,61 +158,12 @@ export function createPlugin() {
 					const userId = requireUser(ctx);
 					const parsed = progressInput.safeParse(ctx.input);
 					if (!parsed.success) return invalid(parsed.error);
-					const k = key(userId, parsed.data.id);
-					const { books } = storage(ctx);
-					for (let attempt = 0; attempt < 3; attempt++) {
-						const existing = await books.getVersioned(k);
-						if (!existing) return { ok: false, error: { code: "NOT_FOUND" } };
-						const progress = newerProgress(existing.value.progress, parsed.data.progress);
-						const updated = await books.compareAndSet(k, existing.revision, {
-							...existing.value,
-							progress,
-							openedAt: new Date().toISOString(),
-						});
-						if (updated.applied) return { ok: true, progress };
-					}
-					return { ok: false, error: { code: "CONFLICT" } };
-				},
-			},
-
-			remove: {
-				permission: "content:read",
-				methods: ["POST"],
-				handler: async (ctx) => {
-					const userId = requireUser(ctx);
-					const parsed = idInput.safeParse(ctx.input);
-					if (!parsed.success) return invalid(parsed.error);
-					await removeBook(ctx, userId, parsed.data.id);
-					return { ok: true };
-				},
-			},
-
-			/** Block Kit admin page: the signed-in user's own books (see admin-page.ts). */
-			admin: {
-				permission: "content:read",
-				handler: async (ctx) =>
-					handleAdmin(ctx, requireUser(ctx), { listBooks, createBook, removeBook }),
-			},
-
-			clear: {
-				permission: "content:read",
-				methods: ["POST"],
-				handler: async (ctx) => {
-					const userId = requireUser(ctx);
-					let deleted = 0;
-					for (let round = 0; round < 30; round++) {
-						const page = await storage(ctx).books.query({
-							where: { userId },
-							limit: 100,
-						});
-						if (page.items.length === 0) break;
-						for (const row of page.items) {
-							const k = key(userId, row.data.bookId);
-							await Promise.all([storage(ctx).bodies.delete(k), storage(ctx).books.delete(k)]);
-							deleted++;
-						}
-					}
-					return { ok: true, deleted };
+					const openedAt = new Date().toISOString();
+					return upsert(ctx, userId, parsed.data.id, (current) => ({
+						...current,
+						progress: newerProgress(current.progress, parsed.data.progress),
+						openedAt,
+					}));
 				},
 			},
 		},

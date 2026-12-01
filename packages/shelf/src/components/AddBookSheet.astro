@@ -3,10 +3,12 @@ import config from "virtual:lukurauha-shelf/config";
 
 import { resolveShelfLocale } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
+import { adminUrls } from "../lib/server/books";
 import Receive from "./Receive.astro";
 
 const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
 const m = getMessages(locale).addSheet;
+const createHref = adminUrls(config).create;
 ---
 
 <dialog class="sheet" id="add-book" aria-labelledby="add-book-title" closedby="any">
@@ -28,6 +30,9 @@ const m = getMessages(locale).addSheet;
 		</div>
 		<p class="note">{m.note}</p>
 		<Receive id="add" />
+		<a class="sheet-editor" href={createHref}>
+			{m.writeInEditor}
+		</a>
 	</div>
 </dialog>
 
@@ -39,3 +44,14 @@ const m = getMessages(locale).addSheet;
 		if (t?.closest("[data-close-sheet]")) t.closest("dialog")?.close();
 	});
 </script>
+
+<style>
+	.sheet-editor {
+		justify-self: start;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.sheet-editor:hover {
+		color: var(--ink);
+	}
+</style>

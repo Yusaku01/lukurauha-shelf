@@ -14,12 +14,18 @@ const m = messages.receive;
 const closeAriaLabel = messages.addSheet.closeAriaLabel;
 ---
 
-<div class="receive" data-receive>
+<div
+	class="receive"
+	data-receive
+	data-collection={config.collection}
+	data-title-field={config.fields.title}
+	data-content-field={config.fields.content}
+>
 	<div class="receive-actions">
 		<label class="btn btn-primary receive-file">
 			<input
 				type="file"
-				accept=".md,.markdown,.txt,.html,.htm,text/markdown,text/plain,text/html"
+				accept=".md,.markdown,.txt,text/markdown,text/plain"
 				class="visually-hidden"
 				data-receive-file
 			/>
@@ -79,14 +85,17 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 <script>
 	import {
 		byteLength,
+		deriveTitle,
 		detectFormat,
 		guessPastedFormat,
 		MAX_SOURCE_BYTES,
 	} from "../lib/book/client-meta";
+	import { toPortableText } from "../lib/book/to-portable-text";
 	import type { BookFormat } from "../lib/book/types";
 	import { getClientLocale, syncEmdashLocaleCookie } from "../lib/i18n/locale";
 	import { getMessages } from "../lib/i18n/messages";
-	import { loginUrl, shelfPath } from "../lib/ui/paths";
+	import { openDraft } from "../lib/ui/drafts";
+	import { loginUrl } from "../lib/ui/paths";
 
 	class ReceiveError extends Error {}
 
@@ -108,44 +117,46 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 		status.dataset.tone = tone;
 	}
 
-	async function createBook(payload: { format: BookFormat; source: string; filename?: string }) {
+	async function createBook(
+		root: HTMLElement | null,
+		payload: { format: BookFormat; source: string; filename?: string },
+	) {
 		const m = receiveMessages();
-		const res = await fetch("/_emdash/api/plugins/lukurauha-shelf/create", {
+		const host = root ?? document.querySelector<HTMLElement>("[data-receive]");
+		const collection = host?.dataset.collection ?? "books";
+		const titleField = host?.dataset.titleField ?? "title";
+		const contentField = host?.dataset.contentField ?? "content";
+		const title = deriveTitle(payload.source, payload.format, payload.filename);
+		const res = await fetch(`/_emdash/api/content/${encodeURIComponent(collection)}`, {
 			method: "POST",
 			credentials: "same-origin",
-			headers: {
-				"Content-Type": "application/json",
-				"X-EmDash-Request": "1",
-			},
-			body: JSON.stringify(payload),
-		});
+			headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
+			body: JSON.stringify({
+				status: "draft",
+				data: {
+					[titleField]: title,
+					[contentField]: toPortableText(payload.source, payload.format),
+				},
+			}),
+		}).catch(() => null);
+		if (!res) throw new ReceiveError(m.errGenericCreate);
 		if (res.status === 401) {
 			syncEmdashLocaleCookie(getClientLocale());
 			location.assign(loginUrl(location.pathname + location.search));
-			return null;
+			return;
 		}
+		if (res.status === 403) throw new ReceiveError(m.errForbidden);
+		if (res.status === 413) throw new ReceiveError(m.errTooLargeApi);
 		const json = (await res.json().catch(() => null)) as {
-			success?: boolean;
-			data?: { ok?: boolean; book?: { id: string }; error?: { code: string } };
-			ok?: boolean;
-			book?: { id: string };
-			error?: { code: string };
+			data?: { item?: { id?: string } };
 		} | null;
-		const data = (json && "success" in json ? json.data : json) ?? null;
-		const errorCode = data?.error?.code ?? json?.error?.code;
-		if (json?.success === false || !res.ok || !data || data.ok === false || !data.book?.id) {
-			if (errorCode === "TOO_LARGE") {
-				throw new ReceiveError(m.errTooLargeApi);
-			}
-			if (errorCode === "LIMIT_REACHED") {
-				throw new ReceiveError(m.errLimitReached);
-			}
-			if (errorCode === "EMPTY_SOURCE") {
-				throw new ReceiveError(m.errEmptyPaste);
-			}
-			throw new ReceiveError(m.errGenericCreate);
-		}
-		return data.book;
+		const id = json?.data?.item?.id;
+		if (!res.ok || !id) throw new ReceiveError(m.errGenericCreate);
+		const preview = await openDraft(collection, id);
+		location.assign(
+			preview ??
+				`/_emdash/admin/content/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`,
+		);
 	}
 
 	async function openFromFile(root: HTMLElement | null, file: File) {
@@ -164,8 +175,7 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 			if (byteLength(source) > MAX_SOURCE_BYTES) {
 				throw new ReceiveError(m.errFileTooLarge);
 			}
-			const book = await createBook({ format, source, filename: file.name });
-			if (book) location.assign(shelfPath(`/read/?book=${encodeURIComponent(book.id)}`));
+			await createBook(root, { format, source, filename: file.name });
 		} catch (e) {
 			const message = e instanceof ReceiveError ? e.message : m.errGenericOpen;
 			if (root) say(root, message, "error");
@@ -182,8 +192,7 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 				throw new ReceiveError(m.errPasteTooLarge);
 			}
 			const format = guessPastedFormat(source);
-			const book = await createBook({ format, source });
-			if (book) location.assign(shelfPath(`/read/?book=${encodeURIComponent(book.id)}`));
+			await createBook(root, { format, source });
 		} catch (e) {
 			const message = e instanceof ReceiveError ? e.message : m.errGenericOpen;
 			if (root) say(root, message, "error", true);

@@ -4,11 +4,13 @@ import { fontProviders } from "astro/config";
 import { normalizeOptions, type ShelfFontVar, type ShelfOptions } from "./options.js";
 import { vitePluginShelfVirtualModules } from "./virtual-modules.js";
 
-export { shelfPlugin, PLUGIN_ID, MAX_SOURCE_BYTES, MAX_BOOKS_PER_USER } from "./plugin.js";
+export { shelfPlugin, PLUGIN_ID } from "./plugin.js";
+export { MAX_SOURCE_BYTES } from "./lib/book/types.js";
 export {
 	normalizeOptions,
 	type ResolvedShelfConfig,
 	type ShelfComponentOverrides,
+	type ShelfFieldsOptions,
 	type ShelfFontVar,
 	type ShelfLinksOptions,
 	type ShelfLocale,
@@ -109,8 +111,8 @@ export default function lukurauhaShelf(options: ShelfOptions = {}): AstroIntegra
 					prerender: false,
 				});
 				injectRoute({
-					pattern: `${base}/read`,
-					entrypoint: "@lukurauha/shelf/routes/read.astro",
+					pattern: `${base}/read/[slug]`,
+					entrypoint: "@lukurauha/shelf/routes/read/[slug].astro",
 					prerender: false,
 				});
 				injectRoute({

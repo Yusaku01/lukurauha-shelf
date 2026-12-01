@@ -4,7 +4,7 @@ import config from "virtual:lukurauha-shelf/config";
 import Base from "../layouts/Base.astro";
 import { resolveShelfLocale } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
-import { listUserBooks } from "../lib/server/library";
+import { adminUrls, canWrite } from "../lib/server/books";
 import { loginUrl, shelfPath } from "../lib/ui/paths";
 
 const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
@@ -13,11 +13,8 @@ const m = messages.settings;
 const f = messages.footer;
 
 const user = Astro.locals.user;
-const books = user ? await listUserBooks(Astro.locals, Astro.url.origin) : [];
-const totalBytes = books.reduce((n, b) => n + b.bytes, 0);
-const totalMb = totalBytes / 1024 / 1024;
-const mbText = totalMb < 0.1 ? m.underSmallMb : `${totalMb.toFixed(1)} MB`;
-const usageLabel = books.length ? m.usageSummary(books.length, mbText) : m.usageEmpty;
+const writer = canWrite(user);
+const admin = adminUrls(config);
 const host = Astro.url.host;
 const accountLabel = user ? user.name || user.email || null : null;
 const infoSectionHeading =
@@ -28,7 +25,7 @@ const infoSectionHeading =
 			: m.infoSectionHeadingPrivacy;
 ---
 
-<Base title={m.pageTitle} showAddAction={Boolean(user)} locale={locale}>
+<Base title={m.pageTitle} showAddAction={writer} locale={locale}>
 	<main class="wrap settings">
 		<h1>{m.pageTitle}</h1>
 
@@ -50,26 +47,17 @@ const infoSectionHeading =
 						</span>
 						<div class="row-text">
 							<p class="row-title">{m.accountTitle(accountLabel)}</p>
-							<p class="note">{m.accountStorageNote(host, usageLabel)}</p>
+							<p class="note">{m.accountStorageNote(host)}</p>
 						</div>
 					</div>
 					<div class="actions">
+						<a class="btn btn-quiet" href={writer ? admin.list : admin.home} data-admin-link>
+							{writer ? m.manageBooks : m.openAdmin}
+						</a>
 						<button type="button" class="btn btn-quiet" data-signout>
 							{m.signOut}
 						</button>
 					</div>
-					<details class="danger-zone">
-						<summary>{m.dangerSummary}</summary>
-						<p class="note">{m.dangerNote}</p>
-						<button
-							type="button"
-							class="btn btn-quiet danger"
-							data-delete-all
-							disabled={books.length === 0}
-						>
-							{m.deleteAllButton}
-						</button>
-					</details>
 				</div>
 			) : (
 				<div class="card">
@@ -134,7 +122,6 @@ const infoSectionHeading =
 
 <script>
 	import { getClientLocale, parseShelfLocale, setClientLocale } from "../lib/i18n/locale";
-	import { getMessages } from "../lib/i18n/messages";
 
 	document.querySelector("[data-signout]")?.addEventListener("click", async () => {
 		await fetch("/_emdash/api/auth/logout", {
@@ -143,25 +130,6 @@ const infoSectionHeading =
 			headers: { "X-EmDash-Request": "1" },
 		}).catch(() => {});
 		location.reload();
-	});
-
-	document.querySelector("[data-delete-all]")?.addEventListener("click", async (e) => {
-		const m = getMessages(getClientLocale()).settings;
-		if (!confirm(m.confirmDeleteAll)) return;
-		const btn = e.currentTarget as HTMLButtonElement;
-		btn.setAttribute("aria-busy", "true");
-		try {
-			const res = await fetch("/_emdash/api/plugins/lukurauha-shelf/clear", {
-				method: "POST",
-				credentials: "same-origin",
-				headers: { "X-EmDash-Request": "1" },
-			});
-			if (!res.ok) throw new Error("CLEAR_FAILED");
-			location.reload();
-		} catch {
-			btn.removeAttribute("aria-busy");
-			alert(m.deleteAllError);
-		}
 	});
 
 	const theme = (() => {
@@ -252,24 +220,6 @@ const infoSectionHeading =
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.6rem;
-	}
-	.danger {
-		color: var(--danger);
-	}
-	.danger-zone {
-		width: 100%;
-		padding-top: 0.75rem;
-		border-top: 1px solid var(--rule);
-	}
-	.danger-zone summary {
-		cursor: pointer;
-		color: var(--muted);
-		font-size: var(--step--1);
-	}
-	.danger-zone[open] {
-		display: grid;
-		gap: 0.75rem;
-		justify-items: start;
 	}
 	.theme {
 		display: flex;

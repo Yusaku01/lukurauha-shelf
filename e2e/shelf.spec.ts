@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const LONG_BOOK = [
 	"# Test Book",
@@ -10,31 +10,67 @@ const LONG_BOOK = [
 	),
 ].join("\n\n");
 
-test("defaults to English across signed-out home, empty shelf, reading, and SSR shelf", async ({
-	page,
-}) => {
+async function signIn(page: Page) {
+	await page.goto("/_emdash/api/setup/dev-bypass?redirect=/");
+	await page.waitForURL((u) => u.pathname === "/");
+}
+
+async function pasteBook(page: Page, text: string) {
+	await page.getByRole("button", { name: "Paste text to read" }).first().click();
+	await page.locator("dialog[open] [data-receive-text]").fill(text);
+	await page.locator("dialog[open] [data-receive-paste]").click();
+	await page.waitForURL((u) => u.pathname.startsWith("/read/") && u.searchParams.has("_preview"));
+}
+
+async function entryIdBySlug(page: Page, slug: string) {
+	const res = await page.request.get(`/_emdash/api/content/books?limit=100`, {
+		headers: { "X-EmDash-Request": "1" },
+	});
+	const json = (await res.json()) as { data: { items: Array<{ id: string; slug: string }> } };
+	const item = json.data.items.find((i) => i.slug === slug);
+	if (!item) throw new Error(`no entry with slug ${slug}`);
+	return item.id;
+}
+
+async function publish(page: Page, id: string) {
+	const res = await page.request.post(`/_emdash/api/content/books/${id}/publish`, {
+		headers: { "X-EmDash-Request": "1" },
+	});
+	expect(res.ok()).toBe(true);
+}
+
+test.describe.configure({ mode: "serial" });
+
+test("an empty public shelf invites guests to sign in", async ({ page }) => {
 	await page.goto("/");
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
 	await expect(page.getByRole("heading", { name: "Turn long texts into page one." })).toBeVisible();
-	await expect(page.getByRole("link", { name: "Sign in to open your shelf" })).toBeVisible();
+	await expect(page.getByText("No books on this shelf yet.")).toBeVisible();
+	await expect(page.getByRole("link", { name: "Sign in to add books" })).toBeVisible();
 	await expect(page.locator("[data-sample-track]")).toContainText("Quiet time to read");
 	await expect(page.locator("[data-open-add]")).toHaveCount(0);
+	await expect(page.locator("[data-receive]")).toHaveCount(0);
+});
 
-	await page.goto("/_emdash/api/setup/dev-bypass?redirect=/");
-	await page.waitForURL((u) => u.pathname === "/");
-	await expect(page.locator("html")).toHaveAttribute("lang", "en");
-	await expect(page.getByRole("heading", { name: "Turn long texts into page one." })).toBeVisible();
+test("a writer pastes a text, reads the draft at once, and publishes it to the shelf", async ({
+	page,
+	browser,
+}) => {
+	await signIn(page);
 	await expect(page.locator("[data-receive]")).toBeVisible();
-	await expect(page.getByText("Choose a file to read")).toBeVisible();
+	await expect(page.getByRole("link", { name: "Write in the EmDash editor" })).toHaveAttribute(
+		"href",
+		"/_emdash/admin/content/books/new",
+	);
 
-	await page.getByRole("button", { name: "Paste text to read" }).click();
-	await page.locator("[data-receive-text]").fill(LONG_BOOK);
-	await page.locator("[data-receive-paste]").click();
-
-	await page.waitForURL("**/read/?book=*");
-	await expect(page.locator("html")).toHaveAttribute("lang", "en");
+	await pasteBook(page, LONG_BOOK);
 	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
-	await expect(page.locator("[data-reader-track]")).toContainText("Test Book");
+	await expect(page.locator("[data-reader-title]")).toContainText("Draft");
+	await expect(page.locator("[data-reader-track] h1")).toHaveText("Test Book");
+	await expect(page.locator(".reader-edit")).toHaveAttribute(
+		"href",
+		/^\/_emdash\/admin\/content\/books\/.+/,
+	);
 
 	const countText = await page.locator("[data-reader-count]").textContent();
 	expect(countText).toMatch(/^1 \/ ([2-9]|\d{2,})$/);
@@ -46,71 +82,93 @@ test("defaults to English across signed-out home, empty shelf, reading, and SSR 
 	);
 	await page.keyboard.press("ArrowRight");
 	await expect(page.locator("[data-reader-count]")).toContainText("2 /");
-	await progressPromise;
+	expect((await progressPromise).ok()).toBe(true);
 
+	const slug = decodeURIComponent(new URL(page.url()).pathname.replace(/^\/read\/|\/$/g, ""));
 	await page.locator(".reader-back").click();
 	await page.waitForURL((u) => u.pathname === "/");
+	await expect(page.getByRole("heading", { name: "Your drafts" })).toBeVisible();
+	await expect(page.locator("[data-draft-id]")).toHaveCount(1);
+
+	await page.locator("[data-draft-id]").click();
+	await page.waitForURL((u) => u.pathname === `/read/${slug}` && u.searchParams.has("_preview"));
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+
+	await publish(page, await entryIdBySlug(page, slug));
+	await page.goto("/");
+	await expect(page.locator(".shelf-count").first()).toContainText("1 book");
 	await expect(page.locator(".continue-title")).toContainText("Test Book");
-	await expect(page.locator(".shelf-count")).toContainText("1 book");
+	await expect(page.locator("[data-draft-id]")).toHaveCount(0);
+
+	const guest = await browser.newContext();
+	try {
+		const guestPage = await guest.newPage();
+		await guestPage.goto("/");
+		await expect(guestPage.locator(".shelf-book-link")).toHaveCount(1);
+		await expect(guestPage.locator("[data-open-add]")).toHaveCount(0);
+		await guestPage.locator(".shelf-book-link").click();
+		await guestPage.waitForURL(`**/read/${slug}/`);
+		await expect(guestPage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await expect(guestPage.locator(".reader-edit")).toHaveCount(0);
+		await guestPage.keyboard.press("ArrowRight");
+		await expect(guestPage.locator("[data-reader-count]")).toContainText("2 /");
+		await guestPage.reload();
+		await expect(guestPage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await expect(guestPage.locator("[data-reader-count]")).toContainText("2 /");
+	} finally {
+		await guest.close();
+	}
 });
 
-test("switches between English and Japanese across pages while preserving user book text", async ({
-	page,
-}) => {
-	await page.goto("/_emdash/api/setup/dev-bypass?redirect=/");
-	await page.waitForURL((u) => u.pathname === "/");
+test("an unpublished draft is not readable without a preview link", async ({ page, browser }) => {
+	await signIn(page);
+	await page.locator("[data-open-add]").click();
+	await pasteBook(page, "# 秘密の下書き\n\nまだ公開していません。");
+	const slug = decodeURIComponent(new URL(page.url()).pathname.replace(/^\/read\/|\/$/g, ""));
 
-	if ((await page.locator(".continue").count()) === 0) {
-		await page.getByRole("button", { name: "Paste text to read" }).click();
-		await page.locator("[data-receive-text]").fill(LONG_BOOK);
-		await page.locator("[data-receive-paste]").click();
-		await page.waitForURL("**/read/?book=*");
-		await page.locator(".reader-back").click();
-		await page.waitForURL((u) => u.pathname === "/");
+	const guest = await browser.newContext();
+	try {
+		const guestPage = await guest.newPage();
+		const res = await guestPage.goto(`/read/${slug}/`);
+		expect(res?.status()).toBe(404);
+		await expect(guestPage.getByRole("heading", { name: "Book not found" })).toBeVisible();
+	} finally {
+		await guest.close();
 	}
+});
 
+test("switches between English and Japanese while book text stays as written", async ({ page }) => {
+	await signIn(page);
 	await page.goto("/settings/");
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
 	await expect(page.getByRole("heading", { name: "Site theme" })).toBeVisible();
-	await expect(page.getByText("Saved in this browser only, not in your account.")).toBeVisible();
+	await expect(page.locator("[data-admin-link]")).toHaveAttribute(
+		"href",
+		"/_emdash/admin/content/books",
+	);
 	await expect(page.getByRole("heading", { name: "About and data handling" })).toBeVisible();
 
 	await page.locator('input[name="locale"][value="ja"]').check();
 	await page.waitForLoadState("networkidle");
 	await expect(page.locator("html")).toHaveAttribute("lang", "ja");
 	await expect(page.getByRole("heading", { name: "サイトのテーマ" })).toBeVisible();
-	await expect(
-		page.getByText("この設定はこのブラウザにだけ保存され、アカウントには保存されません。"),
-	).toBeVisible();
-	await expect(page.getByRole("heading", { name: "サイト紹介とデータの扱い" })).toBeVisible();
+	await expect(page.locator("[data-admin-link]")).toHaveText("EmDash で本を管理");
 
 	await page.goto("/");
 	await expect(page.locator("html")).toHaveAttribute("lang", "ja");
 	await expect(page.locator(".continue-title")).toContainText("Test Book");
-	await expect(page.locator(".shelf-count")).toContainText("1冊");
+	await expect(page.locator(".shelf-count").first()).toContainText("1冊");
 
 	await page.locator("[data-toggle-locale='en']").click();
 	await page.waitForLoadState("networkidle");
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
-	await expect(page.locator(".shelf-count")).toContainText("1 book");
+	await expect(page.locator(".shelf-count").first()).toContainText("1 book");
 });
 
-test("persists reader display preferences and clears server shelf from settings", async ({
-	page,
-}) => {
-	await page.goto("/_emdash/api/setup/dev-bypass?redirect=/");
-	await page.waitForURL((u) => u.pathname === "/");
-
-	const bookLink = page.locator(".continue");
-	if ((await bookLink.count()) === 0) {
-		await page.getByRole("button", { name: "Paste text to read" }).click();
-		await page.locator("[data-receive-text]").fill(LONG_BOOK);
-		await page.locator("[data-receive-paste]").click();
-	} else {
-		await bookLink.click();
-	}
-
-	await page.waitForURL("**/read/?book=*");
+test("persists reader display preferences", async ({ page }) => {
+	await signIn(page);
+	await page.locator(".continue").click();
+	await page.waitForURL("**/read/**");
 	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
 
 	await page.locator(".reader-tool").click();
@@ -120,54 +178,4 @@ test("persists reader display preferences and clears server shelf from settings"
 	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
 	await expect(page.locator("[data-reader]")).toHaveAttribute("data-face", "mincho");
 	await expect(page.locator("[data-reader]")).toHaveAttribute("data-paper", "sepia");
-
-	await page.goto("/settings/");
-	await expect(page.locator(".row-title")).toContainText("account");
-	page.once("dialog", (dialog) => dialog.accept());
-	await page.locator("summary", { hasText: "Delete books stored on this server" }).click();
-	const clearPromise = page.waitForResponse(
-		(res) =>
-			res.url().includes("/_emdash/api/plugins/lukurauha-shelf/clear") &&
-			res.request().method() === "POST",
-	);
-	await page.locator("[data-delete-all]").click();
-	await clearPromise;
-	await expect(page.locator("[data-delete-all]")).toBeDisabled();
-
-	await page.goto("/");
-	await expect(page.locator("[data-receive]")).toBeVisible();
-});
-
-test("shares uploaded books immediately across isolated browser contexts via SSR", async ({
-	browser,
-}) => {
-	const context1 = await browser.newContext();
-	const context2 = await browser.newContext();
-	try {
-		const page1 = await context1.newPage();
-		await page1.goto("/_emdash/api/setup/dev-bypass?redirect=/");
-		await page1.waitForURL((u) => u.pathname === "/");
-
-		await page1.locator("[data-receive-file]").setInputFiles({
-			name: "shared-note.md",
-			mimeType: "text/markdown",
-			buffer: Buffer.from("# 共有の本\n\n別のブラウザでも同じ本棚が開きます。"),
-		});
-		await page1.waitForURL("**/read/?book=*");
-		await expect(page1.locator("[data-reader-track]")).toContainText("共有の本");
-
-		const page2 = await context2.newPage();
-		await page2.goto("/_emdash/api/setup/dev-bypass?redirect=/");
-		await page2.waitForURL((u) => u.pathname === "/");
-		await expect(page2.locator(".continue-title")).toContainText("共有の本");
-
-		await page2.locator(".continue").click();
-		await page2.waitForURL("**/read/?book=*");
-		await expect(page2.locator("[data-reader-track]")).toContainText(
-			"別のブラウザでも同じ本棚が開きます。",
-		);
-	} finally {
-		await context1.close();
-		await context2.close();
-	}
 });

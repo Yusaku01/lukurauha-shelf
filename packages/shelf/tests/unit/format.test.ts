@@ -65,7 +65,7 @@ describe("paths", () => {
 		expect(normalizeBasePath("/shelf/")).toBe("/shelf");
 		expect(shelfPath("/", "")).toBe("/");
 		expect(shelfPath("/", "/shelf")).toBe("/shelf/");
-		expect(shelfPath("/read/?book=abc", "/shelf")).toBe("/shelf/read/?book=abc");
+		expect(shelfPath("/read/abc/", "/shelf")).toBe("/shelf/read/abc/");
 		expect(loginUrl("/shelf/")).toBe("/_emdash/admin/login?redirect=%2Fshelf%2F");
 	});
 });

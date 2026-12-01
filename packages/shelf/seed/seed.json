@@ -32,6 +32,26 @@
 					"searchable": true
 				}
 			]
+		},
+		{
+			"slug": "books",
+			"label": "Books",
+			"labelSingular": "Book",
+			"urlPattern": "/read/{slug}",
+			"supports": ["drafts", "revisions", "preview", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText"
+				}
+			]
 		}
 	],
 	"content": {

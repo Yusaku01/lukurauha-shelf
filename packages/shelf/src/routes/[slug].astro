@@ -6,6 +6,7 @@ import config from "virtual:lukurauha-shelf/config";
 
 import Base from "../layouts/Base.astro";
 import { resolveShelfLocale } from "../lib/i18n/locale";
+import { canWrite } from "../lib/server/books";
 
 import "../styles/book.css";
 
@@ -47,7 +48,7 @@ const seo = getSeoMeta(page, {
 	title={page.data.title}
 	description={seo.description ?? undefined}
 	canonical={seo.canonical ?? undefined}
-	showAddAction={Boolean(Astro.locals.user)}
+	showAddAction={canWrite(Astro.locals.user)}
 	locale={locale}
 >
 	<main class="wrap cms-page">

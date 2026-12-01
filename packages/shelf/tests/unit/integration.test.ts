@@ -12,6 +12,14 @@ describe("normalizeOptions", () => {
 		expect(cfg.disable404Route).toBe(false);
 		expect(cfg.links).toEqual({ about: "/about", privacy: "/privacy" });
 		expect(cfg.fonts).toBe(true);
+		expect(cfg.collection).toBe("books");
+		expect(cfg.fields).toEqual({ title: "title", content: "content" });
+	});
+
+	it("reads books from any EmDash collection and fields", () => {
+		const cfg = normalizeOptions({ collection: "posts", fields: { content: "body" } });
+		expect(cfg.collection).toBe("posts");
+		expect(cfg.fields).toEqual({ title: "title", content: "body" });
 	});
 
 	it("disables root CMS pages and 404 by default when mounted at a subpath", () => {
@@ -27,7 +35,7 @@ describe("normalizeOptions", () => {
 		expect(integration.name).toBe("@lukurauha/shelf");
 		expect(shelfPlugin()).toEqual({
 			id: "lukurauha-shelf",
-			version: "0.1.0",
+			version: "0.2.0",
 			format: "native",
 			entrypoint: "@lukurauha/shelf/plugin",
 			options: {},

@@ -58,10 +58,6 @@
 			"types": "./dist/plugin.d.ts",
 			"import": "./dist/plugin.js"
 		},
-		"./loader": {
-			"types": "./dist/loader.d.ts",
-			"import": "./dist/loader.js"
-		},
 		"./routes/*": "./src/routes/*",
 		"./components/*": "./src/components/*",
 		"./layouts/*": "./src/layouts/*",
@@ -76,9 +72,7 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
-		"marked": "18.3.0",
 		"motion": "14.14.0",
-		"sanitize-html": "2.18.2",
 		"zod": "4.6.7"
 	},
 	"peerDependencies": {
@@ -91,7 +85,6 @@
 	"devDependencies": {
 		"@astrojs/react": "7.1.9",
 		"@types/node": "24.19.4",
-		"@types/sanitize-html": "2.16.2",
 		"astro": "7.4.13",
 		"emdash": "1.6.0",
 		"react": "19.3.1",

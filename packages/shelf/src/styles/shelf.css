@@ -185,8 +185,9 @@
 	color: var(--muted);
 	cursor: default;
 }
-.shelf-menu-item.danger {
-	color: var(--danger);
+a.shelf-menu-item {
+	color: inherit;
+	text-decoration: none;
 }
 
 @media (max-width: 40rem) {
