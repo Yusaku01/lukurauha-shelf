@@ -1,4 +1,10 @@
 ---
+const strokes = [
+	"M138 40c6 1 8 -6 14 -5s7 8 14 5 9 -9 16 -6 8 7 15 4 11 -8 18 -4 10 6 18 1",
+	"M135 70c5 2 9 -5 15 -4s8 6 14 4 10 -8 17 -6 8 7 16 4 10 -6 15 -3",
+	"M137 100c6 1 8 -5 14 -4s9 7 16 4 9 -8 16 -5 10 5 17 1",
+];
+
 interface Props {
 	locale: "en" | "ja";
 }
@@ -6,278 +12,335 @@ interface Props {
 const { locale } = Astro.props;
 const label =
 	locale === "ja"
-		? "万年筆で三行を書いた紙が棚に入り、本になります。本の右側の溝が琥珀色に灯ります。"
-		: "A pen writes three lines. The sheet slips into the shelf and rises as a book, its right groove lighting up in amber.";
+		? "斜めから見た開いたノートに、万年筆が波線を三本引きます。白い光が引くと、しおりを挟んだ本が一冊現れます。"
+		: "Seen from the side, a fountain pen traces three wavy lines in an open notebook. The pages fade through white into a book with a ribbon bookmark.";
 const pauseLabel = locale === "ja" ? "アニメーションを一時停止" : "Pause animation";
-const wave = "M0 0 C12 0 14 -8 26 -8 S43 3 55 3 S71 -5 82 -5";
-const rows = [0, 22, 44];
+const playLabel = locale === "ja" ? "アニメーションを再生" : "Play animation";
 ---
 
-<div class="hero-anim-wrap">
-	<svg viewBox="0 0 480 320" role="img" aria-label={label} fill="none">
+<div class="hero-film" data-hero-film>
+	<svg class="frame" viewBox="0 0 480 320" role="img" aria-label={label}>
 		<defs>
-			<clipPath id="shelf-opening">
-				<rect width="480" height="248" />
-			</clipPath>
-			<rect
-				id="sheet"
-				x="180"
-				y="66"
-				width="120"
-				height="156"
-				rx="3"
-				fill="var(--sl-color-gray-6)"
-				stroke="var(--sl-color-gray-4)"
-				stroke-width="1.5"
-			/>
-			<path
-				id="wave"
-				d={wave}
-				pathLength="1"
-				stroke="var(--sl-color-white)"
-				stroke-width="2"
-				stroke-linecap="round"
-			/>
-			<g id="book">
-				<path
-					fill="var(--sl-color-white)"
-					d="M72 28H184A20 20 0 0 1 204 48V196A32 32 0 0 1 172 228H60A8 8 0 0 1 52 220V48A20 20 0 0 1 72 28Z"
-				/>
-				<path fill="var(--sl-color-bg)" d="M85 28H97V228H85Z" />
-				<path
-					fill="currentColor"
-					d="M204 67H176C150 67 131 86 131 112V228H143V112C143 94 158 79 176 79H204Z"
-				/>
-			</g>
+			<filter id="dry-ink" x="-3%" y="-5%" width="106%" height="110%">
+				<feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="7" />
+				<feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3 0 0 0 -.85" />
+				<feComposite in="SourceGraphic" operator="in" />
+			</filter>
+			<radialGradient id="paper-bloom">
+				<stop stop-color="white" stop-opacity=".84" />
+				<stop offset=".45" stop-color="white" stop-opacity=".42" />
+				<stop offset="1" stop-color="white" stop-opacity="0" />
+			</radialGradient>
 		</defs>
-		<g class="scene" clip-path="url(#shelf-opening)">
-			<g class="sheet">
-				<use href="#sheet" />
-				<g transform="translate(199 119)">
-					{rows.map((y, i) => (
-						<use
-							href="#wave"
-							class="ink"
-							y={y}
-							style={{
-								"--draw": "linear(0, 0 " + (4 + 13 * i) + "%, 1 " + (13 + 13 * i) + "%, 1)",
-							}}
-						/>
+		<ellipse
+			class="dusk"
+			cx="240"
+			cy="167"
+			rx="168"
+			ry="106"
+			fill="url(#paper-bloom)"
+			opacity="0"
+		/>
+		<g
+			class="manuscript"
+			opacity="0"
+			fill="none"
+			stroke="currentColor"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+		>
+			<g transform="matrix(.74 .085 -.31 .72 156 99)">
+				<!-- Both leaves bow towards the sewn hinge. Only the exposed page edges are inked. -->
+				<g class="contour" stroke-width="1.9">
+					<path d="M-39 4q38 -10 84 -10 39 -1 65 12 30 -17 78 -19 32 -2 65 -9l3 151q-27 8 -71 11 -49 3 -77 18 -25 -16 -61 -15 -49 -1 -86 9Z" />
+					<path d="M110 7q-3 44 -1 82t-1 67" />
+					<path d="m-42 9 -1 150q42 -11 90 -10 40 0 60 14 30 -15 80 -19 39 -3 73 -12l-1 -141" />
+					<path d="m-44 19 -3 145q46 -11 92 -9 41 0 60 13 6 2 12 -2 32 -14 70 -16 41 -3 76 -13l-1 -130" />
+				</g>
+				<g class="detail" stroke-width="1.25">
+					<path d="M104 22q-2 28 -1 50m0 8 .3 19m11 42 1 -28m1 -6 .3 -5M-31 153q20 -5 42 -6m117 11q23 -9 54 -12m12 -1 18 -2" />
+					<path d="M-29 12q19 -5 33 -6m5 -1 6 -.6M224 125l8 -1m2 -.5 4 -1M26 128l6 -.3m3 -.2 2 -.2" />
+					<path d="m94 129 2 7m1 -11 3 14m-1 -26 2 7m17 16 -2 7m6 -10 -2 6" />
+				</g>
+				<g stroke-width="2.8" class="ink" filter="url(#dry-ink)">
+					{strokes.map((d) => (
+						<path class="stroke" d={d} pathLength="1" />
 					))}
-					<g class="pen-row">
-						<g class="pen" style={{ "--wave": "path('" + wave + "')" }}>
-							<g transform="rotate(35)">
-								<path fill="var(--sl-color-white)" d="M0 0l-4 -10v-40a4 4 0 0 1 8 0v40Z" />
-								<path fill="var(--lamp)" d="m0 0 -2.4 -6h4.8Z" />
-							</g>
+				</g>
+				<g class="nib">
+					<!-- The nib touches the paper plane while the barrel tilts towards the viewer. -->
+					<g transform="matrix(1.288 -.152 .554 1.324 0 0)">
+						<g transform="rotate(33)" stroke-width="1.45">
+							<path d="M0 0q-2 -6 -5.2 -12l1.3 -7q3.8 -2 8 .2l1 7Z" />
+							<path d="m-.2 -.7 .2 -9" stroke-width=".95" />
+							<circle cy="-11" r="1.15" stroke-width=".9" />
+							<path d="m-3.5 -15 1.4 2.2m5 -2.6 -1.4 2.1" class="detail" stroke-width=".8" />
+							<path d="M-4 -19q-2 -6 -1.7 -12 .2 -3 1.4 -6m8.4 18q1.9 -5 1.5 -12l-1.3 -5.5M-5 -34q5 -2 10 0" />
+							<path d="M-4.4 -36q-1.5 -23 -.9 -51l.5 -16q.6 -5 4.7 -5t5 4.5q1.2 33 -.4 67" />
+							<path
+								d="M-4.6 -92q4 -1.8 9 .1m-6.8 6 -.3 19m-.1 5 -.2 8M-3 -101q1 -2 3.5 -2.2"
+								class="detail"
+								stroke-width=".95"
+							/>
 						</g>
 					</g>
 				</g>
 			</g>
-			<g class="bound">
-				<use href="#book" transform="translate(144 77) scale(.75)" />
+		</g>
+		<g transform="translate(43 -20) scale(.82 1.12)">
+			<g
+				class="book"
+				stroke="currentColor"
+				fill="none"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<g class="contour" stroke-width="1.55">
+					<!-- The rounded spine and the exposed page block share the same outer contour. -->
+					<path d="M165 108q2 -4 10 -6l104 -26q5 -1 10 1l14 5" />
+					<path d="M165 108q12 -4 24 5l.8 132q-10 -8 -24 -9 -1 -60 -.8 -128Z" />
+					<path d="M189 113q55 -15 117 -30 4 -1 4 3l.3 125q0 4 -3.5 5 -62 15 -117 29" />
+					<path d="M169 106q10 -2 19 4l115 -28q-7 -5 -15 -4" stroke-width="1.1" />
+				</g>
+				<g class="detail" stroke-width="1.05">
+					<path d="M196 115q-1 48 .1 100m.2 9 .2 12M173 118q-.6 21 -.1 39m0 51 .3 15" />
+					<path d="m192 107 46 -12m4 -1 11 -2.5m8 -2 18 -4.4M201 103l41 -10m24 -5 15 -3.8" />
+					<path d="M167 132q3 -2 6 -.2m-5.8 2.4 3.2 -.6M168 212q3 -1.7 5.9 -.1m-5.1 2.4 3.5 -.4" />
+					<!-- A handful of crossing threads in the worn corner suggest book cloth. -->
+					<path d="m279 212 4 -2m.8 1 12 -5m-12 7 15 -6m-12 7 10 -4m-8 -4 3 7m.1 -9 2.8 7m.6 -7 1.7 4m-14 5 2 3" />
+				</g>
+				<path
+					d="m261 87.5 7.6 -1.8q3 1.8 5 4.8l.4 21 -4.3 -2.8 -3.6 5.7 -.6 -22q-1.8 -3 -4.5 -4.9Z"
+					stroke-width="1.35"
+				/>
+				<path d="m268 94 .5 10" class="detail" stroke-width=".9" />
 			</g>
 		</g>
-		<path class="scene" d="M78 248h324" stroke="var(--sl-color-gray-4)" stroke-width="1.5" />
-		<g class="still" color="var(--lamp)">
-			<g transform="translate(-94 17)">
-				<use href="#sheet" />
-				{rows.map((y) => (
-					<use href="#wave" x="199" y={119 + y} />
-				))}
-			</g>
-			<path d="M218 161h44" stroke="var(--sl-color-gray-4)" stroke-width="1.5" />
-			<use href="#book" transform="translate(234 61) scale(.78)" />
-		</g>
+		<ellipse
+			class="paper-light"
+			cx="240"
+			cy="167"
+			rx="238"
+			ry="150"
+			fill="url(#paper-bloom)"
+			opacity="0"
+		/>
 	</svg>
-	<label class="control">
-		<input type="checkbox" aria-label={pauseLabel} />
-		<svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+	<button
+		type="button"
+		class="control"
+		aria-label={pauseLabel}
+		data-play={playLabel}
+		data-pause={pauseLabel}
+		hidden
+	>
+		<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor">
 			<path class="pause" d="M4 3h2.5v10H4zm5.5 0H12v10H9.5z" />
 			<path class="play" d="m5 3 8 5-8 5z" />
 		</svg>
-	</label>
+	</button>
 </div>
 
+<script>
+	const position = (offset: number, x: number, y: number) => ({
+		offset,
+		transform: `translate(${x}px, ${y}px)`,
+	});
+
+	for (const film of document.querySelectorAll<HTMLElement>("[data-hero-film]")) {
+		const control = film.querySelector<HTMLButtonElement>(".control")!;
+		const paths = [...film.querySelectorAll<SVGPathElement>(".stroke")];
+		const nib = film.querySelector<SVGGElement>(".nib")!;
+		const animations: Animation[] = [];
+		const cycle = { duration: 16_000, iterations: Infinity, fill: "both" } as const;
+		const animate = (element: Element, frames: Keyframe[]) => {
+			animations.push(element.animate(frames, cycle));
+		};
+		const fade = (selector: string, stops: [number, number][]) =>
+			animate(
+				film.querySelector(selector)!,
+				stops.map(([offset, opacity]) => ({
+					offset,
+					opacity,
+					easing: "ease-in-out",
+				})),
+			);
+
+		// All offsets share one clock. Travel between strokes takes time but leaves no ink.
+		const lengths = paths.map((path) => path.getTotalLength());
+		const totalInk = lengths.reduce((sum, length) => sum + length, 0);
+		const motion: Keyframe[] = [];
+		let time = 0.065;
+		let previous: DOMPoint | undefined;
+		paths.forEach((path, index) => {
+			const length = lengths[index]!;
+			const start = path.getPointAtLength(0);
+			if (previous) {
+				const lift = 0.037;
+				for (let step = 1; step < 24; step++) {
+					const t = step / 24;
+					const blend = t * t * (3 - 2 * t);
+					const x = previous.x + (start.x - previous.x) * blend;
+					const y = previous.y + (start.y - previous.y) * blend - 12 * Math.sin(Math.PI * blend);
+					motion.push(position(time + lift * t, x, y));
+				}
+				time += lift;
+			} else {
+				motion.push(position(0, start.x + 3, start.y - 9));
+			}
+			const duration = (0.36 * length) / totalInk;
+			const ink: Keyframe[] = [
+				{ offset: 0, strokeDashoffset: "1", opacity: 0 },
+				{ offset: time, strokeDashoffset: "1", opacity: 0 },
+			];
+			const steps = Math.ceil(length);
+			for (let i = 0; i <= steps; i++) {
+				const t = i / steps;
+				const progress = t * t * (3 - 2 * t);
+				const offset = time + duration * t;
+				const point = path.getPointAtLength(length * progress);
+				motion.push(position(offset, point.x, point.y));
+				ink.push({ offset, strokeDashoffset: String(1 - progress), opacity: 1 });
+			}
+			ink.push({ offset: 1, strokeDashoffset: "0", opacity: 1 });
+			animate(path, ink);
+			previous = path.getPointAtLength(length);
+			time += duration;
+		});
+		if (previous) motion.push(position(time + 0.035, previous.x + 8, previous.y - 15));
+		animate(nib, motion);
+		fade(".nib", [
+			[0, 1],
+			[time, 1],
+			[time + 0.035, 0],
+			[1, 0],
+		]);
+		fade(".manuscript", [
+			[0, 0],
+			[0.06, 1],
+			[0.61, 1],
+			[0.66, 0],
+			[1, 0],
+		]);
+		animate(film.querySelector(".book")!, [
+			{ offset: 0, transform: "translateY(15px)" },
+			{ offset: 0.62, transform: "translateY(15px)", easing: "ease-out" },
+			{ offset: 0.75, transform: "translateY(0)" },
+			{ offset: 1, transform: "translateY(0)" },
+		]);
+		fade(".book", [
+			[0, 0],
+			[0.62, 0],
+			[0.68, 1],
+			[0.89, 1],
+			[0.99, 0],
+			[1, 0],
+		]);
+		fade(".dusk", [
+			[0, 0.66],
+			[0.075, 0],
+			[0.89, 0],
+			[0.99, 0.66],
+			[1, 0.66],
+		]);
+		fade(".paper-light", [
+			[0, 0],
+			[0.56, 0],
+			[0.64, 0.34],
+			[0.73, 0],
+			[1, 0],
+		]);
+
+		const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+		let paused = false;
+		function syncPlayback() {
+			for (const animation of animations) {
+				if (paused || reducedMotion.matches || document.hidden) animation.pause();
+				else animation.play();
+			}
+			control.hidden = reducedMotion.matches;
+			control.setAttribute("aria-label", (paused ? control.dataset.play : control.dataset.pause)!);
+			control.toggleAttribute("data-paused", paused);
+		}
+		control.addEventListener("click", () => {
+			paused = !paused;
+			syncPlayback();
+		});
+		reducedMotion.addEventListener("change", syncPlayback);
+		document.addEventListener("visibilitychange", syncPlayback);
+		syncPlayback();
+	}
+</script>
+
 <style>
-	.hero-anim-wrap {
+	.hero-film {
 		position: relative;
-		width: 100%;
-		max-width: 480px;
-		--cycle: 9.6s;
+		width: min(100%, 480px);
+		isolation: isolate;
+		color: #c8c8c8;
 	}
-	svg {
+	:global([data-theme="light"]) .hero-film {
+		color: #4c4c4c;
+	}
+	.contour {
+		opacity: 0.9;
+	}
+	.detail {
+		opacity: 0.53;
+	}
+	.ink {
+		opacity: 0.87;
+	}
+	.frame {
 		display: block;
 		width: 100%;
+		height: auto;
 	}
-	.still,
-	.play,
-	.control:has(:checked) .pause {
-		display: none;
+	.dusk {
+		filter: brightness(0);
 	}
-	.control:has(:checked) .play {
-		display: block;
+	.stroke {
+		stroke-dasharray: 1;
 	}
 	.control {
 		position: absolute;
-		bottom: 4%;
-		right: 6%;
-		width: 32px;
-		height: 32px;
+		right: 5%;
+		bottom: 3%;
 		display: grid;
 		place-items: center;
-		color: var(--sl-color-white);
-	}
-	.control svg {
-		width: 12px;
-		opacity: 0.65;
-	}
-	.control input {
-		position: absolute;
-		inset: 0;
-		margin: 0;
-		opacity: 0;
+		width: 2.5rem;
+		height: 2.5rem;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		color: var(--sl-color-gray-3);
+		background: transparent;
 		cursor: pointer;
 	}
-	.control:has(:focus-visible) {
+	.control:focus-visible {
 		outline: 2px solid currentColor;
-		border-radius: 50%;
+		outline-offset: 2px;
 	}
-	.sheet {
-		animation: file var(--cycle) ease-in-out infinite;
+	.control[hidden],
+	.play,
+	.control[data-paused] .pause {
+		display: none;
 	}
-	.ink {
-		stroke-dasharray: 1;
-		animation: write var(--cycle) var(--draw) infinite;
-	}
-	.pen {
-		offset-path: var(--wave);
-		offset-anchor: 0 0;
-		offset-rotate: 0deg;
-		animation: trace var(--cycle) linear infinite;
-	}
-	.pen-row {
-		animation: lift var(--cycle) ease-in-out infinite;
-	}
-	.bound {
-		animation: rise var(--cycle) ease-in-out infinite;
-	}
-	.hero-anim-wrap:has(:checked) .scene * {
-		animation-play-state: paused;
-	}
-	@keyframes write {
-		from {
-			stroke-dashoffset: 1;
-			visibility: hidden;
-		}
-		to {
-			stroke-dashoffset: 0;
-			visibility: visible;
-		}
-	}
-	@keyframes trace {
-		0%,
-		4%,
-		17%,
-		30%,
-		100% {
-			offset-distance: 0%;
-		}
-		13%,
-		26%,
-		39%,
-		98% {
-			offset-distance: 100%;
-		}
-	}
-	@keyframes lift {
-		0%,
-		100% {
-			opacity: 0;
-			transform: translateY(-6px);
-		}
-		4%,
-		13% {
-			opacity: 1;
-			transform: none;
-		}
-		15% {
-			transform: translateY(-8px);
-		}
-		17%,
-		26% {
-			transform: translateY(22px);
-		}
-		28% {
-			transform: translateY(14px);
-		}
-		30%,
-		39% {
-			opacity: 1;
-			transform: translateY(44px);
-		}
-		44%,
-		99% {
-			opacity: 0;
-			transform: translateY(32px);
-		}
-	}
-	@keyframes file {
-		0%,
-		98% {
-			opacity: 0;
-		}
-		4%,
-		45% {
-			opacity: 1;
-			transform: none;
-		}
-		57% {
-			opacity: 1;
-			transform: translateY(184px);
-		}
-		58%,
-		97% {
-			opacity: 0;
-			transform: translateY(184px);
-		}
-		98%,
-		100% {
-			transform: none;
-			opacity: 0;
-		}
-	}
-	@keyframes rise {
-		0%,
-		57% {
-			transform: translateY(152px);
-			color: var(--sl-color-bg);
-		}
-		69% {
-			transform: none;
-			color: var(--sl-color-bg);
-		}
-		75%,
-		94% {
-			color: var(--lamp);
-			opacity: 1;
-		}
-		100% {
-			transform: none;
-			color: var(--lamp);
-			opacity: 0;
-		}
+	.control[data-paused] .play {
+		display: block;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.scene,
+		.manuscript,
+		.dusk,
+		.paper-light {
+			opacity: 0 !important;
+		}
 		.control {
 			display: none;
 		}
-		.still {
-			display: inline;
-		}
-		.scene * {
-			animation: none;
+		.book {
+			opacity: 1 !important;
+			transform: none !important;
 		}
 	}
 </style>

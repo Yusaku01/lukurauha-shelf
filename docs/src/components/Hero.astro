@@ -97,7 +97,6 @@ const cmd = "pnpm create lukurauha-shelf my-shelf";
 	</div>
 
 	<div class="lp-hero-visual">
-		<div class="lp-hero-glow" aria-hidden="true"></div>
 		<HeroAnimation locale={locale} />
 	</div>
 </section>
@@ -277,25 +276,6 @@ const cmd = "pnpm create lukurauha-shelf my-shelf";
 		min-width: 0;
 		display: grid;
 		place-items: center;
-	}
-
-	.lp-hero-glow {
-		position: absolute;
-		inset: 4% 8%;
-		border-radius: 999px;
-		background: radial-gradient(
-			closest-side,
-			color-mix(in oklab, var(--lamp) 18%, transparent),
-			transparent
-		);
-		filter: blur(28px);
-		pointer-events: none;
-		z-index: 0;
-	}
-
-	.lp-hero-visual :global(.hero-anim-wrap) {
-		position: relative;
-		z-index: 1;
 	}
 
 	@media (max-width: 56rem) {
