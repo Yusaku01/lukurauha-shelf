@@ -1,12 +1,14 @@
 # lukurauha-shelf — notes for coding agents
 
 - UI invariants ([README.md](README.md)): keep "page one first" (no confirmation screens before reading), one primary action per screen, and colours/type/motion in `packages/shelf/src/styles/tokens.css`. Check light/dark themes, 390 px width, keyboard page turning, and `prefers-reduced-motion`.
-- Workspace: `packages/shelf` (`@lukurauha/shelf`: Astro integration, EmDash native plugin, Live Content Layer loader, routes, components, styles, canonical `seed/seed.json`, synced `docs/`), `packages/create-lukurauha-shelf` (zero-dependency scaffolder CLI), `demos/shelf` (local dev and E2E app), `docs` (`shelf.lukurauha.me` Starlight site on Cloudflare Workers Static Assets + `llms*.txt`), `assets/brand` (SVG masters and brand rules).
+- Workspace: `packages/shelf` (`@lukurauha/shelf`: Astro integration, EmDash native plugin, routes, components, styles, canonical `seed/seed.json`, synced `docs/`), `packages/create-lukurauha-shelf` (zero-dependency scaffolder CLI), `demos/shelf` (local dev and E2E app), `docs` (`shelf.lukurauha.me` Starlight site on Cloudflare Workers Static Assets + `llms*.txt`), `assets/brand` (SVG masters and brand rules).
 - Architecture & security invariants:
-  - Full server-first SSR: books live per authenticated user (`${userId}:${bookId}`) in EmDash plugin storage (`lukurauha-shelf`). NEVER put books in EmDash public collections or `emdash.storage` media (`/_emdash/api/media/file/[...key]` serves arbitrary non-`backups/`/`transfers/` keys without auth).
-  - Markdown/text/HTML conversion and sanitization (`marked` + `sanitize-html`) run strictly on the server. NEVER import `convert.ts` into client `<script>` blocks (only `client-meta.ts` is client-safe).
+  - Books live as entries in an EmDash collection (`books` by default, configurable via `collection` and `fields` options). The reader serves Portable Text at `/read/<slug>/` via EmDash's `<PortableText>` and honors EmDash preview tokens for drafts.
+  - The EmDash native plugin (`lukurauha-shelf`) stores only per-reader reading progress (`${userId}:${entryId}` → `progress`, `openedAt`). NEVER put reading progress or other per-reader state in EmDash collections or `emdash.storage` media (`/_emdash/api/media/file/[...key]` serves arbitrary non-`backups/`/`transfers/` keys without auth).
+  - Shelf import converts `.md` and `.txt` in the browser via `emdash/client` (`markdownToPortableText`, plain text split into paragraph blocks) and creates drafts through EmDash's content API; EmDash validates and renders Portable Text.
   - Astro scoped `<style>` does not reach nodes across component boundaries unless `:global(...)` or imported CSS is used.
   - UI defaults to `"en"` with a `"ja"` switch stored in `lukurauha-locale` and `emdash-locale` cookies.
+- Code style: **no code comments anywhere in the repository.** Express intent through design, architecture, module boundaries, and naming instead; comments tend to become excuses that justify an implementation, and deciding which ones are truly essential is hard. Reserve prose for things meant to be read: docs, READMEs, UI copy, changesets, and public API type docs surfaced in editors (such as option JSDoc in `packages/shelf/src/options.ts`).
 - Verification from repo root (Node.js 24+, pnpm):
   - `pnpm build:packages` — build packages (required before `pnpm dev` or `pnpm test:e2e` on a fresh checkout).
   - `pnpm sync:docs` — sync `packages/shelf/docs/`, `seed.json`, and `DEFAULT_SHELF_VERSION`.

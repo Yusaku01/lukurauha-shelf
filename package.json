@@ -2,7 +2,7 @@
 	"name": "lukurauha-shelf-workspace",
 	"private": true,
 	"type": "module",
-	"description": "Turn long Markdown, text, and HTML into a quiet, paged reading shelf. Built with Astro and EmDash.",
+	"description": "Turn long Markdown and plain text into a quiet, paged reading shelf. Built with Astro and EmDash.",
 	"license": "MIT",
 	"author": {
 		"name": "Yusaku Nagatani",

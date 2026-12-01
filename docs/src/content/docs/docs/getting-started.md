@@ -16,8 +16,8 @@ Requires Node.js 24+ and pnpm.
    pnpm dev
    ```
 
-2. Open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/`. This creates the dev account, finishes setup, signs you in, and opens `/`.
-3. Add a `.md`, `.txt`, or `.html` file or paste text. Page one opens right away; select **Shelf** to confirm the cover appears on `/`.
+2. Open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/`. This creates the dev account, applies `seed/seed.json` (creating the `books` collection and `/about` and `/privacy` pages), signs you in, and opens `/`.
+3. Add a `.md` or `.txt` file, paste text, or select **Write in the EmDash editor**. Page one opens right away as a draft; select **Shelf** to see it under **Your drafts**, or select **Edit** to publish it in EmDash so it appears on the public shelf.
 
 | Command      | Purpose                                               |
 | ------------ | ----------------------------------------------------- |
@@ -36,7 +36,7 @@ Requires Astro 7+, EmDash 1.6+, `@astrojs/react` 7+, and React 19+.
    pnpm add @lukurauha/shelf
    ```
 
-2. Add `shelfPlugin()` and `lukurauhaShelf()` to `astro.config.mjs` (set `basePath` to mount under a sub-path):
+2. Add `shelfPlugin()` and `lukurauhaShelf()` to `astro.config.mjs`. Set `basePath` to mount under a sub-path, or set `collection` and `fields` to read an existing EmDash collection (see [Customizing](/docs/customizing/)).
 
    ```js title="astro.config.mjs" ins={3,14,16-18}
    import react from "@astrojs/react";
@@ -61,17 +61,29 @@ Requires Astro 7+, EmDash 1.6+, `@astrojs/react` 7+, and React 19+.
    });
    ```
 
-3. Optional: to query user books via Astro's Live Content Layer, register `shelfBooks` in `src/live.config.ts`:
+3. Keep EmDash's standard `_emdash` collection in `src/live.config.ts` (no shelf-specific loader is needed):
 
    ```ts title="src/live.config.ts"
-   import { shelfBooksLoader } from "@lukurauha/shelf/loader";
    import { defineLiveCollection } from "astro:content";
    import { emdashLoader } from "emdash/runtime";
 
    export const collections = {
    	_emdash: defineLiveCollection({ loader: emdashLoader() }),
-   	shelfBooks: defineLiveCollection({ loader: shelfBooksLoader() }),
    };
    ```
+
+4. Make sure the configured collection exists in EmDash (`books` by default). Create it in `/_emdash/admin` or apply `@lukurauha/shelf/seed`, or point `collection` at an existing collection such as `posts`:
+   - Fields: a required `string` title field (`title` by default) and a `portableText` body field (`content` by default).
+   - Supports: `drafts` and `preview` (optionally `revisions` and `seo`).
+   - URL pattern: `/read/{slug}` — or `<basePath>/read/{slug}` (for example `/shelf/read/{slug}`) when `basePath` is set, so EmDash's Preview button opens the shelf reader.
+
+## Upgrading from 0.2
+
+Books now live in an EmDash collection instead of plugin storage, and `@lukurauha/shelf/loader` was removed. When upgrading an existing site:
+
+1. Remove `shelfBooks` and `shelfBooksLoader` from `src/live.config.ts`, leaving only `_emdash`.
+2. Add the `books` collection in `/_emdash/admin` (as described in step 4 above), or configure `collection` and `fields` to use an existing collection.
+3. Re-add any books you want to keep as collection entries; books stored by the previous plugin are not migrated automatically.
+4. Review site access: published books are public without signing in. Leave books as drafts or put Cloudflare Access in front of the site if it should stay private.
 
 Ready to deploy? Continue to [Self-hosting](/docs/self-hosting/).

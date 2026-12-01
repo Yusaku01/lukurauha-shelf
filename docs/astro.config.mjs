@@ -48,7 +48,7 @@ export default defineConfig({
 		starlight({
 			title: "lukurauha shelf",
 			description:
-				"Turn long Markdown, text, and HTML into a quiet, paged reading shelf. Built with Astro and EmDash.",
+				"Turn long Markdown and plain text into a quiet, paged reading shelf. Built with Astro and EmDash.",
 			disable404Route: true,
 			routeMiddleware: "./src/route-middleware.ts",
 			defaultLocale: "root",

@@ -133,7 +133,7 @@
 								{
 									"_type": "span",
 									"_key": "b3s",
-									"text": "Sign in and choose a Markdown, plain text, or HTML file to open straight to page one. You can also paste text or drop a file anywhere on the page.",
+									"text": "Published books on the shelf are open to read right away. Signed-in writers (Contributor role or higher) can also choose or drop a Markdown or plain text file, paste text, or write directly in the EmDash editor to create a draft and open straight to page one.",
 									"marks": []
 								}
 							]
@@ -147,7 +147,7 @@
 								{
 									"_type": "span",
 									"_key": "b4s",
-									"text": "Open \"Aa\" while reading to adjust text size, typeface, line spacing, and paper tone. Added books and your reading position are saved on this site's server, so you can sign in with the same account on another device and pick up where you left off.",
+									"text": "Open \"Aa\" while reading to adjust text size, typeface, line spacing, and paper tone. Your reading position is saved in this browser, and signing in saves it to your account so you can pick up where you left off on another device.",
 									"marks": []
 								}
 							]
@@ -175,7 +175,7 @@
 								{
 									"_type": "span",
 									"_key": "b6s",
-									"text": "To use the shelf, sign in with an account on this server. Accounts are issued by whoever set up and runs this server, not by the lukurauha shelf developers, so ask this server's operator. If you set up this server yourself, you are the operator.",
+									"text": "You can read published books without signing in. Sign in with an account on this server to sync your reading position across devices, or (with Contributor access or higher) to add and edit books. Accounts are issued by whoever runs this server, not by the lukurauha shelf developers, so ask this server's operator. If you set up this server yourself, you are the operator.",
 									"marks": []
 								}
 							]
@@ -261,7 +261,7 @@
 								{
 									"_type": "span",
 									"_key": "b3s",
-									"text": "サインインして Markdown・テキスト・HTML のファイルを選ぶと、そのまま一ページ目が開きます。文章の貼り付けや、画面へのドロップでも追加できます。",
+									"text": "本棚に公開された本は、そのまま開いて一ページずつ読めます。寄稿者（Contributor）以上の権限でサインインすると、Markdown かテキストのファイルを選ぶ、文章を貼り付ける、画面へドロップする、または EmDash のエディタで書いて下書きを作り、すぐに一ページ目を開けます。",
 									"marks": []
 								}
 							]
@@ -275,7 +275,7 @@
 								{
 									"_type": "span",
 									"_key": "b4s",
-									"text": "読む画面の「Aa」から、文字の大きさ、書体、行間、紙を変えられます。追加した本と読んだ位置は、このサイトのサーバーに保存します。同じアカウントでサインインすれば、別の端末でも続きから読めます。",
+									"text": "読む画面の「Aa」から、文字の大きさ、書体、行間、紙を変えられます。読んだ位置はこのブラウザに保存され、サインインするとアカウントにも保存されるため、別の端末でも続きから読めます。",
 									"marks": []
 								}
 							]
@@ -303,7 +303,7 @@
 								{
 									"_type": "span",
 									"_key": "b6s",
-									"text": "本棚を使うには、このサーバーのアカウントでサインインします。アカウントは、このサーバーを立てて運営している人が発行します。lukurauha shelf の開発者ではなく、このサーバーの運営者に頼んでください。自分でサーバーを立てた場合は、あなたが運営者です。",
+									"text": "公開された本はサインインせずに読めます。別の端末で続きから読む場合や、寄稿者以上の権限で本を追加して編集する場合は、このサーバーのアカウントでサインインします。アカウントは、このサーバーを立てて運営している人が発行します。lukurauha shelf の開発者ではなく、このサーバーを運営する人に頼んでください。自分でサーバーを立てた場合は、あなたが運営者です。",
 									"marks": []
 								}
 							]
@@ -328,7 +328,7 @@
 								{
 									"_type": "span",
 									"_key": "b0s",
-									"text": "Added books are saved on this site's server under your signed-in account. Your browser stores only display settings and cookies for sign-in and language preference.",
+									"text": "Books on this site are managed as entries in EmDash, and published books are public. Your reading position is saved in this browser and, when signed in, to your account on the server. Display settings stay in this browser.",
 									"marks": []
 								}
 							]
@@ -356,7 +356,7 @@
 								{
 									"_type": "span",
 									"_key": "b2s",
-									"text": "When you add a book, the server stores the original text, title, format (Markdown, plain text, or HTML), and byte size, along with created, updated, and last-opened timestamps and your reading position. Limits are 900 KB (UTF-8 bytes) per book and 500 books per account.",
+									"text": "Books are stored as EmDash collection entries with their title, body (Portable Text), publication status, author, and timestamps. Files and pasted text imported from the shelf UI are limited to 900 KB (UTF-8 bytes) and saved as drafts until published in EmDash.",
 									"marks": []
 								}
 							]
@@ -370,7 +370,7 @@
 								{
 									"_type": "span",
 									"_key": "b3s",
-									"text": "Your sign-in email address and passkey credentials are also stored in the server database.",
+									"text": "When you are signed in, the server also stores your reading position and last-opened time per book (up to 5,000 records per account), along with your sign-in email address and passkey credentials.",
 									"marks": []
 								}
 							]
@@ -384,7 +384,7 @@
 								{
 									"_type": "span",
 									"_key": "b4s",
-									"text": "Who can see your books",
+									"text": "Who can see books and reading data",
 									"marks": []
 								}
 							]
@@ -398,7 +398,7 @@
 								{
 									"_type": "span",
 									"_key": "b5s",
-									"text": "Books are stored separately per account. They never appear on other users' shelves, public pages, or site search, and other users cannot view your books through the app or API.",
+									"text": "Published books are public on this site and can be read without signing in. Drafts do not appear on the public shelf; they open only through an EmDash preview link or in the EmDash admin.",
 									"marks": []
 								}
 							]
@@ -412,7 +412,7 @@
 								{
 									"_type": "span",
 									"_key": "b6s",
-									"text": "However, the server operator has direct access to the database and is technically able to read stored books.",
+									"text": "EmDash roles apply across the site: Contributor and above can create and read drafts, Author and above can edit and publish their own books, and Editor and above can edit any book. A book cannot be kept private to a single user on a shared server. Your reading position on the server is tied to your account and not shown to other users, though the server operator has direct access to the database.",
 									"marks": []
 								}
 							]
@@ -440,7 +440,7 @@
 								{
 									"_type": "span",
 									"_key": "b8s",
-									"text": "Your \"Site theme\" choice in Settings and reader display settings (text size, typeface, line spacing, and paper) are stored only in your browser's localStorage and are never sent to the server.",
+									"text": "Your reading position, your \"Site theme\" choice in Settings, and reader display settings (text size, typeface, line spacing, and paper) are stored in your browser's localStorage. Display settings are never sent to the server; when you are signed in, reading position syncs with your account and the newer position wins.",
 									"marks": []
 								}
 							]
@@ -468,7 +468,7 @@
 								{
 									"_type": "span",
 									"_key": "b10s",
-									"text": "Deletion and recovery",
+									"text": "Editing, deletion, and signing out",
 									"marks": []
 								}
 							]
@@ -482,7 +482,7 @@
 								{
 									"_type": "span",
 									"_key": "b11s",
-									"text": "On the shelf, open \"…\" on a book and choose \"Delete\" to remove its text and record from the server after confirmation. In Settings, open \"Delete books stored on this server\" and choose \"Delete all books on server\" to remove every book in your account.",
+									"text": "Users with edit permissions can edit, unpublish, or delete books in the EmDash admin. Choosing \"Sign out\" in Settings only signs out this browser; it does not delete books, your account's reading records, or your browser's display settings.",
 									"marks": []
 								}
 							]
@@ -490,13 +490,13 @@
 						{
 							"_type": "block",
 							"_key": "b12",
-							"style": "normal",
+							"style": "h2",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
 									"_key": "b12s",
-									"text": "There is no trash or restore feature, so books deleted from the app cannot be recovered. Choosing \"Sign out\" in Settings only signs out this browser; it does not delete your books on the server or your browser display settings.",
+									"text": "Server operation",
 									"marks": []
 								}
 							]
@@ -504,13 +504,13 @@
 						{
 							"_type": "block",
 							"_key": "b13",
-							"style": "h2",
+							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
 									"_key": "b13s",
-									"text": "Server operation",
+									"text": "Backup policies, site shutdown handling, and contact details are set by the server operator. Even after a book is deleted in EmDash, older copies may remain in server backups.",
 									"marks": []
 								}
 							]
@@ -524,20 +524,6 @@
 								{
 									"_type": "span",
 									"_key": "b14s",
-									"text": "Backup policies, site shutdown handling, and contact details are set by the server operator. Even after you delete a book in the app, older copies may remain in server backups.",
-									"marks": []
-								}
-							]
-						},
-						{
-							"_type": "block",
-							"_key": "b15",
-							"style": "normal",
-							"markDefs": [],
-							"children": [
-								{
-									"_type": "span",
-									"_key": "b15s",
 									"text": "If you have questions about server operations or account management, contact the server operator.",
 									"marks": []
 								}
@@ -564,7 +550,7 @@
 								{
 									"_type": "span",
 									"_key": "b0s",
-									"text": "追加した本は、サインインしたアカウントごとにこのサイトのサーバーへ保存します。端末のブラウザには、表示設定とサインイン・表示言語用の Cookie だけを置きます。",
+									"text": "このサイトの本は EmDash のエントリーとして管理し、公開された本はだれでも読めます。読んだ位置はこのブラウザに保存され、サインインしている場合はサーバーのアカウントにも保存します。表示設定はこのブラウザだけに置きます。",
 									"marks": []
 								}
 							]
@@ -592,7 +578,7 @@
 								{
 									"_type": "span",
 									"_key": "b2s",
-									"text": "本を追加すると、元の本文、題名、形式（Markdown・テキスト・HTML）とデータの大きさをサーバーに保存します。あわせて、追加した日時、更新した日時、最後に開いた日時、読んだ位置も記録します。上限は 1 冊あたり 900 KB（UTF-8 のバイト数）、1 つのアカウントで 500 冊までです。",
+									"text": "本は EmDash のコレクションのエントリーとして、題名、本文（Portable Text）、公開状態、作成者、日時をサーバーに保存します。本棚からファイルや貼り付けで取りこめる大きさは 900 KB（UTF-8 のバイト数）までで、取りこんだ本は EmDash で公開するまで下書きとして保存します。",
 									"marks": []
 								}
 							]
@@ -606,7 +592,7 @@
 								{
 									"_type": "span",
 									"_key": "b3s",
-									"text": "このほか、サインインに使うメールアドレスやパスキーの認証情報もサーバーのデータベースに保存します。",
+									"text": "サインインしている場合は、本ごとの読んだ位置と最後に開いた日時（1 アカウントあたり 5,000 件まで）もサーバーに保存します。このほか、サインインに使うメールアドレスやパスキーの認証情報もサーバーのデータベースに保存します。",
 									"marks": []
 								}
 							]
@@ -634,7 +620,7 @@
 								{
 									"_type": "span",
 									"_key": "b5s",
-									"text": "本はアカウントごとに分けて管理します。ほかの利用者の本棚、公開ページ、サイト内検索には出ません。ほかの利用者が、アプリや API からあなたの本を見ることはできません。",
+									"text": "公開された本はこのサイトで公開され、サインインせずに読めます。下書きは公開の本棚には出ず、EmDash のプレビューリンクか管理画面から開きます。",
 									"marks": []
 								}
 							]
@@ -648,7 +634,7 @@
 								{
 									"_type": "span",
 									"_key": "b6s",
-									"text": "ただし、サーバーを運営する人はデータベースを直接開けるため、保存された本を技術的に読める立場にあります。",
+									"text": "EmDash の権限はサイト全体に効きます。寄稿者（Contributor）以上は下書きの作成と閲覧、投稿者（Author）以上は自分の本の編集と公開、編集者（Editor）以上はすべての本の編集ができます。同じサーバーの中で、1 人だけに非公開の本を持つことはできません。サーバーに保存した読んだ位置はアカウントごとに分けて管理し、ほかの利用者には見せませんが、サーバーを運営する人はデータベースを直接開ける立場にあります。",
 									"marks": []
 								}
 							]
@@ -676,7 +662,7 @@
 								{
 									"_type": "span",
 									"_key": "b8s",
-									"text": "設定の「サイトのテーマ」と、読む画面の表示設定（文字の大きさ、書体、行間、紙）は、端末のブラウザにだけ保存します。ブラウザの保存領域（localStorage）に置き、サーバーには送りません。",
+									"text": "読んだ位置、設定の「サイトのテーマ」、読む画面の表示設定（文字の大きさ、書体、行間、紙）は、このブラウザの保存領域（localStorage）に置きます。表示設定はサーバーに送りません。サインインしている場合、読んだ位置はサーバーのアカウントと合わせられ、新しい方の位置が残ります。",
 									"marks": []
 								}
 							]
@@ -690,7 +676,7 @@
 								{
 									"_type": "span",
 									"_key": "b9s",
-									"text": "サインイン状態を保つための Cookie と、表示言語の設定（lukurauha-locale / emdash-locale）はブラウザの Cookie に保存し、このサイトへの通信で使います。",
+									"text": "サインイン状態を保つための Cookie と、表示言語の設定（lukurauha-locale と emdash-locale）はブラウザの Cookie に保存し、このサイトへの通信で使います。",
 									"marks": []
 								}
 							]
@@ -704,7 +690,7 @@
 								{
 									"_type": "span",
 									"_key": "b10s",
-									"text": "削除と復元",
+									"text": "編集、削除、サインアウト",
 									"marks": []
 								}
 							]
@@ -718,7 +704,7 @@
 								{
 									"_type": "span",
 									"_key": "b11s",
-									"text": "本棚で各本の「…」から「削除」を選ぶと、確認のあとサーバーからその本の本文と記録を消します。設定の「サーバーに預けた本を消す」から「サーバーの本をすべて削除」を選ぶと、そのアカウントの本をすべて消します。",
+									"text": "編集権限のある利用者は、EmDash の管理画面から本の編集、非公開化、削除ができます。設定の「サインアウト」はそのブラウザからサインアウトするだけで、サーバーの本や読んだ位置、ブラウザの表示設定は消えません。",
 									"marks": []
 								}
 							]
@@ -726,13 +712,13 @@
 						{
 							"_type": "block",
 							"_key": "b12",
-							"style": "normal",
+							"style": "h2",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
 									"_key": "b12s",
-									"text": "ゴミ箱や復元機能はなく、アプリから消した本は元に戻せません。設定の「サインアウト」はその端末からサインアウトするだけで、サーバーの本やブラウザの表示設定は消えません。",
+									"text": "サーバーの運営について",
 									"marks": []
 								}
 							]
@@ -740,13 +726,13 @@
 						{
 							"_type": "block",
 							"_key": "b13",
-							"style": "h2",
+							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
 									"_key": "b13s",
-									"text": "サーバーの運営について",
+									"text": "バックアップの方針、サイトを閉じるときの扱い、問い合わせ先は、サーバーを運営する人が決めます。管理画面から本を消しても、運営側のバックアップに過去のデータが残る場合があります。",
 									"marks": []
 								}
 							]
@@ -760,20 +746,6 @@
 								{
 									"_type": "span",
 									"_key": "b14s",
-									"text": "バックアップの方針、サイトを閉じるときの扱い、問い合わせ先は、サーバーを運営する人が決めます。アプリから本を消しても、運営側のバックアップに過去のデータが残る場合があります。",
-									"marks": []
-								}
-							]
-						},
-						{
-							"_type": "block",
-							"_key": "b15",
-							"style": "normal",
-							"markDefs": [],
-							"children": [
-								{
-									"_type": "span",
-									"_key": "b15s",
 									"text": "運用の方針やアカウントの扱いでわからないことがあれば、サーバーを運営する人に問い合わせてください。",
 									"marks": []
 								}
