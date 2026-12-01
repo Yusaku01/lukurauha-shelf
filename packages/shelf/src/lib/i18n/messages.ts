@@ -21,10 +21,10 @@ export interface ShelfMessages {
 	home: {
 		heroLine1: string;
 		heroLine2: string;
-		signedOutLede: string;
-		signInButton: string;
-		signedOutNote: string;
 		emptyLede: string;
+		emptyReaderLede: string;
+		signInToAdd: string;
+		writeInEditor: string;
 		shelfHeading: string;
 		continueSectionAriaLabel: string;
 		continueReadProgress: (percentText: string) => string;
@@ -33,14 +33,16 @@ export interface ShelfMessages {
 		startReading: string;
 		bookCount: (count: number) => string;
 		bookActionsAriaLabel: (title: string) => string;
-		deleteBook: string;
-		confirmDelete: (title: string) => string;
-		deleteError: string;
+		editBook: string;
+		draftsHeading: string;
+		draftLabel: string;
+		draftOpenError: string;
 	};
 	addSheet: {
 		title: string;
 		closeAriaLabel: string;
 		note: string;
+		writeInEditor: string;
 	};
 	receive: {
 		chooseFile: string;
@@ -51,7 +53,7 @@ export interface ShelfMessages {
 		note: string;
 		opening: string;
 		errTooLargeApi: string;
-		errLimitReached: string;
+		errForbidden: string;
 		errEmptyPaste: string;
 		errGenericCreate: string;
 		errUnsupportedFile: (filename: string) => string;
@@ -79,6 +81,9 @@ export interface ShelfMessages {
 		notFoundHeading: string;
 		notFoundBody: string;
 		backToShelf: string;
+		edit: string;
+		editAriaLabel: string;
+		draftBadge: string;
 		textSize: string;
 		smallerAriaLabel: string;
 		largerAriaLabel: string;
@@ -98,14 +103,10 @@ export interface ShelfMessages {
 		pageTitle: string;
 		accountSectionHeading: string;
 		accountTitle: (label: string | null) => string;
-		accountStorageNote: (host: string, usage: string) => string;
-		usageEmpty: string;
-		usageSummary: (count: number, mbText: string) => string;
-		underSmallMb: string;
+		accountStorageNote: (host: string) => string;
+		manageBooks: string;
+		openAdmin: string;
 		signOut: string;
-		dangerSummary: string;
-		dangerNote: string;
-		deleteAllButton: string;
 		signedOutCopy: string;
 		signIn: string;
 		themeSectionHeading: string;
@@ -120,8 +121,6 @@ export interface ShelfMessages {
 		infoSectionHeadingBoth: string;
 		infoSectionHeadingAbout: string;
 		infoSectionHeadingPrivacy: string;
-		confirmDeleteAll: string;
-		deleteAllError: string;
 	};
 	notFound: {
 		pageTitle: string;
@@ -158,12 +157,12 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 		home: {
 			heroLine1: "Turn long texts",
 			heroLine2: "into page one.",
-			signedOutLede:
-				"Research notes, drafts, and long reads. Sign in to your server, pass in a text, and open straight to page one—then pick up where you left off on any device.",
-			signInButton: "Sign in to open your shelf",
-			signedOutNote: "Books are stored on this server under your signed-in account.",
 			emptyLede:
-				"Research notes, drafts, and long reads. Drop in a file or paste text to open straight to page one and turn at your own pace. Your books stay on this server's shelf.",
+				"Research notes, drafts, and long reads. Drop in a file or paste text to open straight to page one and turn at your own pace. Books are kept in this site's EmDash.",
+			emptyReaderLede:
+				"No books on this shelf yet. Books appear here once the site publishes them.",
+			signInToAdd: "Sign in to add books",
+			writeInEditor: "Write in the EmDash editor",
 			shelfHeading: "Shelf",
 			continueSectionAriaLabel: "Continue reading",
 			continueReadProgress: (percentText) => `${percentText} read`,
@@ -172,14 +171,16 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			startReading: "Start reading",
 			bookCount: (count) => (count === 1 ? "1 book" : `${count} books`),
 			bookActionsAriaLabel: (title) => `Actions for "${title}"`,
-			deleteBook: "Delete",
-			confirmDelete: (title) => `Delete "${title}"?`,
-			deleteError: "Could not reach the server. Wait a moment and try again.",
+			editBook: "Edit in EmDash",
+			draftsHeading: "Your drafts",
+			draftLabel: "Draft",
+			draftOpenError: "Could not open the draft. Wait a moment and try again.",
 		},
 		addSheet: {
 			title: "Add book",
 			closeAriaLabel: "Close",
-			note: "Added books are saved to your shelf on this server and open straight to page one.",
+			note: "Added books are saved as drafts in this site's EmDash and open straight to page one. Publish them from EmDash to put them on the shelf.",
+			writeInEditor: "Write in the EmDash editor instead",
 		},
 		receive: {
 			chooseFile: "Choose a file to read",
@@ -187,15 +188,14 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			textLabel: "Text to read",
 			textPlaceholder: "Markdown or plain text.",
 			readThisText: "Read this text",
-			note: "Supports .md, .txt, and .html up to 900 KB. You can also drop a file anywhere on the page.",
+			note: "Supports .md and .txt up to 900 KB. You can also drop a file anywhere on the page.",
 			opening: "Opening book…",
 			errTooLargeApi: "Texts up to 900 KB can be saved.",
-			errLimitReached:
-				"Your shelf has reached the 500-book limit. Delete a book before adding another.",
+			errForbidden:
+				"This account cannot add books. Ask the site owner for a Contributor role or above.",
 			errEmptyPaste: "Paste the text you want to read.",
 			errGenericCreate: "Could not open the book. Wait a moment and try again.",
-			errUnsupportedFile: (filename) =>
-				`Cannot open "${filename}". Choose a .md, .txt, or .html file.`,
+			errUnsupportedFile: (filename) => `Cannot open "${filename}". Choose a .md or .txt file.`,
 			errFileTooLarge: "Choose a file up to 900 KB.",
 			errEmptyFile: "This file is empty.",
 			errPasteTooLarge: "Paste text up to 900 KB.",
@@ -214,7 +214,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			heading2: "Start with your own text",
 			part2: [
 				"Choose a file or paste research notes, drafts, or long reads, and page one opens right away.",
-				"Added books and your reading position are saved on this server under your account, so you can continue on another device.",
+				"Books are kept in this site's EmDash. Sign in and your reading position follows you to another device.",
 				"That is the end of the sample. When you have something to read, open your first book from this page.",
 			],
 			prevAriaLabel: "Previous page",
@@ -227,8 +227,11 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			displaySettingsAriaLabel: "Display settings",
 			pageRoleDescription: "page",
 			notFoundHeading: "Book not found",
-			notFoundBody: "It may have been deleted or belong to a different account.",
+			notFoundBody: "It may have been unpublished or removed.",
 			backToShelf: "Back to shelf",
+			edit: "Edit",
+			editAriaLabel: "Edit this book in EmDash",
+			draftBadge: "Draft",
 			textSize: "Text size",
 			smallerAriaLabel: "Decrease text size",
 			largerAriaLabel: "Increase text size",
@@ -248,16 +251,12 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			pageTitle: "Settings",
 			accountSectionHeading: "Account and shelf",
 			accountTitle: (label) => (label ? `${label}'s account` : "Your account"),
-			accountStorageNote: (host, usage) => `Books are stored on ${host} (${usage}).`,
-			usageEmpty: "no books yet",
-			usageSummary: (count, mbText) => `${count === 1 ? "1 book" : `${count} books`} (${mbText})`,
-			underSmallMb: "under 0.1 MB",
+			accountStorageNote: (host) =>
+				`Your reading position is saved to this account on ${host}. Books are managed in EmDash.`,
+			manageBooks: "Manage books in EmDash",
+			openAdmin: "Open EmDash",
 			signOut: "Sign out",
-			dangerSummary: "Delete books stored on this server",
-			dangerNote:
-				"Removes every book in this account from the server. Deleted books cannot be restored.",
-			deleteAllButton: "Delete all books on server",
-			signedOutCopy: "Sign in to open your books and pick up where you left off on another device.",
+			signedOutCopy: "Sign in to pick up where you left off on another device.",
 			signIn: "Sign in",
 			themeSectionHeading: "Site theme",
 			themeLegend: "Color scheme",
@@ -268,12 +267,10 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			languageSectionHeading: "Language",
 			languageLegend: "Display language",
 			languageBrowserNote:
-				"Saved in this browser. Your books stay in the language you added them in.",
+				"Saved in this browser. Books stay in the language they were written in.",
 			infoSectionHeadingBoth: "About and data handling",
 			infoSectionHeadingAbout: "About this site",
 			infoSectionHeadingPrivacy: "Data handling",
-			confirmDeleteAll: "Delete all books stored on the server?\nDeleted books cannot be restored.",
-			deleteAllError: "Could not delete your books. Check your connection and try again.",
 		},
 		notFound: {
 			pageTitle: "Page not found",
@@ -309,12 +306,11 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 		home: {
 			heroLine1: "手元の長文を、",
 			heroLine2: "本の最初のページへ。",
-			signedOutLede:
-				"調べものの結果も、長いメモも。自分のサーバーにサインインして文章を渡すと一ページ目が開き、同じアカウントでどの端末からも続きを読めます。",
-			signInButton: "サインインして本棚を開く",
-			signedOutNote: "本はサインインしたアカウントごとにサーバーへ保存されます。",
 			emptyLede:
-				"調べものの結果も、長いメモも。ファイルを渡すとすぐに一ページ目が開き、あとは自分のペースでめくるだけです。本はこのサーバーの本棚に並びます。",
+				"調べものの結果も、長いメモも。ファイルを渡すとすぐに一ページ目が開き、あとは自分のペースでめくるだけです。本はこのサイトの EmDash に保存されます。",
+			emptyReaderLede: "この本棚にはまだ本がありません。サイトで公開された本がここに並びます。",
+			signInToAdd: "サインインして本を追加",
+			writeInEditor: "EmDash のエディタで書く",
 			shelfHeading: "本棚",
 			continueSectionAriaLabel: "続きから読む",
 			continueReadProgress: (percentText) => `${percentText}まで読みました`,
@@ -324,14 +320,16 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			startReading: "読みはじめる",
 			bookCount: (count) => `${count}冊`,
 			bookActionsAriaLabel: (title) => `「${title}」の操作`,
-			deleteBook: "削除",
-			confirmDelete: (title) => `「${title}」を削除しますか？`,
-			deleteError: "通信できませんでした。少し待ってから、もう一度試してください。",
+			editBook: "EmDash で編集",
+			draftsHeading: "あなたの下書き",
+			draftLabel: "下書き",
+			draftOpenError: "下書きを開けませんでした。少し待ってから、もう一度試してください。",
 		},
 		addSheet: {
 			title: "本を追加",
 			closeAriaLabel: "閉じる",
-			note: "追加した本はサーバーの本棚に保存され、すぐに一ページ目が開きます。",
+			note: "追加した本はこのサイトの EmDash に下書きとして保存され、すぐに一ページ目が開きます。EmDash で公開すると本棚に並びます。",
+			writeInEditor: "EmDash のエディタで書く",
 		},
 		receive: {
 			chooseFile: "ファイルを選んで読む",
@@ -339,15 +337,15 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			textLabel: "読みたい文章",
 			textPlaceholder: "Markdown でも、ただの文章でも。",
 			readThisText: "この文章を読む",
-			note: ".md / .txt / .html（900 KB まで）に対応。画面のどこへドロップしても開けます。",
+			note: ".md / .txt（900 KB まで）に対応。画面のどこへドロップしても開けます。",
 			opening: "本を開いています…",
 			errTooLargeApi: "900 KB までの文章を保存できます。",
-			errLimitReached:
-				"本棚の上限（500 冊）に達しています。不要な本を削除してから追加してください。",
+			errForbidden:
+				"このアカウントでは本を追加できません。サイトの管理者に寄稿者（Contributor）以上の権限を頼んでください。",
 			errEmptyPaste: "読みたい文章を貼り付けてください。",
 			errGenericCreate: "本を開けませんでした。少し待ってから、もう一度試してください。",
 			errUnsupportedFile: (filename) =>
-				`「${filename}」は開けません。.md、.txt、.html のファイルを選んでください。`,
+				`「${filename}」は開けません。.md か .txt のファイルを選んでください。`,
 			errFileTooLarge: "900 KB までのファイルを選んでください。",
 			errEmptyFile: "中身が空のファイルです。",
 			errPasteTooLarge: "900 KB までの文章を貼り付けてください。",
@@ -366,7 +364,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			heading2: "手元の文章から",
 			part2: [
 				"調べもののメモや書きかけの原稿をファイルで渡すか貼り付けると、そのまま一ページ目が開きます。",
-				"追加した本と読んだ位置は、サインインしたこのサーバーに保存されます。同じアカウントで開けば、別の端末でも続きから読めます。",
+				"本はこのサイトの EmDash に保存されます。サインインして読めば、別の端末でも続きから開けます。",
 				"見本はここで終わりです。読みたい文章があれば、そのまま一冊目を開いてみてください。",
 			],
 			prevAriaLabel: "前のページ",
@@ -379,8 +377,11 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			displaySettingsAriaLabel: "表示の調整",
 			pageRoleDescription: "ページ",
 			notFoundHeading: "この本は見つかりません",
-			notFoundBody: "削除されたか、別のアカウントの本棚にある可能性があります。",
+			notFoundBody: "公開が取り下げられたか、削除された可能性があります。",
 			backToShelf: "本棚へ戻る",
+			edit: "編集",
+			editAriaLabel: "この本を EmDash で編集",
+			draftBadge: "下書き",
 			textSize: "文字の大きさ",
 			smallerAriaLabel: "小さく",
 			largerAriaLabel: "大きく",
@@ -400,16 +401,12 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			pageTitle: "設定",
 			accountSectionHeading: "アカウントと本棚",
 			accountTitle: (label) => (label ? `${label} のアカウント` : "あなたのアカウント"),
-			accountStorageNote: (host, usage) =>
-				`本は ${host} のサーバーに保存されています（${usage}）。`,
-			usageEmpty: "まだ本はありません",
-			usageSummary: (count, mbText) => `${count}冊（${mbText}）`,
-			underSmallMb: "0.1 MB 未満",
+			accountStorageNote: (host) =>
+				`読んだ位置は ${host} のこのアカウントに保存されます。本の管理は EmDash で行います。`,
+			manageBooks: "EmDash で本を管理",
+			openAdmin: "EmDash を開く",
 			signOut: "サインアウト",
-			dangerSummary: "サーバーに預けた本を消す",
-			dangerNote: "サーバーからこのアカウントの本をすべて削除します。消した本は元に戻せません。",
-			deleteAllButton: "サーバーの本をすべて削除",
-			signedOutCopy: "本を開いたり、別の端末で続きを読んだりするにはサインインが必要です。",
+			signedOutCopy: "サインインすると、別の端末でも続きから読めます。",
 			signIn: "サインイン",
 			themeSectionHeading: "サイトのテーマ",
 			themeLegend: "画面の色",
@@ -419,12 +416,10 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			themeBrowserNote: "この設定はこのブラウザにだけ保存され、アカウントには保存されません。",
 			languageSectionHeading: "表示言語",
 			languageLegend: "表示言語",
-			languageBrowserNote: "このブラウザに保存されます。追加した本の本文や題名は変わりません。",
+			languageBrowserNote: "このブラウザに保存されます。本の本文や題名は変わりません。",
 			infoSectionHeadingBoth: "サイト紹介とデータの扱い",
 			infoSectionHeadingAbout: "サイト紹介",
 			infoSectionHeadingPrivacy: "データの扱い",
-			confirmDeleteAll: "サーバーに預けた本をすべて削除しますか？\n消した本は元に戻せません。",
-			deleteAllError: "削除できませんでした。通信を確かめて、もう一度試してください。",
 		},
 		notFound: {
 			pageTitle: "ページが見つかりません",

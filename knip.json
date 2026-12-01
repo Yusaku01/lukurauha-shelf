@@ -9,7 +9,6 @@
 			"entry": [
 				"src/index.ts",
 				"src/plugin.ts",
-				"src/loader.ts",
 				"src/routes/**/*.astro",
 				"src/components/**/*.astro",
 				"src/layouts/**/*.astro"

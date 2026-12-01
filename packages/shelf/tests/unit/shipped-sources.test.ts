@@ -17,8 +17,6 @@ function walk(dir: string): string[] {
 }
 
 describe("published package", () => {
-	// Routes and components ship as source, so every relative import they make must
-	// resolve to a file that is also published (see "files" in package.json).
 	it("ships every module that shipped sources import", () => {
 		const missing: string[] = [];
 		for (const entry of shipped) {

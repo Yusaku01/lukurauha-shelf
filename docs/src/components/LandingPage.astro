@@ -13,32 +13,32 @@ const COPY = {
 		lang: "en",
 		title: "lukurauha shelf — Turn long texts into a quiet book",
 		description:
-			"Turn long Markdown, text, and HTML into a quiet, paged reading shelf. Built with Astro and EmDash.",
+			"Turn long Markdown and plain text into a quiet, paged reading shelf. Built with Astro and EmDash.",
 		featuresLabel: "Features",
 		features: [
 			{
 				title: "Open right to page one",
-				body: "Drop in a .md, .txt, or .html file, or paste text. The server saves it and opens page one with no confirmation screen.",
+				body: "Drop in a .md or .txt file, or paste text. It saves as an EmDash draft and opens straight to page one with no confirmation screen.",
 			},
 			{
 				title: "One page at a time",
 				body: "Read one page at a time, or a two-page spread on wide screens. Adjust text size, typeface, line spacing, and paper tone per device.",
 			},
 			{
-				title: "Private per account",
-				body: "Books live per signed-in user in EmDash plugin storage and never appear in public collections, pages, or search.",
+				title: "Backed by EmDash collections",
+				body: "Books live as entries in an EmDash collection (books by default, or any existing collection like posts) with drafts, revisions, and preview links.",
 			},
 			{
-				title: "Converted on the server",
-				body: "Markdown conversion and HTML sanitization run on the server with Astro SSR; no converter libraries ship to the browser.",
+				title: "Edit in EmDash or import",
+				body: "Convert Markdown and plain text into Portable Text from the shelf, or write and publish directly in the EmDash editor.",
 			},
 			{
-				title: "Same shelf on every device",
-				body: "Sign in with the same account on another device to open your shelf and continue where you left off.",
+				title: "Continue on any device",
+				body: "Guests keep reading progress in this browser. Sign in to save your reading position to your account and pick up where you left off on another device.",
 			},
 			{
 				title: "Self-hosted and configurable",
-				body: "Run on Node.js or Cloudflare Workers, replace the header, footer, logo, or head tags, and invite family or friends.",
+				body: "Run on Node.js or Cloudflare Workers, replace the header, footer, logo, or head tags, and restrict access with Cloudflare Access if needed.",
 			},
 		],
 		startLabel: "Quick start",
@@ -62,27 +62,27 @@ const COPY = {
 		features: [
 			{
 				title: "渡すとすぐ一ページ目へ",
-				body: ".md、.txt、.html のファイルや貼り付けた文章を保存し、確認画面なしでそのまま本文を開きます。",
+				body: ".md や .txt のファイルや貼り付けた文章を EmDash の下書きとして保存し、確認画面なしでそのまま一ページ目を開きます。",
 			},
 			{
 				title: "一ページずつ、静かに読む",
 				body: "見えるのは一画面（広い画面では見開き）だけ。文字の大きさ、書体、行間、紙を端末ごとに調整できます。",
 			},
 			{
-				title: "アカウントごとに非公開で保存",
-				body: "本は EmDash のプラグインストレージにアカウント別で保存します。公開ページやサイト内検索には出ません。",
+				title: "EmDash のコレクションで管理",
+				body: "本は EmDash のコレクション（既定は books。posts など既存のコレクションも指定可能）のエントリーとして扱い、下書きやプレビューに対応します。",
 			},
 			{
-				title: "変換も無害化もサーバーで処理",
-				body: "Markdown の変換と HTML の無害化は Astro SSR で処理し、ブラウザへ変換ライブラリを送りません。",
+				title: "取りこみもエディタ編集も",
+				body: "本棚から Markdown やテキストを Portable Text に変換して追加できるほか、EmDash のエディタで直接書いて公開できます。",
 			},
 			{
-				title: "同じアカウントでどの端末でも",
-				body: "別の端末でも同じサーバーへサインインすると、同じ本棚と読んだ位置から続きを開けます。",
+				title: "別の端末でも続きから読む",
+				body: "サインインせずに読んだ位置はこのブラウザに保存します。サインインすると、別の端末でも同じ位置から続きを開けます。",
 			},
 			{
 				title: "自分のサーバーで調整して運用",
-				body: "Node.js や Cloudflare Workers で動かせます。ヘッダーなどの部品の差し替えや、招待制の共有に対応します。",
+				body: "Node.js や Cloudflare Workers で動かせます。部品の差し替えや、Cloudflare Access での非公開運用に対応します。",
 			},
 		],
 		startLabel: "すぐ始める",
@@ -123,7 +123,6 @@ export default defineConfig({
 	frontmatter={{
 		title: c.title,
 		description: c.description,
-		// c.title already leads with the site name, so skip Starlight's " | lukurauha shelf" suffix.
 		head: [{ tag: "title", content: c.title }],
 		template: "splash",
 		pagefind: false,

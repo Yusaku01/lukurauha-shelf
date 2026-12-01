@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
-import { createPlugin, MAX_BOOKS_PER_USER, MAX_SOURCE_BYTES } from "../../src/plugin.js";
+import { createPlugin, MAX_RECORDS_PER_USER } from "../../src/plugin.js";
 
 interface StoredRow<T> {
 	key: string;
@@ -54,8 +54,22 @@ function memoryCollection<T extends Record<string, unknown>>() {
 			}
 			return n;
 		},
-		async query(options?: { where?: Record<string, unknown>; limit?: number; cursor?: string }) {
+		async query(options?: {
+			where?: Record<string, unknown>;
+			orderBy?: Record<string, "asc" | "desc">;
+			limit?: number;
+			cursor?: string;
+		}) {
 			const filtered = [...map.values()].filter((r) => matches(r.data, options?.where));
+			const [field, direction] = Object.entries(options?.orderBy ?? {})[0] ?? [];
+			if (field) {
+				filtered.sort((a, b) => {
+					const order = JSON.stringify(a.data[field] ?? "").localeCompare(
+						JSON.stringify(b.data[field] ?? ""),
+					);
+					return direction === "desc" ? -order : order;
+				});
+			}
 			const start = options?.cursor ? Number(options.cursor) : 0;
 			const limit = options?.limit ?? 100;
 			const slice = filtered.slice(start, start + limit);
@@ -76,13 +90,10 @@ function matches(data: Record<string, unknown>, where?: Record<string, unknown>)
 
 describe("lukurauha-shelf plugin", () => {
 	let plugin: ReturnType<typeof createPlugin>;
-	let storage: {
-		books: ReturnType<typeof memoryCollection>;
-		bodies: ReturnType<typeof memoryCollection>;
-	};
+	let storage: { progress: ReturnType<typeof memoryCollection> };
 
-	const userA = { id: "user_a", name: "Reader A", email: "a@example.com", role: "subscriber" };
-	const userB = { id: "user_b", name: "Reader B", email: "b@example.com", role: "subscriber" };
+	const userA = { id: "user_a", name: "Reader A", email: "a@example.com", role: 10 };
+	const userB = { id: "user_b", name: "Reader B", email: "b@example.com", role: 10 };
 
 	async function callRoute(
 		name: keyof typeof plugin.routes,
@@ -92,213 +103,70 @@ describe("lukurauha-shelf plugin", () => {
 		const route = plugin.routes[name] as unknown as {
 			handler: (ctx: Record<string, unknown>) => Promise<Record<string, unknown>>;
 		};
-		return route.handler({
-			user,
-			input,
-			storage,
-		});
+		return route.handler({ user, input, storage });
 	}
 
 	beforeEach(() => {
 		plugin = createPlugin();
-		storage = {
-			books: memoryCollection(),
-			bodies: memoryCollection(),
-		};
+		storage = { progress: memoryCollection() };
 	});
 
-	it("creates, lists, renders sanitized HTML, and isolates users", async () => {
-		const created = (await callRoute("create", userA, {
-			format: "markdown",
-			source: "# 最初の本\n\n本文 <script>alert(1)</script>",
-		})) as { ok: boolean; book: { id: string; title: string } };
-
-		expect(created.ok).toBe(true);
-		expect(created.book.title).toBe("最初の本");
-
-		const listA = (await callRoute("list", userA)) as { ok: boolean; items: Array<{ id: string }> };
-		const listB = (await callRoute("list", userB)) as { ok: boolean; items: Array<{ id: string }> };
-		expect(listA.items).toHaveLength(1);
-		expect(listB.items).toHaveLength(0);
-
-		const getA = (await callRoute("get", userA, { id: created.book.id })) as {
-			ok: boolean;
-			book: { html: string };
-		};
-		expect(getA.ok).toBe(true);
-		expect(getA.book.html).toContain("<h1>最初の本</h1>");
-		expect(getA.book.html).not.toContain("script");
-
-		const getB = (await callRoute("get", userB, { id: created.book.id })) as {
-			ok: boolean;
-			error: { code: string };
-		};
-		expect(getB.ok).toBe(false);
-		expect(getB.error.code).toBe("NOT_FOUND");
+	it("keeps only reading progress, never books", () => {
+		expect(Object.keys(plugin.routes).toSorted()).toEqual(["get", "list", "open", "progress"]);
 	});
 
-	it("admin Bookshelf page lists, adds, and deletes only the signed-in user's books", async () => {
-		await callRoute("create", userB, { format: "text", source: "Bの本", title: "B の本" });
-		type Page = {
-			toast?: { type: string };
-			blocks: Array<{ type: string; rows?: Array<{ title: string; actions: { value: string } }> }>;
-		};
-		const rows = (page: Page) => page.blocks.find((b) => b.type === "table")?.rows ?? [];
-
-		const empty = (await callRoute("admin", userA, { type: "page_load", page: "/books" })) as Page;
-		expect(rows(empty)).toHaveLength(0);
-
-		const added = (await callRoute("admin", userA, {
-			type: "form_submit",
-			action_id: "add",
-			values: { title: "管理画面の本", format: "markdown", source: "# 管理画面の本\n\n本文" },
-		})) as Page;
-		expect(added.toast?.type).toBe("success");
-		expect(rows(added).map((r) => r.title)).toEqual(["管理画面の本"]);
-
-		const refused = (await callRoute("admin", userA, {
-			type: "form_submit",
-			action_id: "add",
-			values: { format: "text", source: "   " },
-		})) as Page;
-		expect(refused.toast?.type).toBe("error");
-
-		const id = rows(added)[0].actions.value;
-		const afterDelete = (await callRoute("admin", userA, {
-			type: "block_action",
-			action_id: "delete",
-			value: id,
-		})) as Page;
-		expect(rows(afterDelete)).toHaveLength(0);
-		expect((await callRoute("list", userB)) as { items: unknown[] }).toMatchObject({
-			items: [{ title: "B の本" }],
-		});
-	});
-
-	it("reads a book without marking it opened until the open route is called", async () => {
-		const { book } = (await callRoute("create", userA, { format: "text", source: "本文" })) as {
-			book: { id: string; openedAt: string | null };
-		};
-		const before = (await callRoute("get", userA, { id: book.id })) as {
-			book: { openedAt: string | null };
-		};
-		expect(before.book.openedAt).toBe(book.openedAt);
-
-		await new Promise((r) => setTimeout(r, 5));
-		expect(await callRoute("open", userA, { id: book.id })).toMatchObject({ ok: true });
-		const after = (await callRoute("get", userA, { id: book.id })) as {
-			book: { openedAt: string | null };
-		};
-		expect(after.book.openedAt).not.toBe(book.openedAt);
-		expect(await callRoute("open", userB, { id: book.id })).toMatchObject({
-			ok: false,
-			error: { code: "NOT_FOUND" },
-		});
-	});
-
-	it("merges reading progress by newest timestamp and enforces size/book limits", async () => {
-		const created = (await callRoute("create", userA, {
-			format: "text",
-			source: "段落",
-			filename: "note.txt",
-		})) as { ok: boolean; book: { id: string } };
-
+	it("records progress per reader and keeps the newest position", async () => {
 		await callRoute("progress", userA, {
-			id: created.book.id,
+			id: "entry_1",
 			progress: { ratio: 0.7, updatedAt: "2026-11-29T10:00:00.000Z" },
 		});
 		const olderIgnored = (await callRoute("progress", userA, {
-			id: created.book.id,
+			id: "entry_1",
 			progress: { ratio: 0.2, updatedAt: "2026-11-29T09:00:00.000Z" },
-		})) as { ok: boolean; progress: { ratio: number } };
-		expect(olderIgnored.progress.ratio).toBe(0.7);
+		})) as { ok: boolean; record: { progress: { ratio: number } } };
+		expect(olderIgnored.ok).toBe(true);
+		expect(olderIgnored.record.progress.ratio).toBe(0.7);
 
-		const tooLarge = (await callRoute("create", userA, {
-			format: "text",
-			source: "a".repeat(MAX_SOURCE_BYTES + 1),
-		})) as { ok: boolean; error: { code: string } };
-		expect(tooLarge.ok).toBe(false);
-		expect(tooLarge.error.code).toBe("TOO_LARGE");
+		expect(await callRoute("get", userA, { id: "entry_1" })).toMatchObject({
+			ok: true,
+			record: { id: "entry_1", progress: { ratio: 0.7 } },
+		});
+		expect(await callRoute("get", userB, { id: "entry_1" })).toMatchObject({
+			ok: true,
+			record: null,
+		});
+		expect(await callRoute("list", userB)).toMatchObject({ ok: true, items: [] });
+	});
 
-		const empty = (await callRoute("create", userA, {
-			format: "text",
-			source: "   ",
-		})) as { ok: boolean; error: { code: string } };
-		expect(empty.ok).toBe(false);
-		expect(empty.error.code).toBe("EMPTY_SOURCE");
+	it("lists a reader's books most recently opened first", async () => {
+		await callRoute("open", userA, { id: "first" });
+		await new Promise((r) => setTimeout(r, 5));
+		await callRoute("open", userA, { id: "second" });
+		const list = (await callRoute("list", userA)) as { items: Array<{ id: string }> };
+		expect(list.items.map((r) => r.id)).toEqual(["second", "first"]);
+	});
 
-		for (let i = 1; i < MAX_BOOKS_PER_USER; i++) {
-			await storage.books.put(`user_a:extra_${i}`, {
+	it("rejects invalid ids and requires a signed-in reader", async () => {
+		expect(await callRoute("open", userA, { id: "../x" })).toMatchObject({
+			ok: false,
+			error: { code: "VALIDATION_ERROR" },
+		});
+		await expect(callRoute("list", null)).rejects.toThrow("NOT_AUTHENTICATED");
+	});
+
+	it("caps the number of records per reader", async () => {
+		for (let i = 0; i < MAX_RECORDS_PER_USER; i++) {
+			await storage.progress.put(`user_a:e${i}`, {
 				userId: "user_a",
-				bookId: `extra_${i}`,
-				title: `Book ${i}`,
-				format: "text",
-				bytes: 10,
-				createdAt: "2026-11-29T00:00:00.000Z",
-				updatedAt: "2026-11-29T00:00:00.000Z",
-				openedAt: null,
+				entryId: `e${i}`,
 				progress: null,
+				openedAt: null,
 			});
 		}
-		const overLimit = (await callRoute("create", userA, {
-			format: "text",
-			source: "501st",
-		})) as { ok: boolean; error: { code: string } };
-		expect(overLimit.ok).toBe(false);
-		expect(overLimit.error.code).toBe("LIMIT_REACHED");
+		expect(await callRoute("open", userA, { id: "one_more" })).toMatchObject({
+			ok: false,
+			error: { code: "LIMIT_REACHED" },
+		});
+		expect(await callRoute("open", userA, { id: "e1" })).toMatchObject({ ok: true });
 	});
-
-	it("removes single books and clears all books for a user", async () => {
-		const b1 = (await callRoute("create", userA, { format: "text", source: "one" })) as {
-			book: { id: string };
-		};
-		await callRoute("create", userA, { format: "text", source: "two" });
-		await callRoute("create", userB, { format: "text", source: "other user" });
-
-		await callRoute("remove", userA, { id: b1.book.id });
-		const afterRemove = (await callRoute("list", userA)) as { items: unknown[] };
-		expect(afterRemove.items).toHaveLength(1);
-
-		const cleared = (await callRoute("clear", userA)) as { ok: boolean; deleted: number };
-		expect(cleared.deleted).toBe(1);
-
-		const listA = (await callRoute("list", userA)) as { items: unknown[] };
-		const listB = (await callRoute("list", userB)) as { items: unknown[] };
-		expect(listA.items).toHaveLength(0);
-		expect(listB.items).toHaveLength(1);
-	});
-
-	it.each(["get", "progress"] as const)(
-		"does not restore a book removed during %s",
-		async (route) => {
-			const { book } = (await callRoute("create", userA, { format: "text", source: "本文" })) as {
-				book: { id: string };
-			};
-			const input = {
-				id: book.id,
-				progress: { ratio: 0.5, updatedAt: "2026-11-29T10:00:00.000Z" },
-			};
-			if (route === "get") {
-				const getBody = storage.bodies.get;
-				vi.spyOn(storage.bodies, "get").mockImplementationOnce(async (key) => {
-					const body = await getBody(key);
-					await callRoute("remove", userA, input);
-					return body;
-				});
-			} else {
-				const getMeta = storage.books.getVersioned;
-				vi.spyOn(storage.books, "getVersioned").mockImplementationOnce(async (key) => {
-					const meta = await getMeta(key);
-					await callRoute("remove", userA, input);
-					return meta;
-				});
-			}
-
-			expect(await callRoute(route, userA, input)).toMatchObject({
-				ok: false,
-				error: { code: "NOT_FOUND" },
-			});
-			expect(await callRoute("list", userA)).toMatchObject({ items: [] });
-		},
-	);
 });

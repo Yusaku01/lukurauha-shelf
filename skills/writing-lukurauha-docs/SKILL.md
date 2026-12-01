@@ -26,9 +26,9 @@ EmDash の `writing-emdash-docs` を、このリポジトリと日本語向け�
 | 書くこと                               | 見る場所                                                                                                                   |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | 画面の文字（ボタン、見出し、確認の文） | `packages/shelf/src/routes/**`、`packages/shelf/src/components/**`、`packages/shelf/src/lib/ui/**`                         |
-| 読める形式、大きさの上限、変換処理     | `packages/shelf/src/lib/book/client-meta.ts`、`convert.ts`、`types.ts`、`components/Receive.astro`                         |
-| インテグレーション設定、フォント、注入 | `packages/shelf/src/index.ts`、`options.ts`、`virtual-modules.ts`、`loader.ts`                                             |
-| サーバーに保存されるもの、上限、権限   | `packages/shelf/src/plugin.ts`                                                                                             |
+| 読める形式、大きさの上限、変換処理     | `packages/shelf/src/lib/book/client-meta.ts`、`to-portable-text.ts`、`types.ts`、`components/Receive.astro`                |
+| インテグレーション設定、フォント、注入 | `packages/shelf/src/index.ts`、`options.ts`、`virtual-modules.ts`                                                          |
+| サーバーに保存されるもの、上限、権限   | `packages/shelf/src/plugin.ts`、`packages/shelf/src/lib/server/books.ts`                                                   |
 | 雛形プロジェクトと CLI                 | `packages/create-lukurauha-shelf/src/cli.ts`、`packages/create-lukurauha-shelf/template/**`                                |
 | データベースとファイルの置き場所、構成 | `demos/shelf/astro.config.mjs`、`packages/create-lukurauha-shelf/template/astro.config.mjs`                                |
 | 最初に入る紹介ページ                   | `packages/shelf/seed/seed.json`                                                                                            |
@@ -72,7 +72,7 @@ shelf のドキュメントを読むのは、主に次の二種類の人。
 - コードと出力は、今のコードと一致させる。上限、既定値、エラー、権限が結果を左右するなら書く。
 - EmDash や Astro など外のことは説明せず、公式のページにリンクする。shelf に固有のことだけを書く。
 - 同じ説明は一か所にだけ置き、ほかからはリンクする。手順やコマンドを何ページにも写さない（ずれていくため）。
-- 中のしくみ（API の道筋、データの形）は、読む人の判断を変えるときだけ公開ページに書く。そうでなければコードのコメントに置く。
+- 中のしくみ（API の道筋、データの形）は、読む人の判断を変えるときだけ公開ページに書く。
 
 ## 「AIっぽさ」を抜く
 

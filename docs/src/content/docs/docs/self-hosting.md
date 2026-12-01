@@ -1,6 +1,6 @@
 ---
 title: Self-hosting
-description: Deploy on Node.js or Cloudflare Workers, back up data, and invite people.
+description: Deploy on Node.js or Cloudflare Workers, back up data, restrict access, and invite people.
 ---
 
 By default, lukurauha shelf runs as a single Node.js process with SQLite (`data.db`) and local disk storage (`uploads/`).
@@ -29,11 +29,11 @@ Start with a scaffolded project ([Getting started](/docs/getting-started/)) on a
 
 3. Open `/_emdash/admin` on your public URL and create the first administrator account.
 
-Sign in on `/` and open a book to verify. See the [EmDash Node.js guide](https://docs.emdashcms.com/deployment/nodejs/) for reverse-proxy and process-manager setup.
+Sign in on `/`, add a book, and publish it in EmDash to verify. See the [EmDash Node.js guide](https://docs.emdashcms.com/deployment/nodejs/) for reverse-proxy and process-manager setup.
 
 ## Backups
 
-Persistent state in the Node.js setup lives in `data.db` (accounts, stored books, CMS pages) and `uploads/` (admin media uploads). Back up or move both together.
+Persistent state in the Node.js setup lives in `data.db` (accounts, EmDash collections including books and pages, and reading progress) and `uploads/` (admin media uploads). Back up or move both together.
 
 ## Deploy on Cloudflare
 
@@ -111,11 +111,11 @@ See the [EmDash Cloudflare guide](https://docs.emdashcms.com/deployment/cloudfla
 
 ### Keep a Cloudflare server private
 
-To limit the whole server to specific people (not only invite-only accounts), put [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) in front of the Worker. Deploy first with `"workers_dev": false` and `"preview_urls": false`, create the Access policy for the hostname, and only then enable `workers_dev` (or attach your domain). Keep R2 public access off.
+Published books are public without signing in, and lukurauha shelf has no "signed-in only" switch. To limit the whole site (published books included) to specific people, put [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) in front of the Worker. Deploy first with `"workers_dev": false` and `"preview_urls": false`, create the Access policy for the hostname, and only then enable `workers_dev` (or attach your domain). Keep R2 public access off.
 
 ### Backups on Cloudflare
 
-Accounts, stored books, and CMS pages live in D1; admin media uploads live in R2. Export D1 to a private location outside the repository (the dump contains account data and book text), and copy the R2 bucket separately:
+Accounts, EmDash collections (books and pages), and reading progress live in D1; admin media uploads live in R2. Export D1 to a private location outside the repository (the dump contains account data and content), and copy the R2 bucket separately:
 
 ```sh
 pnpm wrangler d1 export my-shelf --remote --output=/path/to/private-backups/shelf.sql
@@ -125,10 +125,19 @@ Switching from Node.js does not copy `data.db` or `uploads/` into D1 and R2.
 
 ## Invite people
 
-Accounts are invite-only. Before inviting others, open `/_emdash/admin` → **Pages** and update `about` and `privacy` (English and Japanese versions are seeded) to state who runs the server and how to contact them, that the operator has database access to stored books, your backup policy, and what happens on shutdown.
+Published books can be read without an account. Invite people when they need to sync reading position across devices or add and edit books.
+
+Before inviting others, open `/_emdash/admin` → **Pages** and update `about` and `privacy` (English and Japanese versions are seeded) to state who runs the server and how to contact them, how visibility and roles work, your backup policy, and what happens on shutdown.
+
+Pick the **Role** based on what the person should be able to do (see the full breakdown in [Data and storage](/docs/data/#books-and-visibility)):
+
+- **Subscriber**: sync reading position across devices (cannot add or edit books)
+- **Contributor**: add books as drafts and read drafts (cannot publish)
+- **Author**: add, edit, and publish their own books
+- **Editor**: edit and publish any book on the site
 
 1. Open `/_emdash/admin` → **Users** → **Invite User**.
-2. Enter the invitee's email address and change **Role** from **Author** to **Subscriber**.
+2. Enter the invitee's email address and choose the **Role** (for example **Subscriber** for reading sync only, or **Author** to publish books).
 3. Select **Send Invite**. Without an email provider, EmDash shows a one-time invite URL (valid 7 days) to copy and share.
 
-The invitee opens the link, registers a passkey, and goes to `/` to use their shelf. Tell them beforehand that the server operator can technically read stored books ([Data and storage](/docs/data/)).
+The invitee opens the link, registers a passkey, and signs in on `/`. Remind them that published books are public on the site and EmDash roles apply site-wide ([Data and storage](/docs/data/)).

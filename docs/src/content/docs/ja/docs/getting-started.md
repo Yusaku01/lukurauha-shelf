@@ -16,8 +16,8 @@ Node.js 24 以上と pnpm が必要です。
    pnpm dev
    ```
 
-2. ブラウザで `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/` を開きます。開発用アカウントの作成、初期設定、サインインが進み、本棚（`/`）が開きます。
-3. `.md`、`.txt`、`.html` のファイルを渡すか文章を貼り付けます。一ページ目が開き、「本棚」を押して戻ったときに表紙が並んでいれば完了です。
+2. ブラウザで `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/` を開きます。開発用アカウントの作成と `seed/seed.json` の適用（`books` コレクションと `/about`、`/privacy` ページの作成）、サインインが進み、本棚（`/`）が開きます。
+3. `.md` か `.txt` のファイルを渡すか文章を貼り付けます（「EmDash のエディタで書く」から作ることもできます）。一ページ目が下書きとして開くので、「本棚」を押して「あなたの下書き」に並ぶこと、または「編集」から公開して本棚に並ぶことを確かめれば完了です。
 
 作成したプロジェクトで使う主なコマンドは次のとおりです。
 
@@ -38,7 +38,7 @@ Astro 7 以上、EmDash 1.6 以上、`@astrojs/react` 7 以上、React 19 以上
    pnpm add @lukurauha/shelf
    ```
 
-2. `astro.config.mjs` に `shelfPlugin()` と `lukurauhaShelf()` を足します（サブパスに置く場合は `basePath` を指定します）。
+2. `astro.config.mjs` に `shelfPlugin()` と `lukurauhaShelf()` を足します。サブパスに置くときは `basePath`、既存のコレクションを読むときは `collection` と `fields` を指定します（[設定と部品](/ja/docs/customizing/)）。
 
    ```js title="astro.config.mjs" ins={3,14,16-18}
    import react from "@astrojs/react";
@@ -63,17 +63,29 @@ Astro 7 以上、EmDash 1.6 以上、`@astrojs/react` 7 以上、React 19 以上
    });
    ```
 
-3. Astro の Live Content Layer から本を読む場合は、`src/live.config.ts` に `shelfBooks` を登録します。
+3. `src/live.config.ts` には EmDash 標準の `_emdash` コレクションだけを残します（shelf 専用のローダーはいりません）。
 
    ```ts title="src/live.config.ts"
-   import { shelfBooksLoader } from "@lukurauha/shelf/loader";
    import { defineLiveCollection } from "astro:content";
    import { emdashLoader } from "emdash/runtime";
 
    export const collections = {
    	_emdash: defineLiveCollection({ loader: emdashLoader() }),
-   	shelfBooks: defineLiveCollection({ loader: shelfBooksLoader() }),
    };
    ```
+
+4. EmDash に指定したコレクション（既定は `books`）を用意します。管理画面（`/_emdash/admin`）で作るか `@lukurauha/shelf/seed` を適用するか、すでにある `posts` などのコレクションを `collection` オプションで指定します。
+   - フィールド：必須の `string`（既定は `title`）と、`portableText`（既定は `content`）。
+   - サポート：`drafts` と `preview`（必要なら `revisions`、`seo`）。
+   - URL パターン：`/read/{slug}`。`basePath` を指定した場合は `<basePath>/read/{slug}`（例：`/shelf/read/{slug}`）にすると、管理画面のプレビューボタンから読む画面が開きます。
+
+## 0.2 からの移行
+
+本の保存先が EmDash のコレクションになり、`@lukurauha/shelf/loader` はなくなりました。既存のサイトを上げるときは次の手順で移します。
+
+1. `src/live.config.ts` から `shelfBooks` と `shelfBooksLoader` を消し、`_emdash` だけを残します。
+2. 上の手順 4 のとおり、管理画面で `books` コレクションを作るか、`collection` と `fields` で既存のコレクションを指定します。
+3. 以前のプラグインに保存していた本は自動で移りません。残したい本はコレクションのエントリーとして入れ直してください。
+4. サイトの公開範囲を見直します。公開された本はサインインせずに読めるため、非公開のままにしたい場合は下書きのままにするか Cloudflare Access などでサイト全体を制限してください。
 
 自分のサーバーで公開する手順は [公開と運用](/ja/docs/self-hosting/) にあります。

@@ -17,17 +17,14 @@
 
 > Turn long texts into a quiet book.
 
-- Markdown, plain text, and HTML open straight to page one
+- Markdown and plain text open straight to page one as EmDash drafts
 - One page at a time, with per-device display settings
-- Same shelf and reading position on any device signed in to your account
+- Books live in an EmDash collection (`books` by default, or any existing collection); reading position syncs across signed-in devices
 - Self-hosted on Astro and EmDash
 
 ## Architecture
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/architecture-dark.gif">
-  <img alt="The browser requests a shelf or book from Astro SSR pages; the pages read the signed-in user's books from the EmDash shelf plugin and return sanitized HTML." src="assets/readme/architecture-light.gif">
-</picture>
+Astro SSR routes read published books from the configured EmDash collection (and drafts via EmDash preview links) and render Portable Text at `/read/<slug>/`. Writers can edit in EmDash or import `.md` and `.txt` from the shelf UI, which converts to Portable Text in the browser and creates a draft through EmDash's content API. The `lukurauha-shelf` EmDash plugin stores per-reader reading progress for signed-in readers, while guests keep progress in `localStorage`.
 
 ## Documentation
 

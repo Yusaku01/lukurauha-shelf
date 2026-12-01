@@ -4,11 +4,13 @@ import { fontProviders } from "astro/config";
 import { normalizeOptions, type ShelfFontVar, type ShelfOptions } from "./options.js";
 import { vitePluginShelfVirtualModules } from "./virtual-modules.js";
 
-export { shelfPlugin, PLUGIN_ID, MAX_SOURCE_BYTES, MAX_BOOKS_PER_USER } from "./plugin.js";
+export { shelfPlugin, PLUGIN_ID } from "./plugin.js";
+export { MAX_SOURCE_BYTES } from "./lib/book/types.js";
 export {
 	normalizeOptions,
 	type ResolvedShelfConfig,
 	type ShelfComponentOverrides,
+	type ShelfFieldsOptions,
 	type ShelfFontVar,
 	type ShelfLinksOptions,
 	type ShelfLocale,
@@ -30,9 +32,6 @@ const DEFAULT_FONT_DEFS = [
 		cssVariable: "--font-gothic" as ShelfFontVar,
 		weights: ["300 700"] as [string, ...string[]],
 		subsets: ["latin", "japanese"] as [string, ...string[]],
-		// Astro takes family-wide metrics from the Japanese subset, so its generated Latin
-		// fallback renders about twice as wide until the font loads. Plain system fonts are
-		// much closer: Arial for Latin, then Japanese system fonts for kana and kanji.
 		fallbacks: [
 			"Arial",
 			"Hiragino Sans",
@@ -49,7 +48,6 @@ const DEFAULT_FONT_DEFS = [
 		cssVariable: "--font-mincho" as ShelfFontVar,
 		weights: ["400 800"] as [string, ...string[]],
 		subsets: ["japanese"] as [string, ...string[]],
-		// Same as Noto Sans JP: skip the metric-adjusted fallback.
 		fallbacks: ["Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "serif"],
 		optimizedFallbacks: false,
 	},
@@ -109,8 +107,8 @@ export default function lukurauhaShelf(options: ShelfOptions = {}): AstroIntegra
 					prerender: false,
 				});
 				injectRoute({
-					pattern: `${base}/read`,
-					entrypoint: "@lukurauha/shelf/routes/read.astro",
+					pattern: `${base}/read/[slug]`,
+					entrypoint: "@lukurauha/shelf/routes/read/[slug].astro",
 					prerender: false,
 				});
 				injectRoute({

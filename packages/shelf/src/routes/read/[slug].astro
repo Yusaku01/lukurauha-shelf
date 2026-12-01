@@ -1,33 +1,44 @@
 ---
+import { decodeSlug, getEmDashEntry } from "emdash";
+import { PortableText } from "emdash/ui";
 import config from "virtual:lukurauha-shelf/config";
 
-import Base from "../layouts/Base.astro";
-import { EMDASH_LOCALE_COOKIE, resolveShelfLocale } from "../lib/i18n/locale";
-import { getMessages } from "../lib/i18n/messages";
-import { getUserBook } from "../lib/server/library";
-import { loginUrl, shelfPath } from "../lib/ui/paths";
+import Base from "../../layouts/Base.astro";
+import { EMDASH_LOCALE_COOKIE, resolveShelfLocale } from "../../lib/i18n/locale";
+import { getMessages } from "../../lib/i18n/messages";
+import { adminUrls, bookContent, canEdit, toShelfBook } from "../../lib/server/books";
+import { getReadingRecord } from "../../lib/server/progress";
+import { shelfPath } from "../../lib/ui/paths";
 
-import "../styles/book.css";
+import "../../styles/book.css";
 
 const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
 const m = getMessages(locale).reader;
+const user = Astro.locals.user;
 
-if (!Astro.locals.user) {
+if (!user) {
 	Astro.cookies.set(EMDASH_LOCALE_COOKIE, locale, {
 		path: "/_emdash",
 		sameSite: "lax",
 		maxAge: 60 * 60 * 24 * 365,
 		secure: Astro.url.protocol === "https:",
 	});
-	return Astro.redirect(loginUrl(Astro.url.pathname + Astro.url.search));
 }
 
-const id = Astro.url.searchParams.get("book");
-const book = id ? await getUserBook(Astro.locals, Astro.url.origin, id) : null;
-if (!book) {
-	Astro.response.status = 404;
-}
+const slug = decodeSlug(Astro.params.slug);
+const result = slug
+	? await getEmDashEntry<string, Record<string, unknown>>(config.collection, slug)
+	: null;
+if (result?.error) throw result.error;
+const entry = result?.entry ?? null;
+const book = entry ? toShelfBook(entry, config) : null;
+const content = entry ? bookContent(entry, config) : [];
+if (!book) Astro.response.status = 404;
+const isDraft = Boolean(result?.isPreview) || book?.status === "draft";
+if (isDraft) Astro.response.headers.set("Cache-Control", "private, no-store");
 
+const record = book ? await getReadingRecord(Astro.locals, Astro.url.origin, book.id) : null;
+const editHref = book && canEdit(user, book) ? adminUrls(config).edit(book.id) : null;
 const homeHref = shelfPath("/", config.basePath);
 ---
 
@@ -38,26 +49,36 @@ const homeHref = shelfPath("/", config.basePath);
 		data-chrome="shown"
 		data-state={book ? "loading" : "error"}
 		data-book-id={book?.id ?? ""}
-		data-initial-ratio={String(book?.progress?.ratio ?? 0)}
+		data-signed-in={user ? "true" : undefined}
+		data-initial-ratio={String(record?.progress?.ratio ?? 0)}
+		data-initial-updated={record?.progress?.updatedAt ?? ""}
 	>
 		<header class="reader-bar">
 			<a class="reader-back" href={homeHref} aria-label={m.backAriaLabel}>
 				<span aria-hidden="true">‹</span> {m.backLabel}
 			</a>
 			<p class="reader-title" data-reader-title>
+				{isDraft && <span class="reader-draft">{m.draftBadge}</span>}
 				{book?.title ?? ""}
 			</p>
-			<button
-				type="button"
-				class="reader-tool"
-				popovertarget="reader-settings"
-				aria-label={m.displaySettingsAriaLabel}
-				hidden={!book}
-			>
-				<span aria-hidden="true" class="aa">
-					Aa
-				</span>
-			</button>
+			<div class="reader-tools">
+				{editHref && (
+					<a class="reader-edit" href={editHref} aria-label={m.editAriaLabel}>
+						{m.edit}
+					</a>
+				)}
+				<button
+					type="button"
+					class="reader-tool"
+					popovertarget="reader-settings"
+					aria-label={m.displaySettingsAriaLabel}
+					hidden={!book}
+				>
+					<span aria-hidden="true" class="aa">
+						Aa
+					</span>
+				</button>
+			</div>
 		</header>
 
 		<main class="reader-stage" data-reader-stage>
@@ -69,7 +90,9 @@ const homeHref = shelfPath("/", config.basePath);
 						aria-roledescription={m.pageRoleDescription}
 						style={`view-transition-name: book-${book.id}`}
 					>
-						<article class="pager-track book-text" data-reader-track set:html={book.html} />
+						<article class="pager-track book-text" data-reader-track>
+							<PortableText value={content} />
+						</article>
 					</div>
 				</div>
 			) : (
@@ -153,8 +176,8 @@ const homeHref = shelfPath("/", config.basePath);
 </Base>
 
 <script>
-	import type { Progress } from "../lib/book/types";
-	import { bindPagerInput, Pager } from "../lib/reader/pager";
+	import type { Progress } from "../../lib/book/types";
+	import { bindPagerInput, Pager } from "../../lib/reader/pager";
 
 	const reader = document.querySelector<HTMLElement>("[data-reader]");
 	const bookId = reader?.dataset.bookId ?? "";
@@ -206,23 +229,44 @@ const homeHref = shelfPath("/", config.basePath);
 
 		applyPrefs();
 
-		const initialRatio = Number(reader.dataset.initialRatio ?? "0") || 0;
+		const signedIn = reader.dataset.signedIn === "true";
+		const progressKey = `lukurauha-progress:${bookId}`;
+		const localProgress = (() => {
+			try {
+				const saved = JSON.parse(localStorage.getItem(progressKey) ?? "null") as Progress | null;
+				return saved && typeof saved.ratio === "number" ? saved : null;
+			} catch {
+				return null;
+			}
+		})();
+		const serverUpdated = reader.dataset.initialUpdated ?? "";
+		const initialRatio =
+			localProgress && localProgress.updatedAt > serverUpdated
+				? localProgress.ratio
+				: Number(reader.dataset.initialRatio ?? "0") || 0;
 		let saveTimer = 0;
 		let pending: Progress | null = null;
 		let lastRatio = initialRatio;
 		let settled = false;
 
-		const sendProgress = (progress: Progress, keepalive = false) =>
-			fetch("/_emdash/api/plugins/lukurauha-shelf/progress", {
+		const saveLocal = (progress: Progress) => {
+			try {
+				localStorage.setItem(progressKey, JSON.stringify(progress));
+			} catch {}
+		};
+
+		const sendProgress = (progress: Progress, keepalive = false) => {
+			saveLocal(progress);
+			if (!signedIn) return;
+			void fetch("/_emdash/api/plugins/lukurauha-shelf/progress", {
 				method: "POST",
 				keepalive,
 				credentials: "same-origin",
 				headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
 				body: JSON.stringify({ id: bookId, progress }),
 			}).catch(() => {});
+		};
 
-		// The page may be prerendered from the shelf on hover; count it as opened only once
-		// the reader actually sees it.
 		const markOpened = () =>
 			fetch("/_emdash/api/plugins/lukurauha-shelf/open", {
 				method: "POST",
@@ -230,10 +274,12 @@ const homeHref = shelfPath("/", config.basePath);
 				headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
 				body: JSON.stringify({ id: bookId }),
 			}).catch(() => {});
-		if ((document as Document & { prerendering?: boolean }).prerendering) {
-			document.addEventListener("prerenderingchange", () => void markOpened(), { once: true });
-		} else {
-			void markOpened();
+		if (signedIn) {
+			if ((document as Document & { prerendering?: boolean }).prerendering) {
+				document.addEventListener("prerenderingchange", () => void markOpened(), { once: true });
+			} else {
+				void markOpened();
+			}
 		}
 
 		const pager = new Pager(viewport, track, {
@@ -249,7 +295,7 @@ const homeHref = shelfPath("/", config.basePath);
 				clearTimeout(saveTimer);
 				saveTimer = window.setTimeout(() => {
 					pending = null;
-					void sendProgress(nextProgress);
+					sendProgress(nextProgress);
 				}, 1200);
 			},
 		});
@@ -258,15 +304,10 @@ const homeHref = shelfPath("/", config.basePath);
 			if (pending) {
 				const flush = pending;
 				pending = null;
-				void sendProgress(flush, true);
+				sendProgress(flush, true);
 			}
 		});
 
-		// Japanese fonts arrive in unicode-range slices that are requested only once the
-		// text is laid out, so one fonts.ready is not enough: lay out, wait for the slices
-		// that layout asked for, and repeat until nothing new loads. The page stays hidden
-		// meanwhile, so text never visibly jumps between pages. Capped so a slow network
-		// still opens the book.
 		const settleFonts = async () => {
 			const deadline = performance.now() + 2500;
 			for (let i = 0; i < 4 && performance.now() < deadline; i++) {
@@ -284,7 +325,6 @@ const homeHref = shelfPath("/", config.basePath);
 		lastRatio = pager.ratio;
 		settled = true;
 		reader.dataset.state = "ready";
-		// A slice that still arrives later reflows the text; keep the reader on the same spot.
 		document.fonts.addEventListener("loadingdone", () => pager.layout());
 
 		bindPagerInput(pager, stage, {
@@ -359,8 +399,31 @@ const homeHref = shelfPath("/", config.basePath);
 		font-size: var(--step--1);
 		color: var(--muted);
 	}
-	.reader-tool {
+	.reader-tools {
 		justify-self: end;
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+	.reader-edit {
+		padding: 0.4rem 0.6rem;
+		border-radius: 999px;
+		font-size: var(--step--1);
+		color: var(--muted);
+		text-decoration: none;
+	}
+	.reader-edit:hover {
+		color: var(--ink);
+		background: color-mix(in oklab, var(--ink) 7%, transparent);
+	}
+	.reader-draft {
+		margin-inline-end: 0.5em;
+		padding: 0.1em 0.5em;
+		border: 1px solid var(--rule);
+		border-radius: 999px;
+		font-size: 0.75rem;
+	}
+	.reader-tool {
 		width: 2.5rem;
 		height: 2.5rem;
 		border: 0;
@@ -406,9 +469,6 @@ const homeHref = shelfPath("/", config.basePath);
 			width: min(100%, 72rem);
 		}
 	}
-	/* The cover morphs into the clipped page frame (.pager), not into the text strip,
-	   and the text stays hidden until it is paginated: a view-transition snapshot
-	   ignores opacity on ancestors, so hide the track itself. */
 	.reader .pager-track {
 		transition:
 			transform var(--dur-page) var(--ease-page),
@@ -447,8 +507,6 @@ const homeHref = shelfPath("/", config.basePath);
 		background: linear-gradient(90deg, var(--lamp) calc(var(--value, 0) * 100%), var(--rule) 0);
 		transition: background 300ms;
 	}
-	/* While pages are being laid out: a short lamp glint sweeps the progress line. It starts
-	   after a pause, so a book that opens quickly shows nothing. */
 	.reader[data-state="loading"] .reader-meter {
 		background:
 			linear-gradient(90deg, transparent, var(--lamp), transparent) 0 0 / 30% 100% no-repeat,
@@ -583,7 +641,6 @@ const homeHref = shelfPath("/", config.basePath);
 </style>
 
 <style is:global>
-	/* Arriving from the shelf's opening animation: let its white settle into the page. */
 	::view-transition-old(root),
 	::view-transition-new(root) {
 		animation-duration: 0.5s;

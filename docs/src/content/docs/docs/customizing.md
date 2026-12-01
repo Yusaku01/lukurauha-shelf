@@ -1,23 +1,42 @@
 ---
 title: Customizing
-description: Integration options, component overrides, and default seed pages for @lukurauha/shelf.
+description: Integration options, existing EmDash collections, component overrides, and seed configuration for @lukurauha/shelf.
 ---
 
 Configure `@lukurauha/shelf` in `astro.config.mjs` without forking the package.
 
 ## Integration options
 
-| Option            | Default                                                                            | Purpose                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `title`           | `"lukurauha shelf"`                                                                | Site title in browser tabs, footers, and EmDash pages                         |
-| `description`     | Localized default                                                                  | Default `<meta name="description">`                                           |
-| `defaultLocale`   | `"en"`                                                                             | Default UI language (`"en"` or `"ja"`) when no language cookie is set         |
-| `basePath`        | `"/"`                                                                              | Mount path for shelf routes (for example `"/shelf"`)                          |
-| `components`      | `{}`                                                                               | Astro component overrides for `Header`, `Footer`, `Logo`, and `Head`          |
-| `fonts`           | `true`                                                                             | Register Google Fonts (Literata, Noto Sans JP, Noto Serif JP) via Astro fonts |
-| `cmsPages`        | `true` at `"/"`, else `false`                                                      | Inject EmDash `/[slug]` route                                                 |
-| `disable404Route` | `false` at `"/"`, else `true`                                                      | Skip injecting `/404` when `true`                                             |
-| `links`           | `{ about: "/about", privacy: "/privacy" }` when `cmsPages` is `true`, else `false` | Footer and settings links (set either key to `false` to hide)                 |
+| Option            | Default                                                                            | Purpose                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `collection`      | `"books"`                                                                          | EmDash collection whose entries appear as books on the shelf                   |
+| `fields`          | `{ title: "title", content: "content" }`                                           | Field slugs in `collection` for the title (`string`) and body (`portableText`) |
+| `title`           | `"lukurauha shelf"`                                                                | Site title in browser tabs, footers, and EmDash pages                          |
+| `description`     | Localized default                                                                  | Default `<meta name="description">`                                            |
+| `defaultLocale`   | `"en"`                                                                             | Default UI language (`"en"` or `"ja"`) when no language cookie is set          |
+| `basePath`        | `"/"`                                                                              | Mount path for shelf routes (for example `"/shelf"`)                           |
+| `components`      | `{}`                                                                               | Astro component overrides for `Header`, `Footer`, `Logo`, and `Head`           |
+| `fonts`           | `true`                                                                             | Register Google Fonts (Literata, Noto Sans JP, Noto Serif JP) via Astro fonts  |
+| `cmsPages`        | `true` at `"/"`, else `false`                                                      | Inject EmDash `/[slug]` route                                                  |
+| `disable404Route` | `false` at `"/"`, else `true`                                                      | Skip injecting `/404` when `true`                                              |
+| `links`           | `{ about: "/about", privacy: "/privacy" }` when `cmsPages` is `true`, else `false` | Footer and settings links (set either key to `false` to hide)                  |
+
+## Use an existing collection
+
+Point `collection` and `fields` at an existing EmDash collection such as `posts` to read its entries in the shelf reader:
+
+```js title="astro.config.mjs"
+lukurauhaShelf({
+	basePath: "/shelf",
+	collection: "posts",
+	fields: {
+		title: "title",
+		content: "body",
+	},
+});
+```
+
+Set that collection's URL pattern in EmDash to `/read/{slug}` — or `<basePath>/read/{slug}` (for example `/shelf/read/{slug}`) when `basePath` is set — so EmDash's Preview button opens the shelf reader.
 
 ## Override components
 
@@ -33,6 +52,6 @@ lukurauhaShelf({
 });
 ```
 
-## Default seed pages
+## Default seed collections and pages
 
-Initial `/about` and `/privacy` copy (English and Japanese) comes from `content.pages` in `seed/seed.json`. Edit it before initial setup to change defaults on new deployments; to update a running server, edit **Pages** in `/_emdash/admin` ([Self-hosting](/docs/self-hosting/)).
+`seed/seed.json` defines the `books` collection (with URL pattern `/read/{slug}`) and the initial `/about` and `/privacy` copy (English and Japanese) under `content.pages`. Edit it before initial setup to change defaults on new deployments; on a running server, edit collections and **Pages** in `/_emdash/admin` ([Self-hosting](/docs/self-hosting/)).

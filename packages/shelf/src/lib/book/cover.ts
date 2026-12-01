@@ -13,7 +13,6 @@ function hash(text: string) {
 		h ^= text.charCodeAt(i);
 		h = Math.imul(h, 16777619);
 	}
-	// final avalanche so short/similar ids spread across all cloths
 	h ^= h >>> 16;
 	h = Math.imul(h, 0x85ebca6b);
 	h ^= h >>> 13;

@@ -1,48 +1,63 @@
 ---
 title: Data and storage
-description: Where books and settings live, who can read them, cross-device reading, deletion, and limits.
+description: Where books and reading positions live, who can read or edit them, cross-device reading, and limits.
 ---
 
-Books and reading positions are stored on the server under your account. Display settings stay on each device.
+Books are stored as entries in an EmDash collection (`books` by default). Reading positions are saved in your browser and, when signed in, on the server under your account. Display settings stay on each device.
 
-## On the server
+## Books and visibility
 
-When you add a book, the server stores its text, title, format, timestamps, and reading position, along with your account email and passkey credentials. HTML is sanitized on the server before rendering.
+Each book is an entry in the configured EmDash collection (title, Portable Text body, status, author, and timestamps) served at `/read/<slug>/`.
 
-Books are private to your account. Other users cannot list or read them, and books never appear in EmDash public pages, search, or media storage. In the EmDash admin, **Plugins → Bookshelf** shows only the signed-in user's own books.
+- **Published books are public.** Anyone who can reach your server can read published books on `/` without signing in. lukurauha shelf has no "signed-in only" switch.
+- **Drafts stay off the public shelf.** Unpublished entries return `404` at `/read/<slug>/` unless opened through an EmDash preview link (`?_preview=` token). Signed-in writers see their own drafts under **Your drafts** on `/`, where opening a draft requests a preview link from EmDash.
+
+EmDash roles apply across the whole site, so a book cannot be kept private to a single user on a shared server:
+
+| Role               | Permissions on the shelf and in EmDash                               |
+| ------------------ | -------------------------------------------------------------------- |
+| Guest (signed out) | Read published books; reading position stays in this browser         |
+| Subscriber (`10`)  | Read published books; sync reading position across signed-in devices |
+| Contributor (`20`) | Add books as drafts, read drafts, edit own drafts                    |
+| Author (`30`)      | Edit and publish own books                                           |
+| Editor (`40`)      | Edit and publish any book                                            |
+| Admin (`50`)       | Edit any book, manage users, collections, and site settings          |
 
 :::caution
-The server operator has direct access to the database and **can technically read stored books**. `/settings/` links to `/privacy` (**Data handling**) so the operator can state their policy before inviting others.
+To restrict the site to specific people, leave books as drafts or put an access gate such as [Cloudflare Access](/docs/self-hosting/#keep-a-cloudflare-server-private) in front of the entire site. The server operator also has direct access to the database. `/settings/` links to `/privacy` (**Data handling**) so the operator can state their policy before inviting others.
 :::
+
+## Reading position and cross-device reading
+
+Guests keep their reading position in browser `localStorage` (`lukurauha-progress:<id>`).
+
+When you are signed in with any account (**Subscriber** or higher), the `lukurauha-shelf` EmDash plugin also saves your reading position and last-opened time per book under your account, and `/` shows a **Continue reading** card for your most recent book.
+
+1. Open your server URL in another browser and go to `/settings/` (or select **Sign in to add books** on an empty shelf).
+2. Sign in with the same account.
+
+Your place is saved as you read; when opening a book, the newer of the browser position and account position wins.
 
 ## On your device
 
-**Site theme** (**Match device**, **Light**, or **Dark**) and reader display settings (text size, typeface, line spacing, paper) stay in your browser on each device and are never sent to the server.
+**Site theme** (**Match device**, **Light**, or **Dark**) and reader display settings (text size, typeface, line spacing, paper) stay in `localStorage` on each browser and are never sent to the server. Reading position is also kept in `localStorage`.
 
-Your browser also keeps same-origin cookies for your sign-in session and language preference.
+Your browser also keeps same-origin cookies for your sign-in session and language preference (`lukurauha-locale` and `emdash-locale`).
 
-## Reading across devices
+## Editing, deleting, and signing out
 
-Any account with the `Subscriber` role or higher can open the same shelf on multiple devices:
+Books are edited, unpublished, and deleted in EmDash. Display settings and language preference stay in each browser.
 
-1. Open your server URL in another browser and select **Sign in to open your shelf**.
-2. Sign in with the same account to open your shelf at `/`.
-
-Your place is saved as you read, and the most recent position wins across devices.
-
-## Deleting books and signing out
-
-Deletions cannot be undone. Display settings and language preference stay on each browser.
-
-| Action                                                                                 | Effect                                                         |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Book menu (`…`) → **Delete** (or admin **Plugins → Bookshelf** → **Delete**)           | Permanently deletes that book from the server on every device  |
-| `/settings/` → **Sign out**                                                            | Signs out this browser only; books on the server stay          |
-| `/settings/` → **Delete books stored on this server** → **Delete all books on server** | Permanently deletes every book in your account from the server |
+| Action                                                                      | Effect                                                                               |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Shelf book menu (`…`) → **Edit in EmDash**, or reader top bar → **Edit**    | Opens `/_emdash/admin/content/<collection>/<id>` to edit, publish, or delete         |
+| `/settings/` → **Manage books in EmDash** (Contributor+) or **Open EmDash** | Opens the collection list or EmDash admin                                            |
+| `/settings/` → **Sign out**                                                 | Signs out this browser only; books, account reading records, and local settings stay |
 
 ## Limits
 
-| Limit             | Value          | When exceeded                                        |
-| ----------------- | -------------- | ---------------------------------------------------- |
-| Size per book     | 900 KB (UTF-8) | Upload or paste is rejected                          |
-| Books per account | 500 books      | New books are blocked until you delete existing ones |
+| Limit                               | Value                          | When exceeded                                                    |
+| ----------------------------------- | ------------------------------ | ---------------------------------------------------------------- |
+| Size per imported file or paste     | 900 KB (UTF-8)                 | Upload or paste from the shelf UI is rejected                    |
+| Books listed on `/`                 | 200 published + 200 own drafts | Older entries are omitted from `/` (still open by URL and admin) |
+| Reading progress records per reader | 5,000 books                    | New progress records are not saved on the server                 |

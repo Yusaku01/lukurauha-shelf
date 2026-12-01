@@ -11,8 +11,6 @@ export const onRequest = defineRouteMiddleware((context) => {
 	const route = context.locals.starlightRoute;
 	const locale = route.lang === "ja" ? "ja" : "en";
 
-	// The 404 page has no real address or translation, so drop the canonical,
-	// hreflang, and og:url Starlight derives from the path, and keep it out of indexes.
 	if (NOT_FOUND_PATH.test(context.url.pathname)) {
 		route.head = route.head.filter(
 			({ tag, attrs }) =>

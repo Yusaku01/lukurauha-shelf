@@ -13,9 +13,6 @@ export default defineConfig({
 			cssVariable: "--font-gothic",
 			weights: ["400 700"],
 			subsets: ["latin", "japanese"],
-			// Same as @lukurauha/shelf: Astro takes family-wide metrics from the Japanese
-			// subset, so its generated Latin fallback renders about twice as wide. Use plain
-			// system fonts instead.
 			fallbacks: [
 				"Arial",
 				"Hiragino Sans",
@@ -48,7 +45,7 @@ export default defineConfig({
 		starlight({
 			title: "lukurauha shelf",
 			description:
-				"Turn long Markdown, text, and HTML into a quiet, paged reading shelf. Built with Astro and EmDash.",
+				"Turn long Markdown and plain text into a quiet, paged reading shelf. Built with Astro and EmDash.",
 			disable404Route: true,
 			routeMiddleware: "./src/route-middleware.ts",
 			defaultLocale: "root",

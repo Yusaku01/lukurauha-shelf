@@ -7,7 +7,8 @@ import SampleBook from "../components/SampleBook.astro";
 import Base from "../layouts/Base.astro";
 import { resolveShelfLocale } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
-import { listUserBooks } from "../lib/server/library";
+import { adminUrls, canEdit, canWrite, listShelfBooks } from "../lib/server/books";
+import { listReadingRecords } from "../lib/server/progress";
 import { progressLabel, relative } from "../lib/ui/format";
 import { loginUrl, shelfPath } from "../lib/ui/paths";
 
@@ -17,49 +18,66 @@ import "../styles/shelf.css";
 const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
 const m = getMessages(locale).home;
 const user = Astro.locals.user;
-const books = user ? await listUserBooks(Astro.locals, Astro.url.origin) : [];
-const hasBooks = books.length > 0;
+const writer = canWrite(user);
+const admin = adminUrls(config);
 
-const current = hasBooks
-	? (books.find((b) => b.progress && b.progress.ratio > 0 && b.progress.ratio < 1) ?? books[0])
-	: null;
-const currentRatio = current?.progress?.ratio ?? 0;
+const { books, drafts, error } = await listShelfBooks(config, user);
+if (error) console.error("[lukurauha-shelf] could not list books:", error);
+const records = new Map(
+	(await listReadingRecords(Astro.locals, Astro.url.origin)).map((r) => [r.id, r]),
+);
+const hasBooks = books.length > 0 || drafts.length > 0;
+
+const opened = [...records.values()]
+	.map((r) => ({ record: r, book: books.find((b) => b.id === r.id) }))
+	.filter((x): x is { record: (typeof x)["record"]; book: (typeof books)[number] } =>
+		Boolean(x.book),
+	);
+const currentPair =
+	opened.find((x) => {
+		const ratio = x.record.progress?.ratio ?? 0;
+		return ratio > 0 && ratio < 1;
+	}) ?? opened[0];
+const current = currentPair?.book ?? null;
+const currentRecord = currentPair?.record ?? null;
+const currentRatio = currentRecord?.progress?.ratio ?? 0;
 const currentReadLabel =
 	currentRatio > 0 && currentRatio < 1
 		? m.continueReadProgress(progressLabel(currentRatio, locale))
 		: progressLabel(currentRatio, locale);
 
-const readHref = (id: string) =>
-	shelfPath(`/read/?book=${encodeURIComponent(id)}`, config.basePath);
+const readHref = (slug: string) => shelfPath(`/read/${encodeURIComponent(slug)}/`, config.basePath);
 const homeHref = shelfPath("/", config.basePath);
 ---
 
-<Base showAddAction={hasBooks} locale={locale}>
+<Base showAddAction={writer && hasBooks} locale={locale}>
 	<main class="home">
-		{!user ? (
+		{!hasBooks ? (
 			<section class="wrap intro">
 				<div class="intro-copy">
 					<h1>
 						<span>{m.heroLine1}</span> <span>{m.heroLine2}</span>
 					</h1>
-					<p class="lede">{m.signedOutLede}</p>
-					<div class="intro-actions">
-						<a class="btn btn-primary" href={loginUrl(homeHref)} data-login-link>
-							{m.signInButton}
-						</a>
-						<p class="note">{m.signedOutNote}</p>
-					</div>
-				</div>
-				<SampleBook />
-			</section>
-		) : !hasBooks ? (
-			<section class="wrap intro">
-				<div class="intro-copy">
-					<h1>
-						<span>{m.heroLine1}</span> <span>{m.heroLine2}</span>
-					</h1>
-					<p class="lede">{m.emptyLede}</p>
-					<Receive id="intro" />
+					{writer ? (
+						<>
+							<p class="lede">{m.emptyLede}</p>
+							<Receive id="intro" />
+							<a class="intro-editor" href={admin.create}>
+								{m.writeInEditor}
+							</a>
+						</>
+					) : (
+						<>
+							<p class="lede">{m.emptyReaderLede}</p>
+							{!user && (
+								<div class="intro-actions">
+									<a class="btn btn-primary" href={loginUrl(homeHref)} data-login-link>
+										{m.signInToAdd}
+									</a>
+								</div>
+							)}
+						</>
+					)}
 				</div>
 				<SampleBook />
 			</section>
@@ -68,20 +86,12 @@ const homeHref = shelfPath("/", config.basePath);
 				<h1 class="visually-hidden">{m.shelfHeading}</h1>
 				{current && (
 					<section class="shelf-section" aria-label={m.continueSectionAriaLabel}>
-						<a class="continue" href={readHref(current.id)} data-book-link={current.id}>
-							<BookCover
-								id={current.id}
-								title={current.title}
-								size="l"
-								progress={current.progress?.ratio ?? null}
-							/>
+						<a class="continue" href={readHref(current.slug)} data-book-link={current.id}>
+							<BookCover id={current.id} title={current.title} size="l" progress={currentRatio} />
 							<div class="continue-body">
 								<span class="continue-title">{current.title}</span>
 								<span class="continue-meta">
-									{m.continueMeta(
-										currentReadLabel,
-										relative(current.openedAt ?? current.createdAt, locale),
-									)}
+									{m.continueMeta(currentReadLabel, relative(currentRecord?.openedAt, locale))}
 								</span>
 								<span class="btn btn-primary continue-go">
 									{currentRatio > 0 ? m.continueReading : m.startReading}
@@ -90,58 +100,97 @@ const homeHref = shelfPath("/", config.basePath);
 						</a>
 					</section>
 				)}
-				<section class="shelf-section">
-					<div class="shelf-head">
-						<h2 class="shelf-heading">
-							{m.shelfHeading}
-							<span class="shelf-count">{m.bookCount(books.length)}</span>
-						</h2>
-					</div>
-					<ul class="shelf">
-						{books.map((book) => (
-							<li class="shelf-book">
-								<a class="shelf-book-link" href={readHref(book.id)} data-book-link={book.id}>
-									<span class="shelf-slot">
-										<BookCover
-											id={book.id}
-											title={book.title}
-											progress={book.progress?.ratio ?? null}
-										/>
-									</span>
-									<span class="visually-hidden">{book.title}</span>
-								</a>
-								<div class="shelf-book-meta">
-									<span class="shelf-book-state">
-										{progressLabel(book.progress?.ratio, locale)}
-									</span>
-									<button
-										type="button"
-										class="shelf-more"
-										popovertarget={`menu-${book.id}`}
-										aria-label={m.bookActionsAriaLabel(book.title)}
+				{books.length > 0 && (
+					<section class="shelf-section">
+						<div class="shelf-head">
+							<h2 class="shelf-heading">
+								{m.shelfHeading}
+								<span class="shelf-count">{m.bookCount(books.length)}</span>
+							</h2>
+						</div>
+						<ul class="shelf">
+							{books.map((book) => {
+								const ratio = records.get(book.id)?.progress?.ratio ?? null;
+								return (
+									<li class="shelf-book">
+										<a class="shelf-book-link" href={readHref(book.slug)} data-book-link={book.id}>
+											<span class="shelf-slot">
+												<BookCover id={book.id} title={book.title} progress={ratio} />
+											</span>
+											<span class="visually-hidden">{book.title}</span>
+										</a>
+										<div class="shelf-book-meta">
+											<span class="shelf-book-state">{progressLabel(ratio, locale)}</span>
+											{canEdit(user, book) && (
+												<>
+													<button
+														type="button"
+														class="shelf-more"
+														popovertarget={`menu-${book.id}`}
+														aria-label={m.bookActionsAriaLabel(book.title)}
+													>
+														…
+													</button>
+													<div class="shelf-menu" id={`menu-${book.id}`} popover>
+														<a class="shelf-menu-item" href={admin.edit(book.id)}>
+															{m.editBook}
+														</a>
+													</div>
+												</>
+											)}
+										</div>
+									</li>
+								);
+							})}
+						</ul>
+					</section>
+				)}
+				{drafts.length > 0 && (
+					<section class="shelf-section">
+						<div class="shelf-head">
+							<h2 class="shelf-heading">
+								{m.draftsHeading}
+								<span class="shelf-count">{m.bookCount(drafts.length)}</span>
+							</h2>
+						</div>
+						<ul class="shelf">
+							{drafts.map((book) => (
+								<li class="shelf-book">
+									<a
+										class="shelf-book-link"
+										href={admin.edit(book.id)}
+										data-draft-id={book.id}
+										data-collection={config.collection}
 									>
-										…
-									</button>
-									<div class="shelf-menu" id={`menu-${book.id}`} popover>
+										<span class="shelf-slot">
+											<BookCover id={book.id} title={book.title} progress={null} />
+										</span>
+										<span class="visually-hidden">{book.title}</span>
+									</a>
+									<div class="shelf-book-meta">
+										<span class="shelf-book-state">{m.draftLabel}</span>
 										<button
 											type="button"
-											class="shelf-menu-item danger"
-											data-delete-book={book.id}
-											data-delete-title={book.title}
+											class="shelf-more"
+											popovertarget={`menu-${book.id}`}
+											aria-label={m.bookActionsAriaLabel(book.title)}
 										>
-											{m.deleteBook}
+											…
 										</button>
+										<div class="shelf-menu" id={`menu-${book.id}`} popover>
+											<a class="shelf-menu-item" href={admin.edit(book.id)}>
+												{m.editBook}
+											</a>
+										</div>
 									</div>
-								</div>
-							</li>
-						))}
-					</ul>
-				</section>
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
 			</div>
 		)}
 	</main>
-	{/* Prerender a book's reader on hover (desktop) or touch-down (mobile), so its pages are
-	    already laid out when it opens. Browsers without speculation rules ignore this. */}
 	<script
 		type="speculationrules"
 		is:inline
@@ -154,33 +203,25 @@ const homeHref = shelfPath("/", config.basePath);
 <script>
 	import { getClientLocale } from "../lib/i18n/locale";
 	import { getMessages } from "../lib/i18n/messages";
+	import { openDraft } from "../lib/ui/drafts";
 	import { bindOpenBook } from "../lib/ui/open-book";
 
 	bindOpenBook();
 
-	document.querySelectorAll<HTMLButtonElement>("[data-delete-book]").forEach((btn) => {
-		btn.addEventListener("click", async () => {
-			const id = btn.dataset.deleteBook;
-			const title = btn.dataset.deleteTitle ?? "";
-			const m = getMessages(getClientLocale()).home;
-			if (!id || !confirm(m.confirmDelete(title))) return;
-			btn.disabled = true;
-			try {
-				const res = await fetch("/_emdash/api/plugins/lukurauha-shelf/remove", {
-					method: "POST",
-					credentials: "same-origin",
-					headers: {
-						"Content-Type": "application/json",
-						"X-EmDash-Request": "1",
-					},
-					body: JSON.stringify({ id }),
-				});
-				if (!res.ok) throw new Error("DELETE_FAILED");
-				location.reload();
-			} catch {
-				btn.disabled = false;
-				alert(m.deleteError);
+	document.querySelectorAll<HTMLAnchorElement>("a[data-draft-id]").forEach((link) => {
+		link.addEventListener("click", async (e) => {
+			const id = link.dataset.draftId;
+			const collection = link.dataset.collection;
+			if (!id || !collection || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+			e.preventDefault();
+			link.setAttribute("aria-busy", "true");
+			const url = await openDraft(collection, id);
+			if (url) {
+				location.assign(url);
+				return;
 			}
+			link.removeAttribute("aria-busy");
+			alert(getMessages(getClientLocale()).home.draftOpenError);
 		});
 	});
 </script>
@@ -197,6 +238,14 @@ const homeHref = shelfPath("/", config.basePath);
 		display: grid;
 		gap: 1.5rem;
 		max-width: 34rem;
+	}
+	.intro-editor {
+		justify-self: start;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.intro-editor:hover {
+		color: var(--ink);
 	}
 	.intro-actions {
 		display: grid;

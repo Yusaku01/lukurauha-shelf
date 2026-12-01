@@ -1,7 +1,3 @@
-// Runs a command and retries it when it fails on an Astro font download.
-// Astro's fonts API fetches every Google Fonts file at build time with no retry,
-// so a single dropped request fails the build. Other failures are not retried.
-// Usage: node scripts/retry-font-fetch.mjs <command> [args...]
 import { spawn } from "node:child_process";
 
 const MAX_ATTEMPTS = 3;
@@ -34,6 +30,5 @@ for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
 	const { code, sawFontError } = await run();
 	if (code === 0) process.exit(0);
 	if (!sawFontError || attempt === MAX_ATTEMPTS) process.exit(code);
-	// Fonts fetched before the failure stay in Astro's cache, so each retry needs fewer requests.
 	console.log(`::warning::A font download failed; retrying (${attempt + 1}/${MAX_ATTEMPTS}).`);
 }
