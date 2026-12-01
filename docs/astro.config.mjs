@@ -100,6 +100,11 @@ export default defineConfig({
 							translations: { ja: "設定と部品" },
 							slug: "docs/customizing",
 						},
+						{
+							label: "AI coding agents",
+							translations: { ja: "AI での開発" },
+							slug: "docs/ai-agents",
+						},
 					],
 				},
 			],

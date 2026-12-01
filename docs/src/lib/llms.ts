@@ -6,7 +6,14 @@ export interface DocPage {
 	body: string;
 }
 
-const DOC_SLUGS = ["index", "data", "getting-started", "self-hosting", "customizing"] as const;
+const DOC_SLUGS = [
+	"index",
+	"data",
+	"getting-started",
+	"self-hosting",
+	"customizing",
+	"ai-agents",
+] as const;
 
 const RAW_EN_DOCS = import.meta.glob<string>("../content/docs/docs/*.md", {
 	query: "?raw",
