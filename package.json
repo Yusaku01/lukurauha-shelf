@@ -19,7 +19,7 @@
 	"engines": {
 		"node": ">=24"
 	},
-	"packageManager": "pnpm@12.23.0",
+	"packageManager": "pnpm@12.25.1",
 	"scripts": {
 		"dev": "pnpm --filter @lukurauha/shelf-demo dev",
 		"build:packages": "pnpm --filter @lukurauha/shelf build && pnpm --filter create-lukurauha-shelf build",
@@ -45,13 +45,13 @@
 	},
 	"devDependencies": {
 		"@astrojs/compiler-rs": "0.5.3",
-		"@changesets/cli": "3.0.3",
+		"@changesets/cli": "3.1.0",
 		"@e18e/eslint-plugin": "0.8.1",
 		"@playwright/test": "1.65.1",
-		"knip": "6.48.0",
+		"knip": "6.49.0",
 		"lefthook": "2.2.4",
-		"oxfmt": "0.80.0",
-		"oxlint": "1.95.0",
+		"oxfmt": "0.81.0",
+		"oxlint": "1.96.0",
 		"oxlint-tsgolint": "7.0.2009"
 	}
 }
