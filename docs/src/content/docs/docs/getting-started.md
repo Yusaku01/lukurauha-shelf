@@ -17,7 +17,7 @@ Requires Node.js 24+ and pnpm.
    ```
 
 2. Open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/`. This creates the dev account, applies `seed/seed.json` (creating the `books` collection and `/about` and `/privacy` pages), signs you in, and opens `/`.
-3. Add a `.md` or `.txt` file, paste text, or select **Write in the EmDash editor**. Page one opens right away as a draft; select **Shelf** to see it under **Your drafts**, or select **Edit** to publish it in EmDash so it appears on the public shelf.
+3. Add a `.md` or `.txt` file, paste text, or select **Write in the EmDash editor**. Page one opens right away as a draft; select **Publish** in the top bar (or select **Shelf** to see it under **Your drafts**, then open `…` → **Publish to the shelf**) so it appears on the public shelf.
 
 | Command      | Purpose                                               |
 | ------------ | ----------------------------------------------------- |

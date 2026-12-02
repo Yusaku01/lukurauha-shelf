@@ -7,7 +7,7 @@ import SampleBook from "../components/SampleBook.astro";
 import Base from "../layouts/Base.astro";
 import { resolveShelfLocale } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
-import { adminUrls, canEdit, canWrite, listShelfBooks } from "../lib/server/books";
+import { adminUrls, canEdit, canPublish, canWrite, listShelfBooks } from "../lib/server/books";
 import { listReadingRecords } from "../lib/server/progress";
 import { progressLabel, relative } from "../lib/ui/format";
 import { loginUrl, shelfPath } from "../lib/ui/paths";
@@ -178,6 +178,16 @@ const homeHref = shelfPath("/", config.basePath);
 											…
 										</button>
 										<div class="shelf-menu" id={`menu-${book.id}`} popover>
+											{canPublish(user, book) && (
+												<button
+													type="button"
+													class="shelf-menu-item"
+													data-publish-draft={book.id}
+													data-collection={config.collection}
+												>
+													{m.publishBook}
+												</button>
+											)}
 											<a class="shelf-menu-item" href={admin.edit(book.id)}>
 												{m.editBook}
 											</a>
@@ -203,7 +213,7 @@ const homeHref = shelfPath("/", config.basePath);
 <script>
 	import { getClientLocale } from "../lib/i18n/locale";
 	import { getMessages } from "../lib/i18n/messages";
-	import { openDraft } from "../lib/ui/drafts";
+	import { openDraft, publishDraft } from "../lib/ui/drafts";
 	import { bindOpenBook } from "../lib/ui/open-book";
 
 	bindOpenBook();
@@ -222,6 +232,21 @@ const homeHref = shelfPath("/", config.basePath);
 			}
 			link.removeAttribute("aria-busy");
 			alert(getMessages(getClientLocale()).home.draftOpenError);
+		});
+	});
+
+	document.querySelectorAll<HTMLButtonElement>("button[data-publish-draft]").forEach((button) => {
+		button.addEventListener("click", async () => {
+			const id = button.dataset.publishDraft;
+			const collection = button.dataset.collection;
+			if (!id || !collection) return;
+			button.disabled = true;
+			if (await publishDraft(collection, id)) {
+				location.reload();
+				return;
+			}
+			button.disabled = false;
+			alert(getMessages(getClientLocale()).home.publishError);
 		});
 	});
 </script>

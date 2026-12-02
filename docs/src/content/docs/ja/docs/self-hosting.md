@@ -29,7 +29,7 @@ Node.js 24 以上と pnpm が入ったサーバーに、作成したプロジェ
 
 3. 公開 URL の `/_emdash/admin` を開き、最初の管理者アカウントを作ります。
 
-公開 URL の `/` でサインインして本を追加し、EmDash で公開して読めれば完了です。リバースプロキシや常駐プロセスの設定は、[EmDash の Node.js デプロイガイド（外部サイト）](https://docs.emdashcms.com/deployment/nodejs/) を参照してください。
+公開 URL の `/` でサインインして本を追加し、読む画面の「公開する」（または「あなたの下書き」の「…」→「本棚に公開する」）で公開して読めれば完了です。リバースプロキシや常駐プロセスの設定は、[EmDash の Node.js デプロイガイド（外部サイト）](https://docs.emdashcms.com/deployment/nodejs/) を参照してください。
 
 ## バックアップ
 

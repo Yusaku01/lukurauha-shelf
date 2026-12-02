@@ -14,7 +14,9 @@ Sign in with a **Contributor** account or higher to add books from the shelf or 
 - Once the shelf has books, select **Add book** in the header (`+` on narrow screens)
 - Select **Write in the EmDash editor** (or **Write in the EmDash editor instead** in the add sheet) to write in `/_emdash/admin/content/<collection>/new`
 
-Files and pasted text are converted in the browser, saved as drafts in EmDash, and opened straight to page one through a preview link (marked with a **Draft** badge). Your own drafts are listed under **Your drafts** on `/`. To put a draft on the public shelf, select **Edit** in the reader (or `…` → **Edit in EmDash** on the shelf) and publish it in EmDash. See [Data and storage](/docs/data/) for roles, visibility, and limits.
+Files and pasted text are converted in the browser, saved as drafts in EmDash, and opened straight to page one through a preview link (marked with a **Draft** badge). Your own drafts are listed under **Your drafts** on `/`.
+
+To put a draft on the public shelf, select **Publish** in the reader's top bar or `…` → **Publish to the shelf** under **Your drafts** (available to **Author** accounts for their own drafts, and **Editor** and **Admin** accounts for any draft). **Contributor** accounts cannot publish and open drafts in EmDash with **Edit** or `…` → **Edit in EmDash**. See [Data and storage](/docs/data/) for roles, visibility, and limits.
 
 ## Read a book
 
@@ -22,7 +24,7 @@ Files and pasted text are converted in the browser, saved as drafts in EmDash, a
 - Turn pages by clicking or tapping the left and right edges, swiping horizontally, or using the keyboard (`ArrowLeft`, `ArrowRight`, `PageUp`, `PageDown`, `Space`, `Shift+Space`, `j`, `k`, `Home`, `End`).
 - Tap the center of the page to toggle the top and bottom bars. Screens 1100 px and wider show a two-page spread.
 - Select **Aa** in the top right to set **Text size**, **Typeface** (**Sans** or **Serif**), **Line spacing** (**Tight**, **Standard**, **Relaxed**), and **Paper** (**White**, **Warm**, **Night**) for this device.
-- Accounts that can edit the current book also see **Edit** in the top bar.
+- Accounts that can edit the current book also see **Edit** in the top bar. On a draft, accounts that can publish it also see **Publish**, and the top bar stays visible until the book is published.
 - Switch between English and Japanese from the header or `/settings/` (on narrow screens, `/settings/`).
 
 Your reading position is saved in this browser automatically. Sign in with the same account on another device to sync your reading position and see a **Continue reading** card on `/`. See [Data and storage](/docs/data/).
