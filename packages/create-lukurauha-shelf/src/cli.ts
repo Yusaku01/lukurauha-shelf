@@ -5,11 +5,9 @@ import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { DEFAULT_SHELF_VERSION } from "./shelf-version.js";
-
 const PACKAGE_INVALID_CHARS = /[^a-z0-9._-]+/g;
 const LEADING_TRAILING_DASHES = /^-+|-+$/g;
-const TEMPLATE_EXTENSIONS = new Set([".md", ".json", ".mjs", ".tmpl", ".css", ".ts"]);
+const TEMPLATE_EXTENSIONS = new Set([".md", ".mjs", ".css", ".ts"]);
 
 export interface ScaffoldOptions {
 	name?: string;
@@ -45,12 +43,7 @@ async function copyTemplateDir(
 
 	for (const entry of entries) {
 		const srcPath = path.join(srcDir, entry.name);
-		const destName =
-			entry.name === "package.json.tmpl"
-				? "package.json"
-				: entry.name === "_gitignore"
-					? ".gitignore"
-					: entry.name;
+		const destName = entry.name === "_gitignore" ? ".gitignore" : entry.name;
 		const destPath = path.join(destDir, destName);
 
 		if (entry.isDirectory()) {
@@ -86,16 +79,24 @@ export async function scaffoldProject(
 	const baseName = path.basename(resolvedDir);
 	const packageName = options.name ?? toPackageName(baseName);
 	const title = options.title?.trim() || "lukurauha";
-	const shelfVersion = options.shelfVersion ?? DEFAULT_SHELF_VERSION;
 
 	const replacements: Record<string, string> = {
-		__PROJECT_NAME__: packageName,
 		__SHELF_TITLE__: title,
-		__SHELF_VERSION__: shelfVersion,
 		__SHELF_CONFIG__: title === "lukurauha" ? "" : `{ title: ${JSON.stringify(title)} }`,
 	};
 
 	await copyTemplateDir(defaultTemplateDir(), resolvedDir, replacements);
+
+	const packagePath = path.join(resolvedDir, "package.json");
+	const manifest = JSON.parse(await readFile(packagePath, "utf8")) as {
+		name: string;
+		dependencies: Record<string, string>;
+	};
+	manifest.name = packageName;
+	manifest.dependencies["@lukurauha/shelf"] =
+		options.shelfVersion ?? manifest.dependencies["@lukurauha/shelf"];
+	await writeFile(packagePath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+
 	return { dir: resolvedDir, packageName };
 }
 

@@ -51,6 +51,19 @@ describe("create-lukurauha-shelf", () => {
 		}
 	});
 
+	it("escapes a custom Shelf dependency path in the project manifest", async () => {
+		const root = await mkdtemp(path.join(os.tmpdir(), "lukurauha-scaffold-"));
+		tempDirs.push(root);
+		const shelfVersion = 'file:../shelf "local"';
+
+		await scaffoldProject(root, { shelfVersion });
+
+		const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8")) as {
+			dependencies: Record<string, string>;
+		};
+		expect(pkg.dependencies["@lukurauha/shelf"]).toBe(shelfVersion);
+	});
+
 	it("refuses a non-empty target directory", async () => {
 		const root = await mkdtemp(path.join(os.tmpdir(), "lukurauha-nonempty-"));
 		tempDirs.push(root);

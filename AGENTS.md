@@ -11,7 +11,7 @@
 - Code style: **no code comments anywhere in the repository.** Express intent through design, architecture, module boundaries, and naming instead; comments tend to become excuses that justify an implementation, and deciding which ones are truly essential is hard. Reserve prose for things meant to be read: docs, READMEs, UI copy, changesets, and public API type docs surfaced in editors (such as option JSDoc in `packages/shelf/src/options.ts`).
 - Verification from repo root (Node.js 24+, pnpm):
   - `pnpm build:packages` — build packages (required before `pnpm dev` or `pnpm test:e2e` on a fresh checkout).
-  - `pnpm sync:docs` — sync `packages/shelf/docs/`, `seed.json`, and `DEFAULT_SHELF_VERSION`.
+  - `pnpm sync:docs` — sync `packages/shelf/docs/`, `seed.json`, and the Shelf dependency version in the starter's `package.json`.
   - `pnpm verify` — build packages and run `format:check`, `lint` (`oxlint --type-aware --deny-warnings`), `knip`, `check`, and `test`.
   - `pnpm build` / `pnpm docs:build` / `pnpm test:e2e` — build demo, build docs site, run Playwright against `demos/shelf` on an isolated SQLite DB.
 - Japanese docs: follow `skills/writing-lukurauha-docs` (also linked from `.claude/skills` and `.agents/skills`).
