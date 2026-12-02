@@ -27,9 +27,9 @@ Start with a scaffolded project ([Getting started](/docs/getting-started/)) on a
    pnpm start
    ```
 
-3. Open `/_emdash/admin` on your public URL and create the first administrator account.
+3. Open `/_emdash/admin` on your public HTTPS URL and create the first administrator account (`dev-bypass` is disabled in production builds).
 
-Sign in on `/`, add a book, and select **Publish** in the reader (or `…` → **Publish to the shelf** under **Your drafts**) to verify. See the [EmDash Node.js guide](https://docs.emdashcms.com/deployment/nodejs/) for reverse-proxy and process-manager setup.
+Sign in on `/`, add a book, and publish it from the reader, **Your drafts**, or `/_emdash/admin` to verify. Published books are readable by anyone who can reach the server without signing in; if a Node.js server should stay private, put reverse-proxy authentication or a private network in front of it. See the [EmDash Node.js guide](https://docs.emdashcms.com/deployment/nodejs/) for reverse-proxy and process-manager setup.
 
 ## Backups
 
@@ -111,7 +111,7 @@ See the [EmDash Cloudflare guide](https://docs.emdashcms.com/deployment/cloudfla
 
 ### Keep a Cloudflare server private
 
-Published books are public without signing in, and lukurauha shelf has no "signed-in only" switch. To limit the whole site (published books included) to specific people, put [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) in front of the Worker. Deploy first with `"workers_dev": false` and `"preview_urls": false`, create the Access policy for the hostname, and only then enable `workers_dev` (or attach your domain). Keep R2 public access off.
+Published books are readable by anyone who can reach the server without signing in, and drafts are not a private-publishing feature (see [Data and storage](/docs/data/#books-and-visibility)). To limit the whole site (published books included) to specific people, put [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) in front of the Worker. Deploy first with `"workers_dev": false` and `"preview_urls": false`, create the Access policy for the hostname, and only then enable `workers_dev` (or attach your domain). Keep R2 public access off.
 
 ### Backups on Cloudflare
 
@@ -129,15 +129,10 @@ Published books can be read without an account. Invite people when they need to 
 
 Before inviting others, open `/_emdash/admin` → **Pages** and update `about` and `privacy` (English and Japanese versions are seeded) to state who runs the server and how to contact them, how visibility and roles work, your backup policy, and what happens on shutdown.
 
-Pick the **Role** based on what the person should be able to do (see the full breakdown in [Data and storage](/docs/data/#books-and-visibility)):
-
-- **Subscriber**: sync reading position across devices (cannot add or edit books)
-- **Contributor**: add books as drafts and read drafts (cannot publish)
-- **Author**: add, edit, and publish their own books
-- **Editor**: edit and publish any book on the site
+Pick the **Role** based on what the person should be able to do — for example **Subscriber** to sync reading position across devices, or **Author** to add and publish their own books (see the full role table in [Data and storage](/docs/data/#books-and-visibility)).
 
 1. Open `/_emdash/admin` → **Users** → **Invite User**.
-2. Enter the invitee's email address and choose the **Role** (for example **Subscriber** for reading sync only, or **Author** to publish books).
+2. Enter the invitee's email address and choose the **Role**.
 3. Select **Send Invite**. Without an email provider, EmDash shows a one-time invite URL (valid 7 days) to copy and share.
 
-The invitee opens the link, registers a passkey, and signs in on `/`. Remind them that published books are public on the site and EmDash roles apply site-wide ([Data and storage](/docs/data/)).
+The invitee opens the link, registers a passkey, and signs in on `/`. Remind them that published books are visible to anyone who can reach the server, EmDash roles apply site-wide, and draft preview links should be handled carefully ([Data and storage](/docs/data/)).

@@ -12,11 +12,12 @@ pnpm add @lukurauha/shelf
 pnpm create lukurauha-shelf my-shelf
 ```
 
-Add `shelfPlugin()` to `emdash({ plugins })` and `lukurauhaShelf()` to Astro `integrations`. See [Getting started](https://shelf.lukurauha.me/docs/getting-started/) for the full `astro.config.mjs` and EmDash collection setup.
+Add `shelfPlugin()` to `emdash({ plugins })` and `lukurauhaShelf()` to Astro `integrations`. See [Add to an existing Astro + EmDash site](https://shelf.lukurauha.me/docs/getting-started/#add-to-an-existing-astro--emdash-site) for the full `astro.config.mjs`, `src/live.config.ts`, and EmDash collection setup.
 
 ## Documentation
 
-- Offline docs: [`./docs/README.md`](./docs/README.md)
-- Online docs: https://shelf.lukurauha.me/docs/
+- Offline docs (English): [`./docs/README.md`](./docs/README.md)
+- Online docs: https://shelf.lukurauha.me/docs/ ([日本語](https://shelf.lukurauha.me/ja/docs/))
+- Roles, visibility, and limits: https://shelf.lukurauha.me/docs/data/
 - Options and component overrides: https://shelf.lukurauha.me/docs/customizing/
-- LLM index: https://shelf.lukurauha.me/llms.txt
+- LLM indexes: https://shelf.lukurauha.me/llms.txt (EN), https://shelf.lukurauha.me/ja/llms.txt (JA)

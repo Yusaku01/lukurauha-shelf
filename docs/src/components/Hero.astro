@@ -35,7 +35,7 @@ const cmd = "pnpm create lukurauha-shelf my-shelf";
 
 <section class="lp-hero">
 	<div class="lp-hero-copy">
-		<h1>
+		<h1 id="_top">
 			{c.headingStart}
 			<em>{c.headingAccent}</em>
 			{c.headingEnd}
@@ -139,7 +139,7 @@ const cmd = "pnpm create lukurauha-shelf my-shelf";
 		min-width: 0;
 	}
 
-	h1 {
+	h1#_top {
 		margin: 0;
 		font-family: var(--font-serif-stack);
 		font-size: clamp(2.25rem, 1.5rem + 2.8vw, 3.5rem);
@@ -150,7 +150,7 @@ const cmd = "pnpm create lukurauha-shelf my-shelf";
 		text-wrap: balance;
 	}
 
-	h1 em {
+	h1#_top em {
 		font-style: normal;
 		color: var(--lamp);
 	}

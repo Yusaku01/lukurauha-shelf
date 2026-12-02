@@ -42,7 +42,7 @@ EmDash 側でそのコレクションの URL パターンを `/read/{slug}`（`b
 
 ## 部品を差し替える
 
-`components` に自分の `.astro` コンポーネントへのパスを渡します。差し替える `Header` には `{ showAddAction?: boolean }` が渡されます。
+`components` に自分の `.astro` コンポーネントへのパスを渡します。`Header`、`Footer`、`Logo` は既定の部品と置き換わり、`Head` は `<head>` の末尾にタグを追加します。差し替える `Header` には `{ showAddAction?: boolean }` が渡されます。
 
 ```js title="astro.config.mjs"
 lukurauhaShelf({
@@ -56,4 +56,4 @@ lukurauhaShelf({
 
 ## 初期シードのコレクションとページ
 
-`seed/seed.json` には `books` コレクション（URL パターン `/read/{slug}`）と、最初に作られる `/about`、`/privacy`（英語と日本語の両方を収録）の文面が入っています。新しく立てるサーバーの初期値を変えるときは、初期設定の前に `seed/seed.json` を書き換えます。稼働中のサーバーでは管理画面のコレクションや「ページ」（Pages）から編集してください（[公開と運用](/ja/docs/self-hosting/)）。
+`seed/seed.json`（パッケージからは `@lukurauha/shelf/seed` としても参照できます）には `books` コレクション（URL パターン `/read/{slug}`）と、最初に作られる `/about`、`/privacy`（英語と日本語の両方を収録）の文面が入っています。新しく立てるサーバーの初期値を変えるときは初期設定の前に `seed/seed.json` を書き換え、`basePath` を設定する場合はコレクションの URL パターンも `<basePath>/read/{slug}` に合わせてください。稼働中のサーバーでは管理画面のコレクションや「ページ」（Pages）から編集します（[公開と運用](/ja/docs/self-hosting/)）。
