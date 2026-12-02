@@ -29,7 +29,7 @@ Start with a scaffolded project ([Getting started](/docs/getting-started/)) on a
 
 3. Open `/_emdash/admin` on your public URL and create the first administrator account.
 
-Sign in on `/`, add a book, and publish it in EmDash to verify. See the [EmDash Node.js guide](https://docs.emdashcms.com/deployment/nodejs/) for reverse-proxy and process-manager setup.
+Sign in on `/`, add a book, and select **Publish** in the reader (or `…` → **Publish to the shelf** under **Your drafts**) to verify. See the [EmDash Node.js guide](https://docs.emdashcms.com/deployment/nodejs/) for reverse-proxy and process-manager setup.
 
 ## Backups
 
