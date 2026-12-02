@@ -6,7 +6,7 @@ import config from "virtual:lukurauha-shelf/config";
 import Base from "../../layouts/Base.astro";
 import { EMDASH_LOCALE_COOKIE, resolveShelfLocale } from "../../lib/i18n/locale";
 import { getMessages } from "../../lib/i18n/messages";
-import { adminUrls, bookContent, canEdit, toShelfBook } from "../../lib/server/books";
+import { adminUrls, bookContent, canEdit, canPublish, toShelfBook } from "../../lib/server/books";
 import { getReadingRecord } from "../../lib/server/progress";
 import { shelfPath } from "../../lib/ui/paths";
 
@@ -34,12 +34,16 @@ const entry = result?.entry ?? null;
 const book = entry ? toShelfBook(entry, config) : null;
 const content = entry ? bookContent(entry, config) : [];
 if (!book) Astro.response.status = 404;
-const isDraft = Boolean(result?.isPreview) || book?.status === "draft";
-if (isDraft) Astro.response.headers.set("Cache-Control", "private, no-store");
+const isDraft = book?.status === "draft";
+if (isDraft || result?.isPreview) Astro.response.headers.set("Cache-Control", "private, no-store");
 
 const record = book ? await getReadingRecord(Astro.locals, Astro.url.origin, book.id) : null;
 const editHref = book && canEdit(user, book) ? adminUrls(config).edit(book.id) : null;
 const homeHref = shelfPath("/", config.basePath);
+const publishable = Boolean(book && isDraft && canPublish(user, book));
+const readHref = book
+	? shelfPath(`/read/${encodeURIComponent(book.slug)}/`, config.basePath)
+	: homeHref;
 ---
 
 <Base title={book ? book.title : m.notFoundTitle} bare locale={locale}>
@@ -62,6 +66,19 @@ const homeHref = shelfPath("/", config.basePath);
 				{book?.title ?? ""}
 			</p>
 			<div class="reader-tools">
+				{publishable && (
+					<button
+						type="button"
+						class="reader-publish"
+						data-publish
+						data-collection={config.collection}
+						data-published-href={readHref}
+						data-busy-label={m.publishing}
+						data-error-message={m.publishError}
+					>
+						{m.publish}
+					</button>
+				)}
 				{editHref && (
 					<a class="reader-edit" href={editHref} aria-label={m.editAriaLabel}>
 						{m.edit}
@@ -178,6 +195,24 @@ const homeHref = shelfPath("/", config.basePath);
 <script>
 	import type { Progress } from "../../lib/book/types";
 	import { bindPagerInput, Pager } from "../../lib/reader/pager";
+	import { publishDraft } from "../../lib/ui/drafts";
+
+	const publishButton = document.querySelector<HTMLButtonElement>("[data-publish]");
+	publishButton?.addEventListener("click", async () => {
+		const { collection, publishedHref, busyLabel, errorMessage } = publishButton.dataset;
+		const id = document.querySelector<HTMLElement>("[data-reader]")?.dataset.bookId;
+		if (!collection || !id || !publishedHref) return;
+		const label = publishButton.textContent;
+		publishButton.disabled = true;
+		publishButton.textContent = busyLabel ?? label;
+		if (await publishDraft(collection, id)) {
+			location.replace(publishedHref);
+			return;
+		}
+		publishButton.disabled = false;
+		publishButton.textContent = label;
+		alert(errorMessage);
+	});
 
 	const reader = document.querySelector<HTMLElement>("[data-reader]");
 	const bookId = reader?.dataset.bookId ?? "";
@@ -331,7 +366,7 @@ const homeHref = shelfPath("/", config.basePath);
 			onTapCenter: () =>
 				(reader.dataset.chrome = reader.dataset.chrome === "shown" ? "hidden" : "shown"),
 		});
-		setTimeout(() => (reader.dataset.chrome = "hidden"), 2200);
+		if (!publishButton) setTimeout(() => (reader.dataset.chrome = "hidden"), 2200);
 
 		document.querySelectorAll<HTMLButtonElement>("[data-size]").forEach((b) =>
 			b.addEventListener("click", () => {
@@ -387,6 +422,7 @@ const homeHref = shelfPath("/", config.basePath);
 		padding: 0.4rem 0.6rem;
 		margin-inline-start: -0.6rem;
 		border-radius: 999px;
+		white-space: nowrap;
 	}
 	.reader-back:hover {
 		color: var(--ink);
@@ -415,6 +451,23 @@ const homeHref = shelfPath("/", config.basePath);
 	.reader-edit:hover {
 		color: var(--ink);
 		background: color-mix(in oklab, var(--ink) 7%, transparent);
+	}
+	.reader-publish {
+		padding: 0.4rem 0.85rem;
+		border: 0;
+		border-radius: 999px;
+		background: var(--action);
+		color: var(--action-ink);
+		font: inherit;
+		font-size: var(--step--1);
+		cursor: pointer;
+	}
+	.reader-publish:hover:not(:disabled) {
+		background: var(--action-hover);
+	}
+	.reader-publish:disabled {
+		opacity: 0.6;
+		cursor: progress;
 	}
 	.reader-draft {
 		margin-inline-end: 0.5em;

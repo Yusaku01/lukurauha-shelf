@@ -37,6 +37,8 @@ export interface ShelfMessages {
 		draftsHeading: string;
 		draftLabel: string;
 		draftOpenError: string;
+		publishBook: string;
+		publishError: string;
 	};
 	addSheet: {
 		title: string;
@@ -84,6 +86,9 @@ export interface ShelfMessages {
 		edit: string;
 		editAriaLabel: string;
 		draftBadge: string;
+		publish: string;
+		publishing: string;
+		publishError: string;
 		textSize: string;
 		smallerAriaLabel: string;
 		largerAriaLabel: string;
@@ -175,6 +180,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			draftsHeading: "Your drafts",
 			draftLabel: "Draft",
 			draftOpenError: "Could not open the draft. Wait a moment and try again.",
+			publishBook: "Publish to the shelf",
+			publishError: "Could not publish the book. Wait a moment and try again.",
 		},
 		addSheet: {
 			title: "Add book",
@@ -232,6 +239,9 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			edit: "Edit",
 			editAriaLabel: "Edit this book in EmDash",
 			draftBadge: "Draft",
+			publish: "Publish",
+			publishing: "Publishing…",
+			publishError: "Could not publish the book. Wait a moment and try again.",
 			textSize: "Text size",
 			smallerAriaLabel: "Decrease text size",
 			largerAriaLabel: "Increase text size",
@@ -324,6 +334,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			draftsHeading: "あなたの下書き",
 			draftLabel: "下書き",
 			draftOpenError: "下書きを開けませんでした。少し待ってから、もう一度試してください。",
+			publishBook: "本棚に公開する",
+			publishError: "公開できませんでした。少し待ってから、もう一度試してください。",
 		},
 		addSheet: {
 			title: "本を追加",
@@ -382,6 +394,9 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			edit: "編集",
 			editAriaLabel: "この本を EmDash で編集",
 			draftBadge: "下書き",
+			publish: "公開する",
+			publishing: "公開しています…",
+			publishError: "公開できませんでした。少し待ってから、もう一度試してください。",
 			textSize: "文字の大きさ",
 			smallerAriaLabel: "小さく",
 			largerAriaLabel: "大きく",

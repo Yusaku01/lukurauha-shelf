@@ -32,11 +32,12 @@ async function entryIdBySlug(page: Page, slug: string) {
 	return item.id;
 }
 
-async function publish(page: Page, id: string) {
-	const res = await page.request.post(`/_emdash/api/content/books/${id}/publish`, {
+async function previewUrl(page: Page, id: string) {
+	const res = await page.request.post(`/_emdash/api/content/books/${id}/preview-url`, {
 		headers: { "X-EmDash-Request": "1" },
 	});
-	expect(res.ok()).toBe(true);
+	const json = (await res.json()) as { data: { url: string } };
+	return json.data.url;
 }
 
 test.describe.configure({ mode: "serial" });
@@ -94,7 +95,16 @@ test("a writer pastes a text, reads the draft at once, and publishes it to the s
 	await page.waitForURL((u) => u.pathname === `/read/${slug}` && u.searchParams.has("_preview"));
 	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
 
-	await publish(page, await entryIdBySlug(page, slug));
+	await page.locator(".reader-publish").click();
+	await page.waitForURL((u) => u.pathname === `/read/${slug}/` && !u.searchParams.has("_preview"));
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(page.locator(".reader-draft")).toHaveCount(0);
+	await expect(page.locator(".reader-publish")).toHaveCount(0);
+
+	await page.goto(await previewUrl(page, await entryIdBySlug(page, slug)));
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(page.locator(".reader-draft")).toHaveCount(0);
+
 	await page.goto("/");
 	await expect(page.locator(".shelf-count").first()).toContainText("1 book");
 	await expect(page.locator(".continue-title")).toContainText("Test Book");
@@ -178,4 +188,14 @@ test("persists reader display preferences", async ({ page }) => {
 	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
 	await expect(page.locator("[data-reader]")).toHaveAttribute("data-face", "mincho");
 	await expect(page.locator("[data-reader]")).toHaveAttribute("data-paper", "sepia");
+});
+
+test("a writer publishes a draft from the shelf menu", async ({ page }) => {
+	await signIn(page);
+	await expect(page.locator("[data-draft-id]")).toHaveCount(1);
+	await page.locator("[data-draft-id] ~ .shelf-book-meta .shelf-more").click();
+	await page.getByRole("button", { name: "Publish to the shelf" }).click();
+	await page.waitForLoadState("load");
+	await expect(page.locator("[data-draft-id]")).toHaveCount(0);
+	await expect(page.locator(".shelf-count").first()).toContainText("2 books");
 });

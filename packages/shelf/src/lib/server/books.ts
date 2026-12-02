@@ -44,6 +44,12 @@ export function canEdit(user: ShelfUser | null | undefined, book: ShelfBook): bo
 	return role >= ROLE.author || (role >= ROLE.contributor && book.status === "draft");
 }
 
+export function canPublish(user: ShelfUser | null | undefined, book: ShelfBook): boolean {
+	const role = roleOf(user);
+	if (role >= ROLE.editor) return true;
+	return Boolean(user) && book.authorId === user?.id && role >= ROLE.author;
+}
+
 function str(value: unknown): string {
 	return typeof value === "string" ? value : "";
 }
