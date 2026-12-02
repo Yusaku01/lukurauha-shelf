@@ -40,7 +40,7 @@ Set that collection's URL pattern in EmDash to `/read/{slug}` — or `<basePath>
 
 ## Override components
 
-Pass Astro component paths under `components`. A custom `Header` receives `{ showAddAction?: boolean }`.
+Pass Astro component paths under `components`. `Header`, `Footer`, and `Logo` replace the built-in components, while `Head` appends tags inside `<head>`. A custom `Header` receives `{ showAddAction?: boolean }`.
 
 ```js title="astro.config.mjs"
 lukurauhaShelf({
@@ -54,4 +54,4 @@ lukurauhaShelf({
 
 ## Default seed collections and pages
 
-`seed/seed.json` defines the `books` collection (with URL pattern `/read/{slug}`) and the initial `/about` and `/privacy` copy (English and Japanese) under `content.pages`. Edit it before initial setup to change defaults on new deployments; on a running server, edit collections and **Pages** in `/_emdash/admin` ([Self-hosting](/docs/self-hosting/)).
+`seed/seed.json` (also exported as `@lukurauha/shelf/seed`) defines the `books` collection (with URL pattern `/read/{slug}`) and the initial `/about` and `/privacy` copy (English and Japanese) under `content.pages`. Edit it before initial setup to change defaults on new deployments, and update the collection's URL pattern to `<basePath>/read/{slug}` when using a custom `basePath`. On a running server, edit collections and **Pages** in `/_emdash/admin` ([Self-hosting](/docs/self-hosting/)).

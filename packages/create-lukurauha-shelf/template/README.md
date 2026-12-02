@@ -9,7 +9,7 @@ pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/` to create the dev account, sign in, and open `/`.
+Open `http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/` for local first-run setup (creates the dev account, applies `seed/seed.json`, signs you in, and opens `/`). `dev-bypass` is for local `pnpm dev` only; on a public HTTPS server, complete setup at `/_emdash/admin` ([Self-hosting](https://shelf.lukurauha.me/docs/self-hosting/)).
 
 ## Commands
 

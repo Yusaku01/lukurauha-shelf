@@ -11,4 +11,4 @@ pnpm create lukurauha-shelf [directory] [--title <title>] [-y]
 - `-y, --yes` — accept defaults without prompting
 - `-h, --help` — show help
 
-Next steps: [Getting started](https://shelf.lukurauha.me/docs/getting-started/).
+After scaffolding, run `pnpm install` and `pnpm dev` in the new folder, then follow [Getting started](https://shelf.lukurauha.me/docs/getting-started/) for local first-run setup and opening your first book.

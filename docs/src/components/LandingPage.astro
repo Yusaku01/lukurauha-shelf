@@ -18,19 +18,19 @@ const COPY = {
 		features: [
 			{
 				title: "Open right to page one",
-				body: "Drop in a .md or .txt file, or paste text. It saves as an EmDash draft and opens straight to page one with no confirmation screen.",
+				body: "Signed-in writers (Contributor or higher) can drop a .md or .txt file or paste text to save an EmDash draft and open straight to page one with no confirmation screen.",
 			},
 			{
 				title: "One page at a time",
-				body: "Read one page at a time, or a two-page spread on wide screens. Adjust text size, typeface, line spacing, and paper tone per device.",
+				body: "Published books open without signing in, one page at a time or in a two-page spread on wide screens. Adjust text size, typeface, line spacing, and paper tone per device.",
 			},
 			{
 				title: "Backed by EmDash collections",
-				body: "Books live as entries in an EmDash collection (books by default, or any existing collection like posts) with drafts, revisions, and preview links.",
+				body: "Books live as entries in an EmDash collection (books by default, or an existing collection such as posts) with drafts, revisions, and preview links.",
 			},
 			{
-				title: "Edit in EmDash or import",
-				body: "Convert Markdown and plain text into Portable Text from the shelf, or write and publish directly in the EmDash editor.",
+				title: "Import or write in EmDash",
+				body: "Import Markdown or plain text from the shelf, or jump to the EmDash editor to write directly. Authors and editors can publish from the reader, Your drafts, or EmDash.",
 			},
 			{
 				title: "Continue on any device",
@@ -38,20 +38,25 @@ const COPY = {
 			},
 			{
 				title: "Self-hosted and configurable",
-				body: "Run on Node.js or Cloudflare Workers, replace the header, footer, logo, or head tags, and restrict access with Cloudflare Access if needed.",
+				body: "Run on Node.js or Cloudflare Workers, replace the header, footer, logo, or head tags, and put Cloudflare Access in front of the site when you need private access.",
 			},
 		],
 		startLabel: "Quick start",
 		newProjectTitle: "Start a new shelf",
-		newProjectDesc: "Scaffold a standalone Astro + EmDash project configured with SQLite.",
+		newProjectDesc:
+			"Scaffold a standalone SQLite project. After pnpm dev, follow Getting started for local setup and your first book.",
 		newProjectLink: "Getting started →",
 		newProjectHref: "/docs/getting-started/",
-		existingTitle: "Add to Astro + EmDash",
-		existingDesc: "Mount the reading shelf as an Astro integration and native EmDash plugin.",
 		selfHostLink: "Self-hosting →",
 		selfHostHref: "/docs/self-hosting/",
+		existingTitle: "Add to Astro + EmDash",
+		existingDesc:
+			"Mount the shelf integration and plugin in your site. Excerpt below; see the guide for full setup and collection config.",
+		existingLink: "Setup guide →",
+		existingHref: "/docs/getting-started/#add-to-an-existing-astro--emdash-site",
 		customizingLink: "Customizing →",
 		customizingHref: "/docs/customizing/",
+		existingCodeTitle: "astro.config.mjs (excerpt)",
 	},
 	ja: {
 		lang: "ja",
@@ -62,11 +67,11 @@ const COPY = {
 		features: [
 			{
 				title: "渡すとすぐ一ページ目へ",
-				body: ".md や .txt のファイルや貼り付けた文章を EmDash の下書きとして保存し、確認画面なしでそのまま一ページ目を開きます。",
+				body: "寄稿者以上の権限でサインインすると、.md や .txt のファイルや貼り付けた文章を EmDash の下書きとして保存し、確認画面なしで一ページ目を開きます。",
 			},
 			{
 				title: "一ページずつ、静かに読む",
-				body: "見えるのは一画面（広い画面では見開き）だけ。文字の大きさ、書体、行間、紙を端末ごとに調整できます。",
+				body: "公開された本はサインインせずに、一画面ずつ（広い画面では見開きで）読めます。文字の大きさ、書体、行間、紙は端末ごとに調整できます。",
 			},
 			{
 				title: "EmDash のコレクションで管理",
@@ -74,28 +79,33 @@ const COPY = {
 			},
 			{
 				title: "取りこみもエディタ編集も",
-				body: "本棚から Markdown やテキストを Portable Text に変換して追加できるほか、EmDash のエディタで直接書いて公開できます。",
+				body: "本棚から Markdown やテキストを変換して下書きを作れるほか、EmDash のエディタへ移って直接書けます。投稿者以上は読む画面、あなたの下書き、管理画面から公開できます。",
 			},
 			{
 				title: "別の端末でも続きから読む",
-				body: "サインインせずに読んだ位置はこのブラウザに保存します。サインインすると、別の端末でも同じ位置から続きを開けます。",
+				body: "サインインせずに読んだ位置はこのブラウザに保存します。サインインするとアカウントにも保存され、別の端末でも同じ位置から続きを開けます。",
 			},
 			{
 				title: "自分のサーバーで調整して運用",
-				body: "Node.js や Cloudflare Workers で動かせます。部品の差し替えや、Cloudflare Access での非公開運用に対応します。",
+				body: "Node.js や Cloudflare Workers で動かせます。ヘッダーやロゴなどの部品を差し替えられ、サイト全体を限られた人に絞るなら Cloudflare Access を組み合わせられます。",
 			},
 		],
 		startLabel: "すぐ始める",
 		newProjectTitle: "新しいサイトを作る",
-		newProjectDesc: "SQLite 構成の Astro + EmDash プロジェクトをそのまま作成します。",
+		newProjectDesc:
+			"SQLite 構成のプロジェクトを作ります。pnpm dev のあとのローカル初回セットアップと一冊目の追加は手順を参照してください。",
 		newProjectLink: "手元で動かす →",
 		newProjectHref: "/ja/docs/getting-started/",
-		existingTitle: "既存サイトに追加する",
-		existingDesc: "使っている Astro + EmDash サイトへ本棚とプラグインを組み込みます。",
 		selfHostLink: "公開と運用 →",
 		selfHostHref: "/ja/docs/self-hosting/",
+		existingTitle: "既存サイトに追加する",
+		existingDesc:
+			"既存の Astro + EmDash サイトへ本棚とプラグインを組み込みます。下は抜粋です。全体の構成とコレクション設定は手順を参照してください。",
+		existingLink: "追加手順 →",
+		existingHref: "/ja/docs/getting-started/#既存の-astro--emdash-サイトへ追加する",
 		customizingLink: "設定と部品 →",
 		customizingHref: "/ja/docs/customizing/",
+		existingCodeTitle: "astro.config.mjs（抜粋）",
 	},
 } as const;
 
@@ -150,7 +160,10 @@ export default defineConfig({
 						<h2>{c.newProjectTitle}</h2>
 						<p>{c.newProjectDesc}</p>
 					</div>
-					<a href={c.newProjectHref}>{c.newProjectLink}</a>
+					<div class="lp-panel-links">
+						<a href={c.newProjectHref}>{c.newProjectLink}</a>
+						<a href={c.selfHostHref}>{c.selfHostLink}</a>
+					</div>
 				</div>
 				<div class="lp-panel-code lp-panel-terminal">
 					<Code code={cliSnippet} lang="sh" frame="terminal" title="Terminal" />
@@ -164,12 +177,12 @@ export default defineConfig({
 						<p>{c.existingDesc}</p>
 					</div>
 					<div class="lp-panel-links">
-						<a href={c.selfHostHref}>{c.selfHostLink}</a>
+						<a href={c.existingHref}>{c.existingLink}</a>
 						<a href={c.customizingHref}>{c.customizingLink}</a>
 					</div>
 				</div>
 				<div class="lp-panel-code">
-					<Code code={integrationSnippet} lang="js" frame="code" title="astro.config.mjs" />
+					<Code code={integrationSnippet} lang="js" frame="code" title={c.existingCodeTitle} />
 				</div>
 			</div>
 		</section>
