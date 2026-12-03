@@ -7,19 +7,19 @@ Configure `@lukurauha/shelf` in `astro.config.mjs` without forking the package.
 
 ## Integration options
 
-| Option            | Default                                                                            | Purpose                                                                        |
-| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `collection`      | `"books"`                                                                          | EmDash collection whose entries appear as books on the shelf                   |
-| `fields`          | `{ title: "title", content: "content" }`                                           | Field slugs in `collection` for the title (`string`) and body (`portableText`) |
-| `title`           | `"lukurauha shelf"`                                                                | Site title in browser tabs, footers, and EmDash pages                          |
-| `description`     | Localized default                                                                  | Default `<meta name="description">`                                            |
-| `defaultLocale`   | `"en"`                                                                             | Default UI language (`"en"`, `"ja"`, or `"fr"`) when no language cookie is set |
-| `basePath`        | `"/"`                                                                              | Mount path for shelf routes (for example `"/shelf"`)                           |
-| `components`      | `{}`                                                                               | Astro component overrides for `Header`, `Footer`, `Logo`, and `Head`           |
-| `fonts`           | `true`                                                                             | Register Google Fonts (Literata, Noto Sans JP, Noto Serif JP) via Astro fonts  |
-| `cmsPages`        | `true` at `"/"`, else `false`                                                      | Inject EmDash `/[slug]` route                                                  |
-| `disable404Route` | `false` at `"/"`, else `true`                                                      | Skip injecting `/404` when `true`                                              |
-| `links`           | `{ about: "/about", privacy: "/privacy" }` when `cmsPages` is `true`, else `false` | Footer and settings links (set either key to `false` to hide)                  |
+| Option            | Default                                                                            | Purpose                                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `collection`      | `"books"`                                                                          | EmDash collection whose entries appear as books on the shelf                                                                            |
+| `fields`          | `{ title: "title", content: "content" }`                                           | Field slugs in `collection` for the title (`string`) and body (`portableText`), plus optional `author` (`string`) and `cover` (`image`) |
+| `title`           | `"lukurauha shelf"`                                                                | Site title in browser tabs, footers, and EmDash pages                                                                                   |
+| `description`     | Localized default                                                                  | Default `<meta name="description">`                                                                                                     |
+| `defaultLocale`   | `"en"`                                                                             | Default UI language (`"en"`, `"ja"`, or `"fr"`) when no language cookie is set                                                          |
+| `basePath`        | `"/"`                                                                              | Mount path for shelf routes (for example `"/shelf"`)                                                                                    |
+| `components`      | `{}`                                                                               | Astro component overrides for `Header`, `Footer`, `Logo`, and `Head`                                                                    |
+| `fonts`           | `true`                                                                             | Register Google Fonts (Literata, Noto Sans JP, Noto Serif JP) via Astro fonts                                                           |
+| `cmsPages`        | `true` at `"/"`, else `false`                                                      | Inject EmDash `/[slug]` route                                                                                                           |
+| `disable404Route` | `false` at `"/"`, else `true`                                                      | Skip injecting `/404` when `true`                                                                                                       |
+| `links`           | `{ about: "/about", privacy: "/privacy" }` when `cmsPages` is `true`, else `false` | Footer and settings links (set either key to `false` to hide)                                                                           |
 
 ## Use an existing collection
 

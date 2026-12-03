@@ -47,3 +47,21 @@
 .cover-title[data-long] {
 	-webkit-line-clamp: 8;
 }
+.cover-title[hidden] {
+	display: none;
+}
+.cover-author {
+	margin-top: auto;
+	padding-top: 0.5em;
+	font-family: var(--font-ui-stack);
+	font-size: max(0.5625rem, 8.5cqi);
+	line-height: 1.35;
+	opacity: 0.85;
+}
+.cover-image {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}

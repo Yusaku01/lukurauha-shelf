@@ -22,6 +22,16 @@ describe("normalizeOptions", () => {
 		expect(cfg.fields).toEqual({ title: "title", content: "body" });
 	});
 
+	it("shows authors and cover images only when their fields are named", () => {
+		const cfg = normalizeOptions({ fields: { author: "author", cover: "cover" } });
+		expect(cfg.fields).toEqual({
+			title: "title",
+			content: "content",
+			author: "author",
+			cover: "cover",
+		});
+	});
+
 	it("disables root CMS pages and 404 by default when mounted at a subpath", () => {
 		const cfg = normalizeOptions({ basePath: "/shelf/" });
 		expect(cfg.basePath).toBe("/shelf");
