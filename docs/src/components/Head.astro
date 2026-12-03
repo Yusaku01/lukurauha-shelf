@@ -8,3 +8,16 @@ import Fonts from "./Fonts.astro";
 	<slot />
 </Default>
 <Fonts />
+{import.meta.env.PROD && (
+	<>
+		<script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-NDYFE0E49E"></script>
+		<script is:inline>
+			window.dataLayer = window.dataLayer || [];
+			function gtag() {
+				window.dataLayer.push(arguments);
+			}
+			gtag("js", new Date());
+			gtag("config", "G-NDYFE0E49E");
+		</script>
+	</>
+)}
