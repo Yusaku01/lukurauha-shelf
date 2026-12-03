@@ -5,13 +5,15 @@ import { defineConfig } from "astro/config";
 import emdash, { local } from "emdash/astro";
 import { sqlite } from "emdash/db";
 
+const requestedLocale = process.env.SHELF_DEFAULT_LOCALE ?? "";
+
 export default defineConfig({
 	output: "server",
 	adapter: node({ mode: "standalone" }),
 	trailingSlash: "ignore",
 	i18n: {
 		defaultLocale: "en",
-		locales: ["en", "ja"],
+		locales: ["en", "ja", "fr"],
 		routing: { prefixDefaultLocale: false },
 	},
 	integrations: [
@@ -26,7 +28,7 @@ export default defineConfig({
 			toolbar: false,
 		}),
 		lukurauhaShelf({
-			defaultLocale: process.env.SHELF_DEFAULT_LOCALE === "ja" ? "ja" : "en",
+			defaultLocale: ["ja", "fr"].includes(requestedLocale) ? requestedLocale : "en",
 		}),
 	],
 	devToolbar: { enabled: false },

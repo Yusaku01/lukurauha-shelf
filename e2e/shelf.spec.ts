@@ -113,6 +113,7 @@ test("a writer pastes a text, reads the draft at once, and publishes it to the s
 	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
 	await expect(page.locator("[data-reader-title]")).toContainText("Draft");
 	await expect(page.locator("[data-reader-track] h1")).toHaveText("Test Book");
+	await expect(page.locator("[data-reader-track]")).toHaveAttribute("data-script", "alphabetic");
 	await expect(page.locator(".reader-edit")).toHaveAttribute(
 		"href",
 		/^\/_emdash\/admin\/content\/books\/.+/,
@@ -192,7 +193,9 @@ test("an unpublished draft is not readable without a preview link", async ({ pag
 	}
 });
 
-test("switches between English and Japanese while book text stays as written", async ({ page }) => {
+test("switches between English, Japanese, and French while book text stays as written", async ({
+	page,
+}) => {
 	await signIn(page);
 	await page.goto("/settings/");
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -214,7 +217,14 @@ test("switches between English and Japanese while book text stays as written", a
 	await expect(page.locator(".continue-title")).toContainText("Test Book");
 	await expect(page.locator(".shelf-count").first()).toContainText("1冊");
 
-	await page.locator("[data-toggle-locale='en']").click();
+	await page.locator(".lang-btn").click();
+	await page.locator("[data-set-locale='fr']").click();
+	await page.waitForLoadState("networkidle");
+	await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+	await expect(page.locator(".shelf-count").first()).toContainText("1 livre");
+
+	await page.locator(".lang-btn").click();
+	await page.locator("[data-set-locale='en']").click();
 	await page.waitForLoadState("networkidle");
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
 	await expect(page.locator(".shelf-count").first()).toContainText("1 book");

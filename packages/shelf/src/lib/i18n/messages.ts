@@ -9,9 +9,7 @@ export interface ShelfMessages {
 		shelfAriaLabel: (siteTitle: string) => string;
 		addBook: string;
 		settingsAriaLabel: string;
-		switchLanguageLabel: string;
-		switchLanguageAriaLabel: string;
-		switchTargetLocale: ShelfLocale;
+		languageMenuAriaLabel: (current: string) => string;
 	};
 	footer: {
 		navAriaLabel: string;
@@ -142,6 +140,7 @@ export interface ShelfMessages {
 		unread: string;
 		finished: string;
 		justNow: string;
+		percent: (value: number) => string;
 	};
 }
 
@@ -155,9 +154,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			shelfAriaLabel: (siteTitle) => `${siteTitle} shelf`,
 			addBook: "Add book",
 			settingsAriaLabel: "Settings",
-			switchLanguageLabel: "日本語",
-			switchLanguageAriaLabel: "日本語 (Switch language to Japanese)",
-			switchTargetLocale: "ja",
+			languageMenuAriaLabel: (current) => `Language: ${current}`,
 		},
 		footer: {
 			navAriaLabel: "Site information",
@@ -293,6 +290,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			unread: "Unread",
 			finished: "Finished",
 			justNow: "just now",
+			percent: (value) => `${value}%`,
 		},
 	},
 	ja: {
@@ -305,9 +303,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			shelfAriaLabel: (siteTitle) => `${siteTitle} 本棚`,
 			addBook: "本を追加",
 			settingsAriaLabel: "設定",
-			switchLanguageLabel: "English",
-			switchLanguageAriaLabel: "English（表示言語を英語に切り替え）",
-			switchTargetLocale: "en",
+			languageMenuAriaLabel: (current) => `表示言語：${current}`,
 		},
 		footer: {
 			navAriaLabel: "サイト情報",
@@ -444,6 +440,157 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			unread: "未読",
 			finished: "読了",
 			justNow: "たった今",
+			percent: (value) => `${value}%`,
+		},
+	},
+	fr: {
+		meta: {
+			tagline: "Vos longs textes, dès la première page",
+			description:
+				"Vos longs textes, dès la première page. Une étagère de lecture calme, sur votre propre serveur.",
+		},
+		header: {
+			shelfAriaLabel: (siteTitle) => `${siteTitle}, étagère`,
+			addBook: "Ajouter un livre",
+			settingsAriaLabel: "Réglages",
+			languageMenuAriaLabel: (current) => `Langue : ${current}`,
+		},
+		footer: {
+			navAriaLabel: "Informations sur le site",
+			aboutLink: (siteTitle) => `À propos de ${siteTitle}`,
+			privacyLink: "Gestion des données",
+		},
+		home: {
+			heroLine1: "Vos longs textes,",
+			heroLine2: "dès la première page.",
+			emptyLede:
+				"Notes de recherche, brouillons, longues lectures. Choisissez un fichier ou collez un texte : il s’ouvre à la première page, et vous tournez les pages à votre rythme. Les livres sont conservés dans l’EmDash de ce site.",
+			emptyReaderLede:
+				"Il n’y a pas encore de livre sur cette étagère. Les livres apparaissent ici dès que le site les publie.",
+			guestLede: "Tout le monde peut lire ces livres, page après page, sans compte.",
+			signInToAdd: "Se connecter pour ajouter des livres",
+			writeInEditor: "Écrire dans l’éditeur EmDash",
+			shelfHeading: "Étagère",
+			continueSectionAriaLabel: "Reprendre la lecture",
+			continueReadProgress: (percentText) => `Lu à ${percentText}`,
+			continueMeta: (readLabel, openedRelative) => `${readLabel}, ouvert ${openedRelative}`,
+			continueReading: "Reprendre la lecture",
+			startReading: "Commencer la lecture",
+			bookCount: (count) => (count < 2 ? `${count} livre` : `${count} livres`),
+			bookActionsAriaLabel: (title) => `Actions pour « ${title} »`,
+			editBook: "Modifier dans EmDash",
+			draftsHeading: "Vos brouillons",
+			draftLabel: "Brouillon",
+			draftOpenError: "Impossible d’ouvrir le brouillon. Attendez un instant, puis réessayez.",
+			publishBook: "Publier sur l’étagère",
+			publishError: "Impossible de publier le livre. Attendez un instant, puis réessayez.",
+		},
+		addSheet: {
+			title: "Ajouter un livre",
+			closeAriaLabel: "Fermer",
+			note: "Les livres ajoutés sont enregistrés comme brouillons dans l’EmDash de ce site et s’ouvrent à la première page. Les lecteurs ne les voient pas avant leur publication.",
+			writeInEditor: "Écrire plutôt dans l’éditeur EmDash",
+		},
+		receive: {
+			chooseFile: "Choisir un fichier à lire",
+			pasteSummary: "Coller un texte à lire",
+			textLabel: "Texte à lire",
+			textPlaceholder: "Markdown ou texte brut.",
+			readThisText: "Lire ce texte",
+			pasteNote: "S’ouvre comme brouillon. Les lecteurs ne le voient pas avant sa publication.",
+			note: "Fichiers .md et .txt, jusqu’à 900 Ko.",
+			opening: "Ouverture du livre…",
+			errTooLargeApi: "Les textes peuvent être enregistrés jusqu’à 900 Ko.",
+			errForbidden:
+				"Ce compte ne peut pas ajouter de livres. Demandez au responsable du site un rôle de contributeur (Contributor) ou supérieur.",
+			errEmptyPaste: "Collez le texte que vous voulez lire.",
+			errGenericCreate: "Impossible d’ouvrir le livre. Attendez un instant, puis réessayez.",
+			errUnsupportedFile: (filename) =>
+				`Impossible d’ouvrir « ${filename} ». Choisissez un fichier .md ou .txt.`,
+			errFileTooLarge: "Choisissez un fichier de 900 Ko au plus.",
+			errEmptyFile: "Ce fichier est vide.",
+			errPasteTooLarge: "Collez un texte de 900 Ko au plus.",
+			errGenericOpen: "Impossible d’ouvrir le livre. Réessayez.",
+		},
+		sampleBook: {
+			figureAriaLabel: "Livre d’exemple",
+			openLinkLabel: "Lire l’exemple",
+			continueLinkLabel: (progressText) => `Reprendre l’exemple (${progressText})`,
+			finishedLinkLabel: "Relire l’exemple",
+			linkAriaLabel: (title) => `Lire l’exemple « ${title} »`,
+		},
+		reader: {
+			notFoundTitle: "Livre introuvable",
+			backAriaLabel: "Retour à l’étagère",
+			backLabel: "Étagère",
+			displaySettingsAriaLabel: "Réglages d’affichage",
+			pageRoleDescription: "page",
+			previousPage: "Page précédente",
+			nextPage: "Page suivante",
+			notFoundHeading: "Livre introuvable",
+			notFoundBody: "Il a peut-être été dépublié ou supprimé.",
+			backToShelf: "Retour à l’étagère",
+			edit: "Modifier",
+			editAriaLabel: "Modifier ce livre dans EmDash",
+			draftBadge: "Brouillon",
+			sampleBadge: "Exemple",
+			draftNote: "Les lecteurs ne voient pas encore ce livre.",
+			publishedNote: "Publié. Les lecteurs le trouvent maintenant sur l’étagère.",
+			publish: "Publier",
+			publishing: "Publication…",
+			publishError: "Impossible de publier le livre. Attendez un instant, puis réessayez.",
+			textSize: "Taille du texte",
+			smallerAriaLabel: "Réduire le texte",
+			largerAriaLabel: "Agrandir le texte",
+			typeface: "Police",
+			faceSans: "Sans empattement",
+			faceSerif: "Avec empattement",
+			lineSpacing: "Interligne",
+			leadingTight: "Serré",
+			leadingStandard: "Normal",
+			leadingRelaxed: "Aéré",
+			paper: "Papier",
+			paperAuto: "Auto",
+			paperWhite: "Blanc",
+			paperSepia: "Chaud",
+			paperNight: "Nuit",
+		},
+		settings: {
+			pageTitle: "Réglages",
+			accountSectionHeading: "Compte et étagère",
+			accountTitle: (label) => (label ? `Compte de ${label}` : "Votre compte"),
+			accountStorageNote: (host) =>
+				`Votre position de lecture est enregistrée dans ce compte sur ${host}. Les livres se gèrent dans EmDash.`,
+			manageBooks: "Gérer les livres dans EmDash",
+			openAdmin: "Ouvrir EmDash",
+			signOut: "Se déconnecter",
+			signedOutCopy: "Connectez-vous pour reprendre votre lecture sur un autre appareil.",
+			signIn: "Se connecter",
+			themeSectionHeading: "Thème du site",
+			themeLegend: "Couleurs",
+			themeAuto: "Système",
+			themeLight: "Clair",
+			themeDark: "Sombre",
+			themeBrowserNote: "Enregistré dans ce navigateur seulement, pas dans votre compte.",
+			languageSectionHeading: "Langue",
+			languageLegend: "Langue d’affichage",
+			languageBrowserNote:
+				"Enregistrée dans ce navigateur seulement, pas dans votre compte. Les livres restent dans leur langue d’origine.",
+			infoSectionHeadingBoth: "À propos et gestion des données",
+			infoSectionHeadingAbout: "À propos de ce site",
+			infoSectionHeadingPrivacy: "Gestion des données",
+		},
+		notFound: {
+			pageTitle: "Page introuvable",
+			heading: "Page introuvable",
+			body: "L’adresse a peut-être changé, ou la page a été supprimée.",
+			homeLink: "Aller à l’accueil",
+		},
+		format: {
+			unread: "Non lu",
+			finished: "Terminé",
+			justNow: "à l’instant",
+			percent: (value) => `${value} %`,
 		},
 	},
 };

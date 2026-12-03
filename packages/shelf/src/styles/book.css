@@ -39,14 +39,14 @@
 		text-align: start;
 	}
 }
-.cms-page .book-text:lang(en) {
+.cms-page .book-text:is(:lang(en), :lang(fr)) {
 	letter-spacing: 0.005em;
 }
-.cms-page .book-text:lang(en) p {
+.cms-page .book-text:is(:lang(en), :lang(fr)) p {
 	text-align: left;
 	text-justify: auto;
 }
-.cms-page .book-text:lang(en) p + p {
+.cms-page .book-text:is(:lang(en), :lang(fr)) p + p {
 	text-indent: 0;
 	margin-top: 0;
 }

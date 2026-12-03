@@ -13,7 +13,7 @@ Configure `@lukurauha/shelf` in `astro.config.mjs` without forking the package.
 | `fields`          | `{ title: "title", content: "content" }`                                           | Field slugs in `collection` for the title (`string`) and body (`portableText`) |
 | `title`           | `"lukurauha shelf"`                                                                | Site title in browser tabs, footers, and EmDash pages                          |
 | `description`     | Localized default                                                                  | Default `<meta name="description">`                                            |
-| `defaultLocale`   | `"en"`                                                                             | Default UI language (`"en"` or `"ja"`) when no language cookie is set          |
+| `defaultLocale`   | `"en"`                                                                             | Default UI language (`"en"`, `"ja"`, or `"fr"`) when no language cookie is set |
 | `basePath`        | `"/"`                                                                              | Mount path for shelf routes (for example `"/shelf"`)                           |
 | `components`      | `{}`                                                                               | Astro component overrides for `Header`, `Footer`, `Logo`, and `Head`           |
 | `fonts`           | `true`                                                                             | Register Google Fonts (Literata, Noto Sans JP, Noto Serif JP) via Astro fonts  |
@@ -54,4 +54,4 @@ lukurauhaShelf({
 
 ## Default seed collections and pages
 
-`seed/seed.json` (also exported as `@lukurauha/shelf/seed`) defines the `books` collection (with URL pattern `/read/{slug}`) and the initial `/about` and `/privacy` copy (English and Japanese) under `content.pages`. Edit it before initial setup to change defaults on new deployments, and update the collection's URL pattern to `<basePath>/read/{slug}` when using a custom `basePath`. On a running server, edit collections and **Pages** in `/_emdash/admin` ([Self-hosting](/docs/self-hosting/)).
+`seed/seed.json` (also exported as `@lukurauha/shelf/seed`) defines the `books` collection (with URL pattern `/read/{slug}`) and the initial `/about` and `/privacy` copy (English, Japanese, and French) under `content.pages`. Edit it before initial setup to change defaults on new deployments, and update the collection's URL pattern to `<basePath>/read/{slug}` when using a custom `basePath`. On a running server, edit collections and **Pages** in `/_emdash/admin` ([Self-hosting](/docs/self-hosting/)).
