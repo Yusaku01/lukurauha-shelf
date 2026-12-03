@@ -35,7 +35,7 @@
 .cover-title {
 	font-family: var(--font-book-stack);
 	font-weight: 600;
-	font-size: 12.5cqi;
+	font-size: var(--title-size, 12.5cqi);
 	line-height: 1.45;
 	letter-spacing: 0.02em;
 	display: -webkit-box;
@@ -45,6 +45,5 @@
 	overflow-wrap: anywhere;
 }
 .cover-title[data-long] {
-	font-size: 10.4cqi;
 	-webkit-line-clamp: 8;
 }

@@ -21,6 +21,22 @@ function hash(text: string) {
 	return h >>> 0;
 }
 
+const UNBREAKABLE_RUN =
+	/[^\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Dash_Punctuation}]+/gu;
+const TITLE_WIDTH_CQI = 100;
+const GLYPH_WIDTH_EM = 0.65;
+const TITLE_SIZE_CQI = 12.5;
+const LONG_TITLE_SIZE_CQI = 10.4;
+const MIN_TITLE_SIZE_CQI = 6.5;
+const LONG_TITLE_LENGTH = 28;
+
+export function coverTitleSize(title: string): number {
+	const base = title.length > LONG_TITLE_LENGTH ? LONG_TITLE_SIZE_CQI : TITLE_SIZE_CQI;
+	const longestRun = Math.max(1, ...(title.match(UNBREAKABLE_RUN) ?? []).map((run) => run.length));
+	const fitting = TITLE_WIDTH_CQI / (longestRun * GLYPH_WIDTH_EM);
+	return Math.round(Math.max(MIN_TITLE_SIZE_CQI, Math.min(base, fitting)) * 10) / 10;
+}
+
 export function coverFor(id: string) {
 	return { cloth: CLOTHS[hash(id) % CLOTHS.length] };
 }
