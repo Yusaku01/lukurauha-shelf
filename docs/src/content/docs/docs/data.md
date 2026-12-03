@@ -7,7 +7,7 @@ Books are stored as entries in an EmDash collection (`books` by default). Readin
 
 ## Books and visibility
 
-Each book is an entry in the configured EmDash collection (title, Portable Text body, publication status, author, and timestamps) served at `/read/<slug>/`.
+Each book is an entry in the configured EmDash collection (title, slug, Portable Text body, publication status, author, and timestamps) served at `/read/<slug>/`. Books imported from the shelf receive a short ASCII slug ([Add a book](/docs/#add-a-book)), while books created in the EmDash editor use EmDash's slug rules; any slug can be edited in EmDash.
 
 - **Published books are open to anyone who can reach the server.** Anyone with access to your site can read published books on `/` and `/read/<slug>/` without signing in. lukurauha shelf has no "signed-in only" reading switch.
 - **Drafts do not appear on the public shelf.** Direct requests to `/read/<slug>/` return `404` for unpublished entries. Drafts open in the EmDash admin (**Contributor** or higher) or through an EmDash preview URL carrying a signed `_preview` token (`?_preview=...`).
@@ -15,14 +15,16 @@ Each book is an entry in the configured EmDash collection (title, Portable Text 
 
 EmDash roles apply across the whole site, so a book cannot be kept private to a single user on a shared server (any **Contributor** or higher can read drafts in EmDash):
 
-| Role               | Permissions on the shelf and in EmDash                                |
-| ------------------ | --------------------------------------------------------------------- |
-| Guest (signed out) | Read published books; reading position stays in this browser          |
-| Subscriber (`10`)  | Read published books; sync reading position across signed-in devices  |
-| Contributor (`20`) | Add books as drafts, read drafts in EmDash, edit own drafts           |
-| Author (`30`)      | Contributor permissions, plus edit, publish, and delete own books     |
-| Editor (`40`)      | Edit, publish, and delete any book on the site                        |
-| Admin (`50`)       | Editor permissions, plus manage users, collections, and site settings |
+| Role               | Permissions on the shelf and in EmDash                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| Guest (signed out) | Read published books; reading position stays in this browser                                 |
+| Subscriber (`10`)  | Read published books; sync reading position across signed-in devices                         |
+| Contributor (`20`) | Add books as drafts, read drafts in EmDash, edit own drafts                                  |
+| Author (`30`)      | Contributor permissions, plus edit, publish, and delete own books (not other people's books) |
+| Editor (`40`)      | Edit, publish, and delete any book on the site                                               |
+| Admin (`50`)       | Editor permissions, plus manage users, collections, and site settings                        |
+
+**Author** accounts cannot publish, edit, or delete other people's books; only **Editor** and **Admin** accounts can act on any book. To create accounts and assign roles, see [Invite people](/docs/self-hosting/#invite-people).
 
 :::caution
 To restrict the site (published books included) to specific people, put an access gate such as [Cloudflare Access](/docs/self-hosting/#keep-a-cloudflare-server-private) or reverse-proxy authentication in front of the entire server rather than relying on drafts. The server operator also has direct access to the database. `/settings/` links to `/privacy` (**Data handling**) so the operator can state their policy before inviting others.
@@ -30,7 +32,7 @@ To restrict the site (published books included) to specific people, put an acces
 
 ## Reading position and cross-device reading
 
-Your browser stores local reading positions in `localStorage` (`lukurauha-progress:<id>`).
+Your browser stores local reading positions in `localStorage` (`lukurauha-progress:<id>`), and `/` shows each book's local progress whenever it is newer than the server record (including when signed out).
 
 When you are signed in with any account (**Subscriber** or higher), the `lukurauha-shelf` EmDash plugin also saves your reading position and last-opened time per book under your account, and `/` shows a **Continue reading** card for your most recent book. Account reading records are kept per user and are not shown to other users.
 
@@ -53,15 +55,15 @@ Your browser also stores same-origin cookies for your EmDash sign-in session and
 
 ## Publishing, editing, deleting, and signing out
 
-Accounts with publish permission (**Author** for own drafts; **Editor** and **Admin** for any draft) can publish drafts directly from the reader or **Your drafts** on `/`. Editing, unpublishing, and deleting books happen in EmDash.
+Accounts with publish permission (**Author** for own drafts; **Editor** and **Admin** for any draft) can publish drafts from the reader, **Your drafts** on `/`, or `/_emdash/admin`. Editing, unpublishing, and deleting books happen in EmDash.
 
-| Action                                                                      | Effect                                                                               |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Reader top bar → **Publish** (drafts)                                       | Publishes the book to `/` and reloads at `/read/<slug>/` without the preview token   |
-| **Your drafts** menu (`…`) → **Publish to the shelf**                       | Publishes the draft and reloads the shelf                                            |
-| Shelf book menu (`…`) → **Edit in EmDash**, or reader top bar → **Edit**    | Opens `/_emdash/admin/content/<collection>/<id>` to edit, unpublish, or delete       |
-| `/settings/` → **Manage books in EmDash** (Contributor+) or **Open EmDash** | Opens the collection list or EmDash admin                                            |
-| `/settings/` → **Sign out**                                                 | Signs out this browser only; books, account reading records, and local settings stay |
+| Action                                                                      | Effect                                                                                  |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Reader draft bar → **Publish** (drafts)                                     | Publishes the book to `/` and reloads at `/read/<slug>/` without the preview token      |
+| **Your drafts** menu (`…`) → **Publish to the shelf**                       | Publishes the draft and reloads the shelf                                               |
+| Shelf book menu (`…`) → **Edit in EmDash**, or reader → **Edit**            | Opens `/_emdash/admin/content/<collection>/<id>` to edit, publish, unpublish, or delete |
+| `/settings/` → **Manage books in EmDash** (Contributor+) or **Open EmDash** | Opens the collection list or EmDash admin                                               |
+| `/settings/` → **Sign out**                                                 | Signs out this browser only; books, account reading records, and local settings stay    |
 
 ## Limits
 

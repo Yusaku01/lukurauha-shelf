@@ -78,7 +78,7 @@ export function toShelfBook(entry: ContentEntry<EntryData>, config: BooksSource)
 
 export function bookContent(entry: ContentEntry<EntryData>, config: BooksSource) {
 	const value = entry.data[config.fields.content];
-	return Array.isArray(value) ? (value as PortableTextBlock[]) : [];
+	return Array.isArray(value) ? [...(value as PortableTextBlock[])] : [];
 }
 
 const SHELF_LIMIT = 200;

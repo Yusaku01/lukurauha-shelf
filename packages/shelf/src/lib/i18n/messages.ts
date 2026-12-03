@@ -23,6 +23,7 @@ export interface ShelfMessages {
 		heroLine2: string;
 		emptyLede: string;
 		emptyReaderLede: string;
+		guestLede: string;
 		signInToAdd: string;
 		writeInEditor: string;
 		shelfHeading: string;
@@ -52,6 +53,7 @@ export interface ShelfMessages {
 		textLabel: string;
 		textPlaceholder: string;
 		readThisText: string;
+		pasteNote: string;
 		note: string;
 		opening: string;
 		errTooLargeApi: string;
@@ -66,13 +68,10 @@ export interface ShelfMessages {
 	};
 	sampleBook: {
 		figureAriaLabel: string;
-		pagerAriaLabel: string;
-		heading1: string;
-		part1: readonly string[];
-		heading2: string;
-		part2: readonly string[];
-		prevAriaLabel: string;
-		nextAriaLabel: string;
+		openLinkLabel: string;
+		continueLinkLabel: (progressText: string) => string;
+		finishedLinkLabel: string;
+		linkAriaLabel: (title: string) => string;
 	};
 	reader: {
 		notFoundTitle: string;
@@ -80,12 +79,17 @@ export interface ShelfMessages {
 		backLabel: string;
 		displaySettingsAriaLabel: string;
 		pageRoleDescription: string;
+		previousPage: string;
+		nextPage: string;
 		notFoundHeading: string;
 		notFoundBody: string;
 		backToShelf: string;
 		edit: string;
 		editAriaLabel: string;
 		draftBadge: string;
+		sampleBadge: string;
+		draftNote: string;
+		publishedNote: string;
 		publish: string;
 		publishing: string;
 		publishError: string;
@@ -100,6 +104,7 @@ export interface ShelfMessages {
 		leadingStandard: string;
 		leadingRelaxed: string;
 		paper: string;
+		paperAuto: string;
 		paperWhite: string;
 		paperSepia: string;
 		paperNight: string;
@@ -163,9 +168,10 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			heroLine1: "Turn long texts",
 			heroLine2: "into page one.",
 			emptyLede:
-				"Research notes, drafts, and long reads. Drop in a file or paste text to open straight to page one and turn at your own pace. Books are kept in this site's EmDash.",
+				"Research notes, drafts, and long reads. Choose a file or paste text to open straight to page one and turn at your own pace. Books are kept in this site's EmDash.",
 			emptyReaderLede:
 				"No books on this shelf yet. Books appear here once the site publishes them.",
+			guestLede: "Anyone can read these books, one page at a time. No account needed.",
 			signInToAdd: "Sign in to add books",
 			writeInEditor: "Write in the EmDash editor",
 			shelfHeading: "Shelf",
@@ -186,7 +192,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 		addSheet: {
 			title: "Add book",
 			closeAriaLabel: "Close",
-			note: "Added books are saved as drafts in this site's EmDash and open straight to page one. Publish them from EmDash to put them on the shelf.",
+			note: "Added books are saved as drafts in this site's EmDash and open straight to page one. Readers cannot see them until they are published.",
 			writeInEditor: "Write in the EmDash editor instead",
 		},
 		receive: {
@@ -195,7 +201,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			textLabel: "Text to read",
 			textPlaceholder: "Markdown or plain text.",
 			readThisText: "Read this text",
-			note: "Supports .md and .txt up to 900 KB. You can also drop a file anywhere on the page.",
+			pasteNote: "Opens as a draft. Readers cannot see it until you publish.",
+			note: "Supports .md and .txt up to 900 KB.",
 			opening: "Opening book…",
 			errTooLargeApi: "Texts up to 900 KB can be saved.",
 			errForbidden:
@@ -209,23 +216,11 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			errGenericOpen: "Could not open the book. Please try again.",
 		},
 		sampleBook: {
-			figureAriaLabel: "Interactive sample book",
-			pagerAriaLabel: "Sample book. Use arrow keys to turn pages.",
-			heading1: "Quiet time to read",
-			part1: [
-				"In Finnish, lukurauha combines luku (reading) and rauha (peace)—quiet, unhurried time spent with a book.",
-				"Long texts on a screen tend to scroll without end, making it easy to lose track of where you are.",
-				"Reading one page at a time keeps your place clear as you move forward.",
-				"Try turning this sample: tap the right side or swipe left to go forward, tap the left side to go back, or use the buttons below and the arrow keys.",
-			],
-			heading2: "Start with your own text",
-			part2: [
-				"Choose a file or paste research notes, drafts, or long reads, and page one opens right away.",
-				"Books are kept in this site's EmDash. Sign in and your reading position follows you to another device.",
-				"That is the end of the sample. When you have something to read, open your first book from this page.",
-			],
-			prevAriaLabel: "Previous page",
-			nextAriaLabel: "Next page",
+			figureAriaLabel: "Sample book",
+			openLinkLabel: "Read sample in the reader",
+			continueLinkLabel: (progressText) => `Continue sample (${progressText})`,
+			finishedLinkLabel: "Read sample again",
+			linkAriaLabel: (title) => `Read sample "${title}" in the reader`,
 		},
 		reader: {
 			notFoundTitle: "Book not found",
@@ -233,12 +228,17 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			backLabel: "Shelf",
 			displaySettingsAriaLabel: "Display settings",
 			pageRoleDescription: "page",
+			previousPage: "Previous page",
+			nextPage: "Next page",
 			notFoundHeading: "Book not found",
 			notFoundBody: "It may have been unpublished or removed.",
 			backToShelf: "Back to shelf",
 			edit: "Edit",
 			editAriaLabel: "Edit this book in EmDash",
 			draftBadge: "Draft",
+			sampleBadge: "Sample",
+			draftNote: "Readers cannot see this yet.",
+			publishedNote: "Published. Readers can now find it on the shelf.",
 			publish: "Publish",
 			publishing: "Publishing…",
 			publishError: "Could not publish the book. Wait a moment and try again.",
@@ -253,6 +253,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			leadingStandard: "Standard",
 			leadingRelaxed: "Relaxed",
 			paper: "Paper",
+			paperAuto: "Auto",
 			paperWhite: "White",
 			paperSepia: "Warm",
 			paperNight: "Night",
@@ -277,7 +278,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			languageSectionHeading: "Language",
 			languageLegend: "Display language",
 			languageBrowserNote:
-				"Saved in this browser. Books stay in the language they were written in.",
+				"Saved in this browser only, not in your account. Books stay in the language they were written in.",
 			infoSectionHeadingBoth: "About and data handling",
 			infoSectionHeadingAbout: "About this site",
 			infoSectionHeadingPrivacy: "Data handling",
@@ -319,6 +320,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			emptyLede:
 				"調べものの結果も、長いメモも。ファイルを渡すとすぐに一ページ目が開き、あとは自分のペースでめくるだけです。本はこのサイトの EmDash に保存されます。",
 			emptyReaderLede: "この本棚にはまだ本がありません。サイトで公開された本がここに並びます。",
+			guestLede: "ここに並ぶ本は、だれでもサインインせずに一ページずつめくって読めます。",
 			signInToAdd: "サインインして本を追加",
 			writeInEditor: "EmDash のエディタで書く",
 			shelfHeading: "本棚",
@@ -340,7 +342,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 		addSheet: {
 			title: "本を追加",
 			closeAriaLabel: "閉じる",
-			note: "追加した本はこのサイトの EmDash に下書きとして保存され、すぐに一ページ目が開きます。EmDash で公開すると本棚に並びます。",
+			note: "追加した本はこのサイトの EmDash に下書きとして保存され、すぐに一ページ目が開きます。公開するまで読者には見えません。",
 			writeInEditor: "EmDash のエディタで書く",
 		},
 		receive: {
@@ -349,7 +351,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			textLabel: "読みたい文章",
 			textPlaceholder: "Markdown でも、ただの文章でも。",
 			readThisText: "この文章を読む",
-			note: ".md / .txt（900 KB まで）に対応。画面のどこへドロップしても開けます。",
+			pasteNote: "下書きとして開きます。公開するまで読者には見えません。",
+			note: ".md / .txt（900 KB まで）に対応。",
 			opening: "本を開いています…",
 			errTooLargeApi: "900 KB までの文章を保存できます。",
 			errForbidden:
@@ -364,23 +367,11 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			errGenericOpen: "本を開けませんでした。もう一度選んでください。",
 		},
 		sampleBook: {
-			figureAriaLabel: "めくれる見本の本",
-			pagerAriaLabel: "見本の本。左右の矢印キーでもページをめくれます",
-			heading1: "静かに読む時間",
-			part1: [
-				"フィンランド語の lukurauha は、luku（読むこと）と rauha（静けさ）を合わせた言葉です。だれにも急かされず、落ち着いて本に向き合う時間を指します。",
-				"画面で長い文章を読むと、縦に流れ続けて、どこまで読んだか見失いがちです。",
-				"一ページずつ区切ってめくると、いま読んでいる場所と進み具合がはっきりします。",
-				"この見本は、右側を押すか左へスワイプすると次のページへ進みます。左側で一つ戻り、下のボタンや左右の矢印キーでもめくれます。",
-			],
-			heading2: "手元の文章から",
-			part2: [
-				"調べもののメモや書きかけの原稿をファイルで渡すか貼り付けると、そのまま一ページ目が開きます。",
-				"本はこのサイトの EmDash に保存されます。サインインして読めば、別の端末でも続きから開けます。",
-				"見本はここで終わりです。読みたい文章があれば、そのまま一冊目を開いてみてください。",
-			],
-			prevAriaLabel: "前のページ",
-			nextAriaLabel: "次のページ",
+			figureAriaLabel: "見本の本",
+			openLinkLabel: "サンプルをリーダーで読む",
+			continueLinkLabel: (progressText) => `サンプルの続きから読む（${progressText}）`,
+			finishedLinkLabel: "サンプルをもう一度読む",
+			linkAriaLabel: (title) => `見本の本「${title}」をリーダーで読む`,
 		},
 		reader: {
 			notFoundTitle: "本が見つかりません",
@@ -388,12 +379,17 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			backLabel: "本棚",
 			displaySettingsAriaLabel: "表示の調整",
 			pageRoleDescription: "ページ",
+			previousPage: "前のページ",
+			nextPage: "次のページ",
 			notFoundHeading: "この本は見つかりません",
 			notFoundBody: "公開が取り下げられたか、削除された可能性があります。",
 			backToShelf: "本棚へ戻る",
 			edit: "編集",
 			editAriaLabel: "この本を EmDash で編集",
 			draftBadge: "下書き",
+			sampleBadge: "見本",
+			draftNote: "まだ読者には見えません。",
+			publishedNote: "公開しました。読者も本棚から読めます。",
 			publish: "公開する",
 			publishing: "公開しています…",
 			publishError: "公開できませんでした。少し待ってから、もう一度試してください。",
@@ -408,6 +404,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			leadingStandard: "標準",
 			leadingRelaxed: "ゆったり",
 			paper: "紙",
+			paperAuto: "自動",
 			paperWhite: "白",
 			paperSepia: "生成り",
 			paperNight: "夜",
@@ -431,7 +428,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			themeBrowserNote: "この設定はこのブラウザにだけ保存され、アカウントには保存されません。",
 			languageSectionHeading: "表示言語",
 			languageLegend: "表示言語",
-			languageBrowserNote: "このブラウザに保存されます。本の本文や題名は変わりません。",
+			languageBrowserNote:
+				"このブラウザにだけ保存され、アカウントには保存されません。本の本文や題名は変わりません。",
 			infoSectionHeadingBoth: "サイト紹介とデータの扱い",
 			infoSectionHeadingAbout: "サイト紹介",
 			infoSectionHeadingPrivacy: "データの扱い",

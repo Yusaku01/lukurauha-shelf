@@ -18,6 +18,7 @@ html {
 body {
 	margin: 0;
 	min-height: 100dvh;
+	overflow-x: clip;
 	background: var(--bg);
 	color: var(--ink);
 	font-family: var(--font-ui-stack);
@@ -143,6 +144,42 @@ button {
 .icon-btn[aria-current="page"] {
 	background: color-mix(in oklab, var(--ink) 8%, transparent);
 	color: var(--ink);
+}
+
+.segmented {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	gap: 0.35rem;
+}
+.segmented label {
+	position: relative;
+	display: grid;
+	place-items: center;
+	min-height: 2.6rem;
+	border: 1px solid var(--rule);
+	border-radius: 10px;
+	font-size: 0.875rem;
+	color: var(--ink-soft, var(--ink));
+	cursor: pointer;
+	transition:
+		border-color 160ms,
+		background-color 160ms;
+}
+.segmented label:has(:checked) {
+	border-color: var(--ink);
+	background: color-mix(in oklab, var(--ink) 6%, transparent);
+	color: var(--ink);
+	font-weight: 600;
+}
+.segmented label:has(:focus-visible) {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+.segmented input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
 }
 
 .sheet {

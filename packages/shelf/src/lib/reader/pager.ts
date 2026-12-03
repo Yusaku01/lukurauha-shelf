@@ -16,6 +16,7 @@ export class Pager {
 	private step = 0;
 	private ro: ResizeObserver;
 	private raf = 0;
+	private held: Range | null = null;
 
 	constructor(
 		private viewport: HTMLElement,
@@ -28,7 +29,59 @@ export class Pager {
 
 	private schedule() {
 		cancelAnimationFrame(this.raf);
-		this.raf = requestAnimationFrame(() => this.layout());
+		this.raf = requestAnimationFrame(() => this.reflow());
+	}
+
+	private isRtl() {
+		return getComputedStyle(this.track).direction === "rtl";
+	}
+
+	currentPassage(): Range | null {
+		if (this.isRtl()) return null;
+		const wasAnimated = this.viewport.dataset.instant === undefined;
+		if (wasAnimated) {
+			this.viewport.dataset.instant = "";
+			void this.track.getBoundingClientRect();
+		}
+		try {
+			const box = this.viewport.getBoundingClientRect();
+			const x = box.left + 4;
+			const y = box.top + 12;
+			const caret = document.caretPositionFromPoint?.(x, y);
+			const legacy = caret ? null : document.caretRangeFromPoint?.(x, y);
+			let node = caret?.offsetNode ?? legacy?.startContainer ?? null;
+			let offset = caret?.offset ?? legacy?.startOffset ?? 0;
+			if (!node || !this.track.contains(node)) return null;
+			if (!(node instanceof Text)) {
+				const walker = document.createTreeWalker(this.track, NodeFilter.SHOW_TEXT);
+				walker.currentNode = node.childNodes[offset] ?? node;
+				const found = walker.currentNode instanceof Text ? walker.currentNode : walker.nextNode();
+				if (!(found instanceof Text)) return null;
+				node = found;
+				offset = 0;
+			}
+			const text = node as Text;
+			const start = Math.min(offset, Math.max(0, text.length - 1));
+			const range = document.createRange();
+			range.setStart(text, start);
+			range.setEnd(text, Math.min(start + 1, text.length));
+			return range;
+		} finally {
+			if (wasAnimated) delete this.viewport.dataset.instant;
+		}
+	}
+
+	hold() {
+		this.held ??= this.currentPassage();
+	}
+
+	reflow() {
+		this.hold();
+		this.layout();
+		const rect = this.held?.getClientRects()[0];
+		if (!rect || !this.step) return;
+		const offset = rect.left - this.viewport.getBoundingClientRect().left + this.page * this.step;
+		this.move(Math.floor((offset + 1) / this.step));
 	}
 
 	layout(keepRatio = this.ratio) {
@@ -46,7 +99,7 @@ export class Pager {
 		this.viewport.dataset.instant = "";
 		const cols = Math.max(1, Math.round((this.track.scrollWidth + gap) / (colW + gap)));
 		this.pages = Math.max(1, Math.ceil(cols / (spread ? 2 : 1)));
-		this.go(Math.round(keepRatio * (this.pages - 1)));
+		this.move(Math.round(keepRatio * (this.pages - 1)));
 		requestAnimationFrame(() => delete this.viewport.dataset.instant);
 	}
 
@@ -59,8 +112,13 @@ export class Pager {
 	}
 
 	go(page: number) {
+		this.held = null;
+		this.move(page);
+	}
+
+	private move(page: number) {
 		this.page = Math.min(Math.max(0, page), this.pages - 1);
-		const dir = getComputedStyle(this.track).direction === "rtl" ? 1 : -1;
+		const dir = this.isRtl() ? 1 : -1;
 		this.track.style.transform = `translate3d(${dir * this.page * this.step}px,0,0)`;
 		this.opts.onChange?.(this.state);
 	}

@@ -1,0 +1,1059 @@
+---
+import type { ShelfLocale } from "../lib/i18n/locale";
+import { getMessages } from "../lib/i18n/messages";
+
+import "../styles/book.css";
+
+interface BookReaderBook {
+	id: string;
+	title: string;
+	badge?: string;
+	isDraft?: boolean;
+	editHref?: string | null;
+	publishable?: boolean;
+	collection?: string;
+	publishedHref?: string;
+	contentLang?: ShelfLocale;
+}
+
+interface Props {
+	locale: ShelfLocale;
+	homeHref: string;
+	book: BookReaderBook | null;
+	syncProgress?: boolean;
+	initialRatio?: number;
+	initialUpdated?: string;
+	viewTransitionId?: string;
+}
+
+const {
+	locale,
+	homeHref,
+	book,
+	syncProgress = false,
+	initialRatio = 0,
+	initialUpdated = "",
+	viewTransitionId,
+} = Astro.props;
+
+const m = getMessages(locale).reader;
+const SKELETON = [
+	[38],
+	[100, 97, 100, 92, 64],
+	[100, 95, 100, 99, 88, 41],
+	[100, 98, 93, 100, 72],
+	[100, 96, 100, 58],
+];
+---
+
+<div
+	class="reader"
+	data-reader
+	data-chrome="shown"
+	data-state={book ? "loading" : "error"}
+	data-book-id={book?.id ?? ""}
+	data-sync-progress={syncProgress ? "true" : undefined}
+	data-initial-ratio={String(initialRatio)}
+	data-initial-updated={initialUpdated}
+	data-restore={initialRatio > 0 ? "" : undefined}
+>
+	<script is:inline>
+		(() => {
+			const reader = document.currentScript.parentElement;
+			try {
+				const saved = JSON.parse(
+					localStorage.getItem("lukurauha-progress:" + reader.dataset.bookId) ?? "null",
+				);
+				if ((saved && saved.ratio > 0) || localStorage.getItem("lukurauha:reader")) {
+					reader.dataset.restore = "";
+				}
+			} catch {}
+		})();
+	</script>
+	<header class="reader-bar">
+		<a class="reader-back" href={homeHref} aria-label={m.backAriaLabel}>
+			<span aria-hidden="true">‹</span> {m.backLabel}
+		</a>
+		<p class="reader-title" data-reader-title>
+			{book?.badge && (
+				<span class:list={["reader-badge", { "reader-draft": book.isDraft }]}>{book.badge}</span>
+			)}
+			<span class="reader-title-text">{book?.title ?? ""}</span>
+		</p>
+		<div class="reader-tools">
+			{book?.editHref && !book.isDraft && (
+				<a class="reader-edit" href={book.editHref} aria-label={m.editAriaLabel}>
+					{m.edit}
+				</a>
+			)}
+			<button
+				type="button"
+				class="reader-tool"
+				popovertarget="reader-settings"
+				aria-label={m.displaySettingsAriaLabel}
+				hidden={!book}
+			>
+				<span aria-hidden="true" class="aa">
+					Aa
+				</span>
+			</button>
+		</div>
+	</header>
+
+	<main class="reader-stage" data-reader-stage>
+		{book ? (
+			<div class="reader-page">
+				<div
+					class="pager"
+					data-reader-viewport
+					aria-roledescription={m.pageRoleDescription}
+					style={viewTransitionId ? `view-transition-name: ${viewTransitionId}` : undefined}
+				>
+					<article class="pager-track book-text" data-reader-track lang={book.contentLang}>
+						<slot />
+					</article>
+					<div class="reader-skeleton book-text" aria-hidden="true">
+						{SKELETON.map((lines) => (
+							<p>
+								{lines.map((width) => (
+									<span class="bone" style={`width: ${width}%`} />
+								))}
+							</p>
+						))}
+					</div>
+				</div>
+			</div>
+		) : (
+			<div class="reader-message" data-reader-message>
+				<h1>{m.notFoundHeading}</h1>
+				<p>{m.notFoundBody}</p>
+				<a class="btn btn-primary" href={homeHref}>
+					{m.backToShelf}
+				</a>
+			</div>
+		)}
+	</main>
+
+	{book && (
+		<>
+			<button
+				type="button"
+				class="reader-turn reader-turn-prev"
+				data-turn="prev"
+				aria-label={m.previousPage}
+				disabled
+			>
+				<span aria-hidden="true">‹</span>
+			</button>
+			<button
+				type="button"
+				class="reader-turn reader-turn-next"
+				data-turn="next"
+				aria-label={m.nextPage}
+			>
+				<span aria-hidden="true">›</span>
+			</button>
+		</>
+	)}
+
+	<footer class="reader-foot">
+		{book && book.isDraft && (
+			<div class="reader-proof">
+				<p class="reader-proof-note" data-publish-status>
+					{m.draftNote}
+				</p>
+				<div class="reader-proof-actions">
+					{book.editHref && (
+						<a class="reader-edit" href={book.editHref} aria-label={m.editAriaLabel}>
+							{m.edit}
+						</a>
+					)}
+					{book.publishable && book.collection && book.publishedHref && (
+						<button
+							type="button"
+							class="reader-publish"
+							data-publish
+							data-collection={book.collection}
+							data-published-href={book.publishedHref}
+							data-busy-label={m.publishing}
+							data-error-message={m.publishError}
+						>
+							{m.publish}
+						</button>
+					)}
+				</div>
+			</div>
+		)}
+		<p class="reader-notice" role="status" data-published-notice hidden>
+			{m.publishedNote}
+		</p>
+		<div class="reader-folio">
+			<span class="reader-count" data-reader-count aria-live="polite"></span>
+			<span class="reader-meter" data-reader-meter aria-hidden="true"></span>
+		</div>
+	</footer>
+
+	<div id="reader-settings" class="reader-settings" popover>
+		<fieldset>
+			<legend>{m.textSize}</legend>
+			<div class="stepper">
+				<button type="button" data-size="-1" aria-label={m.smallerAriaLabel}>
+					A
+				</button>
+				<output data-size-value>100%</output>
+				<button type="button" data-size="1" aria-label={m.largerAriaLabel} class="big">
+					A
+				</button>
+			</div>
+		</fieldset>
+		<fieldset>
+			<legend>{m.typeface}</legend>
+			<div class="segmented faces">
+				<label class="face-sans">
+					<input type="radio" name="face" value="sans" checked />
+					{m.faceSans}
+				</label>
+				<label class="face-mincho">
+					<input type="radio" name="face" value="mincho" />
+					{m.faceSerif}
+				</label>
+			</div>
+		</fieldset>
+		<fieldset>
+			<legend>{m.lineSpacing}</legend>
+			<div class="segmented">
+				<label>
+					<input type="radio" name="leading" value="1.8" />
+					{m.leadingTight}
+				</label>
+				<label>
+					<input type="radio" name="leading" value="1.95" checked />
+					{m.leadingStandard}
+				</label>
+				<label>
+					<input type="radio" name="leading" value="2.2" />
+					{m.leadingRelaxed}
+				</label>
+			</div>
+		</fieldset>
+		<fieldset>
+			<legend>{m.paper}</legend>
+			<div class="papers">
+				{(
+					[
+						["auto", m.paperAuto],
+						["white", m.paperWhite],
+						["sepia", m.paperSepia],
+						["night", m.paperNight],
+					] as const
+				).map(([value, label]) => (
+					<label class:list={["paper", `paper-${value}`]}>
+						<input type="radio" name="paper" value={value} checked={value === "auto"} />
+						<span class="paper-swatch" aria-hidden="true">
+							{locale === "ja" ? "永あ" : "Aa"}
+						</span>
+						<span class="paper-name">{label}</span>
+					</label>
+				))}
+			</div>
+		</fieldset>
+	</div>
+</div>
+
+<script>
+	import type { Progress } from "../lib/book/types";
+	import { bindPagerInput, Pager } from "../lib/reader/pager";
+	import { publishDraft } from "../lib/ui/drafts";
+	import { readLocalProgress, saveLocalProgress } from "../lib/ui/local-progress";
+
+	const publishButton = document.querySelector<HTMLButtonElement>("[data-publish]");
+	publishButton?.addEventListener("click", async () => {
+		const { collection, publishedHref, busyLabel, errorMessage } = publishButton.dataset;
+		const id = document.querySelector<HTMLElement>("[data-reader]")?.dataset.bookId;
+		if (!collection || !id || !publishedHref) return;
+		const status = document.querySelector<HTMLElement>("[data-publish-status]");
+		const label = publishButton.textContent;
+		publishButton.disabled = true;
+		publishButton.textContent = busyLabel ?? label;
+		if (await publishDraft(collection, id)) {
+			try {
+				sessionStorage.setItem("lukurauha:published", id);
+			} catch {}
+			location.replace(publishedHref);
+			return;
+		}
+		publishButton.disabled = false;
+		publishButton.textContent = label;
+		if (status && errorMessage) {
+			status.textContent = errorMessage;
+			status.dataset.tone = "error";
+		}
+	});
+
+	const reader = document.querySelector<HTMLElement>("[data-reader]");
+	const publishedNotice = document.querySelector<HTMLElement>("[data-published-notice]");
+	try {
+		if (
+			publishedNotice &&
+			sessionStorage.getItem("lukurauha:published") === reader?.dataset.bookId
+		) {
+			sessionStorage.removeItem("lukurauha:published");
+			publishedNotice.hidden = false;
+			setTimeout(() => (publishedNotice.hidden = true), 6000);
+		}
+	} catch {}
+	const bookId = reader?.dataset.bookId ?? "";
+	const track = document.querySelector<HTMLElement>("[data-reader-track]");
+	const viewport = document.querySelector<HTMLElement>("[data-reader-viewport]");
+	const stage = document.querySelector<HTMLElement>("[data-reader-stage]");
+	const count = document.querySelector<HTMLElement>("[data-reader-count]");
+	const meter = document.querySelector<HTMLElement>("[data-reader-meter]");
+
+	if (reader && bookId && track && viewport && stage && count && meter) {
+		const prefs = (() => {
+			try {
+				return JSON.parse(localStorage.getItem("lukurauha:reader") ?? "{}") as {
+					size?: number;
+					leading?: string;
+					paper?: string;
+					face?: "sans" | "mincho";
+				};
+			} catch {
+				return {};
+			}
+		})();
+
+		const savePrefs = () => {
+			try {
+				localStorage.setItem("lukurauha:reader", JSON.stringify(prefs));
+			} catch {}
+		};
+
+		const applyPrefs = () => {
+			const size = prefs.size ?? 0;
+			track.style.setProperty("--size", `${(1.0625 * (1 + size * 0.1)).toFixed(4)}rem`);
+			const sizeOut = document.querySelector("[data-size-value]");
+			if (sizeOut) sizeOut.textContent = `${Math.round((1 + size * 0.1) * 100)}%`;
+			track.style.setProperty("--leading", prefs.leading ?? "1.95");
+			reader.dataset.face = prefs.face ?? "sans";
+			if (prefs.paper && prefs.paper !== "auto") reader.dataset.paper = prefs.paper;
+			else delete reader.dataset.paper;
+			document
+				.querySelectorAll<HTMLInputElement>('input[name="leading"]')
+				.forEach((i) => (i.checked = i.value === (prefs.leading ?? "1.95")));
+			document
+				.querySelectorAll<HTMLInputElement>('input[name="paper"]')
+				.forEach((i) => (i.checked = i.value === (prefs.paper ?? "auto")));
+			document
+				.querySelectorAll<HTMLInputElement>('input[name="face"]')
+				.forEach((i) => (i.checked = i.value === (prefs.face ?? "sans")));
+		};
+
+		applyPrefs();
+
+		const syncProgress = reader.dataset.syncProgress === "true";
+		const localProgress = readLocalProgress(bookId);
+		const serverUpdated = reader.dataset.initialUpdated ?? "";
+		const initialRatio =
+			localProgress && localProgress.updatedAt > serverUpdated
+				? localProgress.ratio
+				: Number(reader.dataset.initialRatio ?? "0") || 0;
+		let saveTimer = 0;
+		let pending: Progress | null = null;
+		let lastRatio = initialRatio;
+		let settled = false;
+
+		const sendProgress = (progress: Progress, keepalive = false) => {
+			saveLocalProgress(bookId, progress);
+			if (!syncProgress) return;
+			void fetch("/_emdash/api/plugins/lukurauha-shelf/progress", {
+				method: "POST",
+				keepalive,
+				credentials: "same-origin",
+				headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
+				body: JSON.stringify({ id: bookId, progress }),
+			}).catch(() => {});
+		};
+
+		const markOpened = () =>
+			fetch("/_emdash/api/plugins/lukurauha-shelf/open", {
+				method: "POST",
+				credentials: "same-origin",
+				headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
+				body: JSON.stringify({ id: bookId }),
+			}).catch(() => {});
+		if (syncProgress) {
+			if ((document as Document & { prerendering?: boolean }).prerendering) {
+				document.addEventListener("prerenderingchange", () => void markOpened(), { once: true });
+			} else {
+				void markOpened();
+			}
+		}
+
+		const turnPrev = document.querySelector<HTMLButtonElement>('[data-turn="prev"]');
+		const turnNext = document.querySelector<HTMLButtonElement>('[data-turn="next"]');
+		const pager = new Pager(viewport, track, {
+			gap: 64,
+			spreadAt: 1100,
+			onChange: ({ page, pages, ratio }) => {
+				count.textContent = `${page + 1} / ${pages}`;
+				if (turnPrev) turnPrev.disabled = page === 0;
+				if (turnNext) turnNext.disabled = page >= pages - 1;
+				reader.toggleAttribute("data-first-page", page === 0);
+				if (settled && page > 0) reader.dataset.turned = "true";
+				meter.style.setProperty("--value", String(pages > 1 ? ratio : 1));
+				if (!settled || Math.abs(ratio - lastRatio) < 1e-6) return;
+				lastRatio = ratio;
+				const nextProgress = { ratio, updatedAt: new Date().toISOString() };
+				pending = nextProgress;
+				clearTimeout(saveTimer);
+				saveTimer = window.setTimeout(() => {
+					pending = null;
+					sendProgress(nextProgress);
+				}, 1200);
+			},
+		});
+
+		addEventListener("pagehide", () => {
+			if (pending) {
+				const flush = pending;
+				pending = null;
+				sendProgress(flush, true);
+			}
+		});
+
+		const settleFonts = async () => {
+			const deadline = performance.now() + 2500;
+			for (let i = 0; i < 4 && performance.now() < deadline; i++) {
+				pager.layout(initialRatio);
+				await new Promise(requestAnimationFrame);
+				if (document.fonts.status === "loaded") return;
+				await Promise.race([
+					document.fonts.ready,
+					new Promise((r) => setTimeout(r, deadline - performance.now())),
+				]);
+			}
+		};
+		await settleFonts();
+		pager.layout(initialRatio);
+		lastRatio = pager.ratio;
+		settled = true;
+		reader.dataset.state = "ready";
+		document.fonts.addEventListener("loadingdone", () => pager.reflow());
+
+		bindPagerInput(pager, stage, {
+			onTapCenter: () =>
+				(reader.dataset.chrome = reader.dataset.chrome === "shown" ? "hidden" : "shown"),
+		});
+		setTimeout(() => (reader.dataset.chrome = "hidden"), 2200);
+		turnPrev?.addEventListener("click", () => pager.prev());
+		turnNext?.addEventListener("click", () => pager.next());
+
+		document.querySelectorAll<HTMLButtonElement>("[data-size]").forEach((b) =>
+			b.addEventListener("click", () => {
+				prefs.size = Math.min(5, Math.max(-2, (prefs.size ?? 0) + Number(b.dataset.size)));
+				savePrefs();
+				pager.hold();
+				applyPrefs();
+				pager.reflow();
+			}),
+		);
+		document
+			.querySelectorAll<HTMLInputElement>(
+				'input[name="leading"], input[name="paper"], input[name="face"]',
+			)
+			.forEach((i) =>
+				i.addEventListener("change", async () => {
+					if (i.name === "leading") prefs.leading = i.value;
+					else if (i.name === "face") prefs.face = i.value === "mincho" ? "mincho" : "sans";
+					else prefs.paper = i.value;
+					savePrefs();
+					pager.hold();
+					applyPrefs();
+					await new Promise(requestAnimationFrame);
+					await document.fonts.ready;
+					pager.reflow();
+				}),
+			);
+	}
+</script>
+
+<style>
+	.reader {
+		--bar-h: 3.25rem;
+		--measure: 36rem;
+		--chrome-measure: 48rem;
+		--chrome-inset: max(0px, calc((100% - var(--chrome-measure)) / 2));
+		position: fixed;
+		inset: 0;
+		display: grid;
+		grid-template-rows: calc(var(--bar-h) + env(safe-area-inset-top)) minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr);
+		background: var(--surface);
+		color: var(--ink);
+		transition:
+			background-color 240ms,
+			color 240ms;
+	}
+	@media (min-width: 1100px) {
+		.reader {
+			--measure: 72rem;
+		}
+	}
+
+	.reader-bar {
+		grid-row: 1;
+		grid-column: 1;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+		align-items: center;
+		gap: 0.75rem;
+		padding: env(safe-area-inset-top) max(1rem, env(safe-area-inset-right), var(--chrome-inset)) 0
+			max(1rem, env(safe-area-inset-left), var(--chrome-inset));
+	}
+	.reader-back,
+	.reader-tools {
+		transition: opacity 240ms;
+	}
+	.reader-back {
+		justify-self: start;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3em;
+		min-height: 2.5rem;
+		padding: 0 0.65rem;
+		margin-inline-start: -0.65rem;
+		border-radius: 999px;
+		color: var(--muted);
+		font-size: 0.9375rem;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.reader-back:hover {
+		color: var(--ink);
+	}
+	.reader-title {
+		display: flex;
+		align-items: center;
+		gap: 0.6em;
+		min-width: 0;
+		max-width: min(46vw, 28rem);
+		font-family: var(--font-book-stack);
+		font-size: var(--step--1);
+		letter-spacing: 0.06em;
+		color: var(--muted);
+		transition: opacity 240ms;
+	}
+	.reader-title-text {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.reader-badge {
+		flex: none;
+		padding: 0.05em 0.6em;
+		border: 1px solid var(--rule);
+		border-radius: 999px;
+		font-family: var(--font-ui-stack);
+		font-size: 0.6875rem;
+		letter-spacing: 0.04em;
+		line-height: 1.6;
+	}
+	.reader-tools {
+		justify-self: end;
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+	.reader-tool {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--muted);
+		cursor: pointer;
+	}
+	.reader-tool:hover,
+	.reader-edit:hover {
+		color: var(--ink);
+		background: color-mix(in oklab, var(--ink) 7%, transparent);
+	}
+	.aa {
+		font-family: var(--font-book-stack);
+		font-weight: 600;
+		line-height: 1;
+		letter-spacing: 0.02em;
+		translate: 0 -0.08em;
+	}
+	.reader-edit {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
+		padding: 0 0.7rem;
+		border-radius: 999px;
+		font-size: var(--step--1);
+		color: var(--muted);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.reader[data-chrome="hidden"] .reader-tools {
+		opacity: 0;
+	}
+	.reader[data-chrome="hidden"] .reader-back {
+		opacity: 0.45;
+	}
+	.reader[data-chrome="hidden"] .reader-title {
+		opacity: 0.8;
+	}
+	.reader[data-chrome="hidden"][data-first-page] .reader-title {
+		opacity: 0;
+	}
+	.reader[data-chrome="hidden"]
+		.reader-bar:is(:focus-within, :hover)
+		:is(.reader-back, .reader-tools, .reader-title) {
+		opacity: 1;
+	}
+
+	.reader-turn {
+		grid-row: 2;
+		grid-column: 1;
+		align-self: center;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 1.375rem;
+		height: 3.25rem;
+		padding: 0;
+		border: 1px solid var(--rule);
+		background: color-mix(in oklab, var(--surface) 88%, transparent);
+		color: var(--muted);
+		font-family: var(--font-book-stack);
+		font-size: 1.25rem;
+		line-height: 1;
+		cursor: pointer;
+		transition:
+			opacity 240ms,
+			color 160ms;
+	}
+	.reader-turn-prev {
+		justify-self: start;
+		margin-inline-start: env(safe-area-inset-left);
+		border-inline-start: 0;
+		border-radius: 0 999px 999px 0;
+	}
+	.reader-turn-next {
+		justify-self: end;
+		margin-inline-end: env(safe-area-inset-right);
+		border-inline-end: 0;
+		border-radius: 999px 0 0 999px;
+	}
+	.reader-turn:hover:not(:disabled) {
+		color: var(--ink);
+	}
+	.reader-turn:disabled {
+		opacity: 0;
+		pointer-events: none;
+	}
+	.reader[data-state="ready"]:not([data-turned])[data-first-page] .reader-turn-next:not(:disabled) {
+		opacity: 1;
+	}
+	.reader[data-chrome="hidden"]:is([data-turned], :not([data-first-page]))
+		.reader-turn:not(:focus-visible, :disabled) {
+		opacity: 0.45;
+	}
+	.reader[data-state="loading"] .reader-turn {
+		opacity: 0;
+	}
+
+	.reader:has(.reader-settings:popover-open) :is(.reader-back, .reader-tools, .reader-title) {
+		opacity: 1;
+	}
+
+	.reader-stage {
+		grid-row: 2;
+		grid-column: 1;
+		position: relative;
+		min-height: 0;
+		display: grid;
+		place-items: stretch center;
+		padding: clamp(1rem, 3vh, 2.5rem) max(1.5rem, env(safe-area-inset-right))
+			clamp(0.75rem, 2.5vh, 1.75rem) max(1.5rem, env(safe-area-inset-left));
+		cursor: default;
+		user-select: text;
+	}
+	.reader-page {
+		width: min(100%, var(--measure));
+		height: 100%;
+		min-height: 0;
+	}
+	.reader .pager {
+		container-type: inline-size;
+	}
+	.reader .pager-track {
+		column-gap: 64px;
+		transition:
+			transform var(--dur-page) var(--ease-page),
+			opacity 300ms;
+	}
+	@container (min-width: 1100px) {
+		.reader .pager-track {
+			column-count: 2;
+		}
+	}
+	.reader .pager[data-instant] .pager-track {
+		transition: opacity 300ms;
+	}
+	.reader-skeleton {
+		position: absolute;
+		inset: 0;
+		column-gap: 64px;
+		column-fill: auto;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 200ms;
+	}
+	@container (min-width: 1100px) {
+		.reader-skeleton {
+			column-count: 2;
+		}
+	}
+	.reader[data-state="loading"][data-restore] .reader-skeleton {
+		opacity: 1;
+		transition-delay: 150ms;
+	}
+	.reader-skeleton p {
+		margin: 0 0 calc(var(--leading) * 0.5em);
+		break-inside: avoid;
+	}
+	.reader-skeleton p:first-child .bone {
+		height: 0.9em;
+		margin-bottom: calc(var(--leading) * 0.6em);
+	}
+	.bone {
+		display: block;
+		height: 0.62em;
+		margin-block: calc((var(--leading) * 1em - 0.62em) / 2);
+		border-radius: 4px;
+		background: color-mix(in oklab, var(--ink) 9%, transparent);
+		animation: reader-skeleton-pulse 1.6s ease-in-out infinite;
+	}
+	@keyframes reader-skeleton-pulse {
+		50% {
+			opacity: 0.45;
+		}
+	}
+	.reader[data-state="loading"][data-restore] .pager-track,
+	.reader[data-state="loading"] .reader-count {
+		opacity: 0;
+	}
+	.reader-message {
+		align-self: center;
+		display: grid;
+		gap: 1rem;
+		justify-items: start;
+		max-width: 28rem;
+	}
+	.reader-message h1 {
+		font-size: var(--step-3);
+	}
+
+	.reader-foot {
+		grid-row: 3;
+		grid-column: 1;
+		position: relative;
+		display: grid;
+		justify-items: center;
+		padding: 0 max(1.5rem, env(safe-area-inset-right), var(--chrome-inset))
+			max(0.85rem, env(safe-area-inset-bottom))
+			max(1.5rem, env(safe-area-inset-left), var(--chrome-inset));
+	}
+	.reader-meter {
+		width: 4.5rem;
+		height: 2px;
+		border-radius: 999px;
+		background: linear-gradient(90deg, var(--lamp) calc(var(--value, 0) * 100%), var(--rule) 0);
+		transition: background 300ms;
+	}
+	.reader[data-state="loading"] .reader-meter {
+		background:
+			linear-gradient(90deg, transparent, var(--lamp), transparent) 0 0 / 30% 100% no-repeat,
+			var(--rule);
+		animation: reader-loading 1.1s ease-in-out 350ms infinite backwards;
+	}
+	@keyframes reader-loading {
+		from {
+			background-position:
+				-45% 0,
+				0 0;
+		}
+		to {
+			background-position:
+				145% 0,
+				0 0;
+		}
+	}
+	.reader-folio {
+		display: grid;
+		justify-items: center;
+		gap: 0.3rem;
+		padding-top: 0.5rem;
+	}
+	.reader-count {
+		min-height: 1.25rem;
+		font-family: var(--font-book-stack);
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+		line-height: 1.25rem;
+		transition: opacity 300ms;
+	}
+
+	.reader-notice {
+		padding-top: 0.75rem;
+		font-size: var(--step--1);
+		color: var(--ink-soft, var(--ink));
+		text-align: center;
+	}
+
+	.reader-proof {
+		width: 100%;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+		padding-top: 0.85rem;
+	}
+	.reader-proof-note {
+		flex: 1 1 10rem;
+		min-width: 0;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.reader-proof-note[data-tone="error"] {
+		color: var(--danger);
+	}
+	.reader-proof-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		margin-inline-start: auto;
+	}
+	.reader-proof .reader-edit {
+		text-decoration: underline;
+		text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+		text-underline-offset: 0.25em;
+	}
+	.reader-publish {
+		min-height: 2.5rem;
+		padding: 0 1.25rem;
+		border: 0;
+		border-radius: 999px;
+		background: var(--action);
+		color: var(--action-ink);
+		font: inherit;
+		font-size: 0.875rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		white-space: nowrap;
+		cursor: pointer;
+		transition: background-color 160ms;
+	}
+	.reader-publish:hover:not(:disabled) {
+		background: var(--action-hover);
+	}
+	.reader-publish:disabled {
+		opacity: 0.6;
+		cursor: progress;
+	}
+
+	.reader-settings {
+		position-area: bottom span-left;
+		margin: 0.25rem 0.75rem;
+		width: min(21rem, calc(100vw - 1.5rem));
+		padding: 1.1rem 1.2rem 1.3rem;
+		border: 1px solid var(--rule);
+		border-radius: 18px;
+		background: var(--surface);
+		color: var(--ink);
+		box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.45);
+		opacity: 0;
+		transform: translateY(-6px);
+		transition:
+			opacity 200ms var(--ease-page),
+			transform 200ms var(--ease-page),
+			overlay 200ms allow-discrete,
+			display 200ms allow-discrete;
+	}
+	.reader-settings:popover-open {
+		display: grid;
+		gap: 1.1rem;
+		opacity: 1;
+		transform: none;
+	}
+	@starting-style {
+		.reader-settings:popover-open {
+			opacity: 0;
+			transform: translateY(-6px);
+		}
+	}
+	@media (max-width: 40rem) {
+		.reader-settings {
+			position-area: none;
+			inset: auto 0 0;
+			width: 100%;
+			max-width: none;
+			margin: 0;
+			padding: 0.9rem max(1.25rem, env(safe-area-inset-right))
+				max(1.4rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+			border-width: 1px 0 0;
+			border-radius: 20px 20px 0 0;
+			transform: translateY(24px);
+		}
+		.reader-settings::before {
+			content: "";
+			justify-self: center;
+			width: 2.25rem;
+			height: 4px;
+			border-radius: 999px;
+			background: var(--rule);
+		}
+		@starting-style {
+			.reader-settings:popover-open {
+				transform: translateY(24px);
+			}
+		}
+	}
+	fieldset {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		display: grid;
+		gap: 0.5rem;
+	}
+	legend {
+		padding: 0;
+		margin-bottom: 0.5rem;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.stepper {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		border: 1px solid var(--rule);
+		border-radius: 12px;
+		overflow: hidden;
+	}
+	.stepper button {
+		height: 2.75rem;
+		border: 0;
+		background: transparent;
+		font-family: var(--font-book-stack);
+		font-size: 0.9rem;
+		cursor: pointer;
+	}
+	.stepper button.big {
+		font-size: 1.35rem;
+	}
+	.stepper button:focus-visible {
+		outline-offset: -3px;
+		border-radius: 10px;
+	}
+	.stepper button:hover {
+		background: color-mix(in oklab, var(--ink) 6%, transparent);
+	}
+	.stepper output {
+		min-width: 4rem;
+		text-align: center;
+		font-size: var(--step--1);
+		font-variant-numeric: tabular-nums;
+	}
+	.paper:has(:focus-visible) .paper-swatch {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.paper input {
+		position: absolute;
+		opacity: 0;
+		pointer-events: none;
+	}
+	.face-sans {
+		font-family: var(--font-ui-stack);
+	}
+	.face-mincho {
+		font-family: var(--font-book-stack);
+	}
+	.reader[data-face="mincho"] {
+		--font-read-stack: var(--font-book-stack);
+	}
+
+	.papers {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 0.5rem;
+	}
+	.paper {
+		display: grid;
+		justify-items: center;
+		gap: 0.35rem;
+		cursor: pointer;
+	}
+	.paper-swatch {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 3.25rem;
+		border-radius: 10px;
+		box-shadow: inset 0 0 0 1px color-mix(in oklab, #1e2b27 14%, transparent);
+		font-family: var(--font-read-stack);
+		font-size: 1.05rem;
+		letter-spacing: 0.04em;
+		transition: box-shadow 160ms;
+	}
+	.paper-name {
+		font-size: 0.75rem;
+		color: var(--muted);
+	}
+	.paper:has(:checked) .paper-swatch {
+		box-shadow:
+			0 0 0 2px var(--surface),
+			0 0 0 3.5px var(--ink);
+	}
+	.paper:has(:checked) .paper-name {
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.paper-auto .paper-swatch {
+		background:
+			linear-gradient(135deg, #1e2b27 0 50%, #d9d5c7 50% 100%) text,
+			linear-gradient(135deg, #f7f5ee 0 50%, #171d1b 50% 100%);
+		color: transparent;
+	}
+	.paper-white .paper-swatch {
+		background: #f7f5ee;
+		color: #1e2b27;
+	}
+	.paper-sepia .paper-swatch {
+		background: #efe6d2;
+		color: #3a2e22;
+	}
+	.paper-night .paper-swatch {
+		background: #171d1b;
+		color: #d9d5c7;
+	}
+</style>
+
+<style is:global>
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation-duration: 0.5s;
+		animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+	}
+</style>

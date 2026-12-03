@@ -72,13 +72,39 @@
 	--rule: color-mix(in oklab, #e6e3d8 12%, transparent);
 }
 
+[data-paper="white"] {
+	color-scheme: light;
+	--surface: #f7f5ee;
+	--ink: #1e2b27;
+	--ink-soft: #3b4944;
+	--muted: #6f7d74;
+	--rule: color-mix(in oklab, #1e2b27 12%, transparent);
+	--action: #1e2b27;
+	--action-ink: #f7f5ee;
+	--action-hover: #2c3d37;
+	--danger: #a8323f;
+}
 [data-paper="sepia"] {
+	color-scheme: light;
 	--surface: #efe6d2;
 	--ink: #3a2e22;
+	--ink-soft: #54453a;
 	--muted: #7d6c58;
+	--rule: color-mix(in oklab, #3a2e22 14%, transparent);
+	--action: #3a2e22;
+	--action-ink: #efe6d2;
+	--action-hover: #4a3b2d;
+	--danger: #a8323f;
 }
 [data-paper="night"] {
+	color-scheme: dark;
 	--surface: #171d1b;
 	--ink: #d9d5c7;
+	--ink-soft: #bdb9ac;
 	--muted: #7f8a83;
+	--rule: color-mix(in oklab, #d9d5c7 12%, transparent);
+	--action: #e6e1d3;
+	--action-ink: #171d1b;
+	--action-hover: #ffffff;
+	--danger: #e07482;
 }

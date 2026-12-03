@@ -18,7 +18,7 @@
 > Turn long texts into a quiet book.
 
 - Published books open without signing in, one page at a time (or a two-page spread on wide screens), with per-device display settings
-- Signed-in writers (**Contributor** or higher) can drop or paste `.md` and `.txt` to save an EmDash draft and open straight to page one, or jump to the EmDash editor to write directly; **Author** and **Editor** accounts can publish from the reader, **Your drafts**, or EmDash
+- Signed-in writers (**Contributor** or higher) can choose a `.md` or `.txt` file or paste text to save an EmDash draft and open straight to page one, or jump to the EmDash editor to write directly; **Author** and **Editor** accounts can publish from the reader, **Your drafts**, or EmDash
 - Books live in an EmDash collection (`books` by default, or any existing collection); reading position stays in the browser and syncs across signed-in devices
 - Self-hosted on Astro and EmDash (Node.js + SQLite or Cloudflare Workers + D1/R2)
 

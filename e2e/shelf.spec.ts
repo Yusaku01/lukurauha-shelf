@@ -48,9 +48,54 @@ test("an empty public shelf invites guests to sign in", async ({ page }) => {
 	await expect(page.getByRole("heading", { name: "Turn long texts into page one." })).toBeVisible();
 	await expect(page.getByText("No books on this shelf yet.")).toBeVisible();
 	await expect(page.getByRole("link", { name: "Sign in to add books" })).toBeVisible();
-	await expect(page.locator("[data-sample-track]")).toContainText("Quiet time to read");
+	const sampleLink = page.locator("a[data-sample-link]");
+	await expect(sampleLink).toHaveAttribute("href", "/sample/");
+	await expect(sampleLink).toContainText("雪渡り");
+	await expect(sampleLink).toContainText("宮沢賢治");
 	await expect(page.locator("[data-open-add]")).toHaveCount(0);
 	await expect(page.locator("[data-receive]")).toHaveCount(0);
+});
+
+test("a visitor reads the bundled sample book in the full reader without writing to EmDash", async ({
+	page,
+}) => {
+	const pluginRequests: string[] = [];
+	page.on("request", (req) => {
+		if (req.url().includes("/_emdash/api/plugins/lukurauha-shelf/")) {
+			pluginRequests.push(req.url());
+		}
+	});
+
+	await page.goto("/");
+	await page.locator("a[data-sample-link]").click();
+	await page.waitForURL((u) => u.pathname === "/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(page.locator("[data-reader-title]")).toContainText("Sample");
+	await expect(page.locator("[data-reader-title]")).toContainText("雪渡り");
+	await expect(page.locator(".reader-draft")).toHaveCount(0);
+	await expect(page.locator(".reader-edit")).toHaveCount(0);
+	await expect(page.locator(".reader-publish")).toHaveCount(0);
+	await expect(page.locator("[data-reader-track] h1")).toHaveText("雪渡り");
+	await expect(page.locator("[data-reader-track]")).toContainText("青空文庫「雪渡り」");
+
+	const countText = await page.locator("[data-reader-count]").textContent();
+	expect(countText).toMatch(/^1 \/ ([2-9]|\d{2,})$/);
+
+	await page.keyboard.press("ArrowRight");
+	await expect(page.locator("[data-reader-count]")).toContainText("2 /");
+
+	await page.locator(".reader-tool").click();
+	await page.locator('input[name="paper"][value="sepia"]').check({ force: true });
+	await page.reload();
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toContainText("2 /");
+	await expect(page.locator("[data-reader]")).toHaveAttribute("data-paper", "sepia");
+	expect(pluginRequests).toEqual([]);
+
+	await page.locator(".reader-back").click();
+	await page.waitForURL((u) => u.pathname === "/");
+	await expect(page.getByText("No books on this shelf yet.")).toBeVisible();
+	await expect(page.locator("a[data-sample-link]")).toContainText("Continue sample (");
 });
 
 test("a writer pastes a text, reads the draft at once, and publishes it to the shelf", async ({
@@ -158,7 +203,7 @@ test("switches between English and Japanese while book text stays as written", a
 	);
 	await expect(page.getByRole("heading", { name: "About and data handling" })).toBeVisible();
 
-	await page.locator('input[name="locale"][value="ja"]').check();
+	await page.locator('label:has(input[name="locale"][value="ja"])').click();
 	await page.waitForLoadState("networkidle");
 	await expect(page.locator("html")).toHaveAttribute("lang", "ja");
 	await expect(page.getByRole("heading", { name: "サイトのテーマ" })).toBeVisible();

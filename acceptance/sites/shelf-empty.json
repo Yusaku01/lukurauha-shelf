@@ -1,0 +1,8 @@
+{
+	"description": "A configured shelf with no books. The tester starts signed in as an Admin who can import and publish.",
+	"target": "shelf",
+	"locale": "ja",
+	"startAs": "admin",
+	"startPath": "/",
+	"books": []
+}

@@ -19,3 +19,6 @@ test-results/
 
 # Wrangler local dev state
 .wrangler/
+
+# UX acceptance runs
+acceptance/runs/
