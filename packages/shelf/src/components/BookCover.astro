@@ -2,7 +2,7 @@
 import type { ComponentProps } from "astro/types";
 import { Image } from "emdash/ui";
 
-import { coverFor, coverTitleSize } from "../lib/book/cover";
+import { coverFor, coverImageSize, coverTitleSize } from "../lib/book/cover";
 
 interface Props {
 	id: string;
@@ -23,10 +23,11 @@ const style = [
 	...(read ? [`--read:${read}`] : []),
 ].join(";");
 const artwork = image as ComponentProps<typeof Image>["image"];
+const artworkSize = coverImageSize(image);
 ---
 
 <div class={`cover cover-${size}`} style={style} aria-hidden="true">
-	{artwork && <Image image={artwork} alt="" class="cover-image" />}
+	{artwork && <Image image={artwork} alt="" class="cover-image" {...artworkSize} />}
 	<span
 		class="cover-title"
 		data-long={title.length > 28 ? "true" : undefined}

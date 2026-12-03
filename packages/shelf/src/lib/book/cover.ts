@@ -40,3 +40,17 @@ export function coverTitleSize(title: string): number {
 export function coverFor(id: string) {
 	return { cloth: CLOTHS[hash(id) % CLOTHS.length] };
 }
+
+// Covers never display wider than 11rem; images are requested at that size (and twice that for dense screens).
+const COVER_WIDTH = 180;
+const COVER_HEIGHT = 270;
+
+/** Smallest size, at the image's own ratio, that still fills a cover. `undefined` when the size is unknown. */
+export function coverImageSize(image: unknown): { width: number; height: number } | undefined {
+	if (typeof image !== "object" || image === null) return undefined;
+	const { width, height } = image as { width?: unknown; height?: unknown };
+	if (typeof width !== "number" || typeof height !== "number") return undefined;
+	if (!(width > 0 && height > 0)) return undefined;
+	const scale = Math.min(1, Math.max(COVER_WIDTH / width, COVER_HEIGHT / height));
+	return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
