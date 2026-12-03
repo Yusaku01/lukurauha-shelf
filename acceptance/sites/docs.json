@@ -1,0 +1,7 @@
+{
+	"description": "The shelf.lukurauha.me documentation site served locally.",
+	"target": "docs",
+	"locale": "ja",
+	"startAs": "guest",
+	"startPath": "/ja/"
+}

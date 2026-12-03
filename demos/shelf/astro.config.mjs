@@ -25,7 +25,9 @@ export default defineConfig({
 			plugins: [shelfPlugin()],
 			toolbar: false,
 		}),
-		lukurauhaShelf(),
+		lukurauhaShelf({
+			defaultLocale: process.env.SHELF_DEFAULT_LOCALE === "ja" ? "ja" : "en",
+		}),
 	],
 	devToolbar: { enabled: false },
 });

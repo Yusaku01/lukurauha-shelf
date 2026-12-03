@@ -1,0 +1,11 @@
+{
+	"description": "The shelf-reading books, with the tester signed in as an Admin who can publish drafts.",
+	"target": "shelf",
+	"locale": "ja",
+	"startAs": "admin",
+	"startPath": "/",
+	"books": [
+		{ "file": "long-ja.md", "status": "published", "slug": "fuyu-no-tegami" },
+		{ "file": "short-draft-ja.md", "status": "draft", "slug": "mikan-no-shitagaki" }
+	]
+}

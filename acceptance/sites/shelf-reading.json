@@ -1,0 +1,11 @@
+{
+	"description": "A shelf with one long published Japanese book and one draft. The tester starts as a signed-out guest.",
+	"target": "shelf",
+	"locale": "ja",
+	"startAs": "guest",
+	"startPath": "/",
+	"books": [
+		{ "file": "long-ja.md", "status": "published", "slug": "fuyu-no-tegami" },
+		{ "file": "short-draft-ja.md", "status": "draft", "slug": "mikan-no-shitagaki" }
+	]
+}
