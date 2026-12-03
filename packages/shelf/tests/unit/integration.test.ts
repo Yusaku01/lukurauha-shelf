@@ -41,4 +41,36 @@ describe("normalizeOptions", () => {
 			options: {},
 		});
 	});
+
+	it("registers the bundled sample reader route under basePath", () => {
+		const collectRoutes = (basePath?: string) => {
+			const routes: Array<{ pattern: string; entrypoint: string }> = [];
+			const setup = lukurauhaShelf(basePath ? { basePath } : {}).hooks["astro:config:setup"];
+			if (setup) {
+				void setup({
+					config: {
+						root: new URL("file:///tmp/"),
+						fonts: [],
+						adapter: undefined,
+						integrations: [],
+					} as never,
+					injectRoute: ((r: { pattern: string; entrypoint: string }) => {
+						routes.push({ pattern: r.pattern, entrypoint: r.entrypoint });
+					}) as never,
+					logger: { warn: () => {} } as never,
+					updateConfig: (() => {}) as never,
+				} as never);
+			}
+			return routes;
+		};
+
+		expect(collectRoutes()).toContainEqual({
+			pattern: "/sample",
+			entrypoint: "@lukurauha/shelf/routes/sample.astro",
+		});
+		expect(collectRoutes("/shelf")).toContainEqual({
+			pattern: "/shelf/sample",
+			entrypoint: "@lukurauha/shelf/routes/sample.astro",
+		});
+	});
 });

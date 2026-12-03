@@ -107,17 +107,23 @@ const homeHref = shelfPath("/", config.basePath);
 								{m.shelfHeading}
 								<span class="shelf-count">{m.bookCount(books.length)}</span>
 							</h2>
+							{!user && <p class="shelf-lede">{m.guestLede}</p>}
 						</div>
 						<ul class="shelf">
 							{books.map((book) => {
-								const ratio = records.get(book.id)?.progress?.ratio ?? null;
+								const progress = records.get(book.id)?.progress ?? null;
+								const ratio = progress?.ratio ?? null;
 								return (
-									<li class="shelf-book">
+									<li
+										class="shelf-book"
+										data-progress-id={book.id}
+										data-progress-updated={progress?.updatedAt ?? ""}
+									>
 										<a class="shelf-book-link" href={readHref(book.slug)} data-book-link={book.id}>
 											<span class="shelf-slot">
 												<BookCover id={book.id} title={book.title} progress={ratio} />
 											</span>
-											<span class="visually-hidden">{book.title}</span>
+											<span class="shelf-book-title">{book.title}</span>
 										</a>
 										<div class="shelf-book-meta">
 											<span class="shelf-book-state">{progressLabel(ratio, locale)}</span>
@@ -165,7 +171,7 @@ const homeHref = shelfPath("/", config.basePath);
 										<span class="shelf-slot">
 											<BookCover id={book.id} title={book.title} progress={null} />
 										</span>
-										<span class="visually-hidden">{book.title}</span>
+										<span class="shelf-book-title">{book.title}</span>
 									</a>
 									<div class="shelf-book-meta">
 										<span class="shelf-book-state">{m.draftLabel}</span>
@@ -205,7 +211,12 @@ const homeHref = shelfPath("/", config.basePath);
 		type="speculationrules"
 		is:inline
 		set:html={JSON.stringify({
-			prerender: [{ where: { selector_matches: "a[data-book-link]" }, eagerness: "moderate" }],
+			prerender: [
+				{
+					where: { selector_matches: "a[data-book-link], a[data-sample-link]" },
+					eagerness: "moderate",
+				},
+			],
 		})}
 	/>
 </Base>
@@ -214,9 +225,21 @@ const homeHref = shelfPath("/", config.basePath);
 	import { getClientLocale } from "../lib/i18n/locale";
 	import { getMessages } from "../lib/i18n/messages";
 	import { openDraft, publishDraft } from "../lib/ui/drafts";
+	import { progressLabel } from "../lib/ui/format";
+	import { readLocalProgress } from "../lib/ui/local-progress";
 	import { bindOpenBook } from "../lib/ui/open-book";
 
 	bindOpenBook();
+
+	document.querySelectorAll<HTMLElement>("[data-progress-id]").forEach((item) => {
+		const local = readLocalProgress(item.dataset.progressId ?? "");
+		if (!local || local.updatedAt <= (item.dataset.progressUpdated ?? "")) return;
+		const state = item.querySelector(".shelf-book-state");
+		if (state) state.textContent = progressLabel(local.ratio, getClientLocale());
+		const cover = item.querySelector<HTMLElement>(".cover");
+		if (cover && local.ratio > 0)
+			cover.style.setProperty("--read", String(Math.min(1, local.ratio)));
+	});
 
 	document.querySelectorAll<HTMLAnchorElement>("a[data-draft-id]").forEach((link) => {
 		link.addEventListener("click", async (e) => {

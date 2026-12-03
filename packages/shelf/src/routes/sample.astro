@@ -1,0 +1,64 @@
+---
+import config from "virtual:lukurauha-shelf/config";
+
+import BookReader from "../components/BookReader.astro";
+import Base from "../layouts/Base.astro";
+import { resolveShelfLocale } from "../lib/i18n/locale";
+import { getMessages } from "../lib/i18n/messages";
+import { YUKIWATARI } from "../lib/sample/yukiwatari";
+import { shelfPath } from "../lib/ui/paths";
+
+const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
+const m = getMessages(locale).reader;
+const homeHref = shelfPath("/", config.basePath);
+---
+
+<Base title={YUKIWATARI.title} bare locale={locale}>
+	<BookReader
+		locale={locale}
+		homeHref={homeHref}
+		book={{
+			id: YUKIWATARI.id,
+			title: YUKIWATARI.title,
+			badge: m.sampleBadge,
+			contentLang: YUKIWATARI.lang,
+		}}
+		syncProgress={false}
+		viewTransitionId="book-sample"
+	>
+		<h1>{YUKIWATARI.title}</h1>
+		<p class="book-author">{YUKIWATARI.author}</p>
+		{YUKIWATARI.blocks.map((block) =>
+			block.kind === "heading" ? (
+				<h2 set:html={block.html} />
+			) : block.kind === "paragraph" ? (
+				<p set:html={block.html} />
+			) : (
+				<blockquote class="book-verse">
+					{block.stanzas.map((stanza) => (
+						<p>
+							{stanza.map((line, i) => (
+								<>
+									{i > 0 && !line.tail && <br />}
+									{line.tail ? (
+										<span class="book-verse-tail" set:html={line.html} />
+									) : (
+										<Fragment set:html={line.html} />
+									)}
+								</>
+							))}
+						</p>
+					))}
+				</blockquote>
+			),
+		)}
+		<hr />
+		<p class="book-colophon">
+			出典：
+			<a href={YUKIWATARI.colophon.cardUrl} target="_blank" rel="noopener noreferrer">
+				{YUKIWATARI.colophon.workLabel}
+			</a>
+			{YUKIWATARI.colophon.details}
+		</p>
+	</BookReader>
+</Base>

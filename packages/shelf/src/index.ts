@@ -112,6 +112,11 @@ export default function lukurauhaShelf(options: ShelfOptions = {}): AstroIntegra
 					prerender: false,
 				});
 				injectRoute({
+					pattern: `${base}/sample`,
+					entrypoint: "@lukurauha/shelf/routes/sample.astro",
+					prerender: false,
+				});
+				injectRoute({
 					pattern: `${base}/settings`,
 					entrypoint: "@lukurauha/shelf/routes/settings.astro",
 					prerender: false,
