@@ -1,5 +1,11 @@
 # create-lukurauha-shelf
 
+## 0.3.1
+
+### Patch Changes
+
+- 035e77c: Preserves custom Shelf dependency paths containing quotation marks when generating a new project.
+
 ## 0.3.0
 
 ### Minor Changes
