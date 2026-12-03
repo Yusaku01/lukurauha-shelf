@@ -69,12 +69,10 @@ async function syncShelfVersion() {
 	const shelfPkg = JSON.parse(
 		await readFile(path.join(root, "packages/shelf/package.json"), "utf8"),
 	);
-	const versionFile = path.join(root, "packages/create-lukurauha-shelf/src/shelf-version.ts");
-	await writeFile(
-		versionFile,
-		`export const DEFAULT_SHELF_VERSION = "^${shelfPkg.version}";\n`,
-		"utf8",
-	);
+	const templatePath = path.join(root, "packages/create-lukurauha-shelf/template/package.json");
+	const templatePkg = JSON.parse(await readFile(templatePath, "utf8"));
+	templatePkg.dependencies["@lukurauha/shelf"] = `^${shelfPkg.version}`;
+	await writeFile(templatePath, `${JSON.stringify(templatePkg, null, 2)}\n`, "utf8");
 }
 
 await syncDocs();
