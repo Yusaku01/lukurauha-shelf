@@ -1,4 +1,5 @@
 ---
+import type { TextScript } from "../lib/book/script";
 import type { ShelfLocale } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
 
@@ -14,6 +15,7 @@ interface BookReaderBook {
 	collection?: string;
 	publishedHref?: string;
 	contentLang?: ShelfLocale;
+	script?: TextScript;
 }
 
 interface Props {
@@ -109,7 +111,12 @@ const SKELETON = [
 					aria-roledescription={m.pageRoleDescription}
 					style={viewTransitionId ? `view-transition-name: ${viewTransitionId}` : undefined}
 				>
-					<article class="pager-track book-text" data-reader-track lang={book.contentLang}>
+					<article
+						class="pager-track book-text"
+						data-reader-track
+						data-script={book.script}
+						lang={book.contentLang}
+					>
 						<slot />
 					</article>
 					<div class="reader-skeleton book-text" aria-hidden="true">

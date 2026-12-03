@@ -5,6 +5,7 @@ import config from "virtual:lukurauha-shelf/config";
 
 import BookReader from "../../components/BookReader.astro";
 import Base from "../../layouts/Base.astro";
+import { contentScript } from "../../lib/book/script";
 import { EMDASH_LOCALE_COOKIE, resolveShelfLocale } from "../../lib/i18n/locale";
 import { getMessages } from "../../lib/i18n/messages";
 import { adminUrls, bookContent, canEdit, canPublish, toShelfBook } from "../../lib/server/books";
@@ -60,6 +61,7 @@ const readHref = book
 						publishable,
 						collection: config.collection,
 						publishedHref: readHref,
+						script: contentScript(content),
 					}
 				: null
 		}
