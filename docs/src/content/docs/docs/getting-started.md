@@ -20,8 +20,8 @@ Requires Node.js 24+ and pnpm.
 
    `dev-bypass` works only in local `pnpm dev` and returns `403` in production builds. For a public HTTPS server, complete setup at `/_emdash/admin` instead ([Self-hosting](/docs/self-hosting/)).
 
-3. Open your first book by choosing or dropping a `.md` or `.txt` file, or by selecting **Paste text to read** and then **Read this text**. Page one opens right away as a draft preview.
-4. Put the book on the shelf by selecting **Publish** in the reader's top bar (or returning to **Shelf** and selecting `…` → **Publish to the shelf** under **Your drafts**), then confirm it appears on `/`.
+3. Open your first book by choosing a `.md` or `.txt` file, or by selecting **Paste text to read** and then **Read this text**. Page one opens right away as a draft preview.
+4. Put the book on the shelf by selecting **Publish** at the bottom of the reader (or returning to **Shelf** and selecting `…` → **Publish to the shelf** under **Your drafts**), then confirm it appears on `/`.
 
    In-app publishing from the reader and **Your drafts** requires `@lukurauha/shelf` 0.4 or later. If your project uses `@lukurauha/shelf` 0.3, upgrade (`pnpm add @lukurauha/shelf@^0.4.0`) to use those buttons, or select **Edit** (or `…` → **Edit in EmDash**) and publish in the EmDash admin.
 
