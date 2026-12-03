@@ -87,9 +87,6 @@
 		--col: 6.25rem;
 		row-gap: 2.25rem;
 	}
-	.shelf-book-title {
-		font-size: 0.875rem;
-	}
 }
 .shelf-book {
 	position: relative;
@@ -228,5 +225,13 @@ a.shelf-menu-item {
 	}
 	.shelf {
 		row-gap: 2rem;
+	}
+}
+@media (max-width: 30rem) {
+	.shelf-book-title {
+		font-size: 0.875rem;
+		line-height: 1.4;
+		-webkit-line-clamp: 4;
+		min-height: 2.8em;
 	}
 }
