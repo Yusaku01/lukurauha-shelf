@@ -21,6 +21,7 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 	data-title-field={config.fields.title}
 	data-content-field={config.fields.content}
 >
+	<p class="note">{m.note}</p>
 	<div class="receive-actions">
 		<label class="btn btn-primary receive-file">
 			<input
@@ -35,7 +36,6 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 			{m.pasteSummary}
 		</button>
 	</div>
-	<p class="note">{m.note}</p>
 	<p class="status" role="status" data-receive-status></p>
 
 	<dialog
@@ -72,10 +72,13 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 					data-receive-text
 				></textarea>
 				<div class="receive-paste-foot">
+					<div class="receive-paste-meta">
+						<p class="note">{m.pasteNote}</p>
+						<p class="status" role="status" data-receive-paste-status></p>
+					</div>
 					<button type="button" class="btn btn-primary" data-receive-paste>
 						{m.readThisText}
 					</button>
-					<p class="status" role="status" data-receive-paste-status></p>
 				</div>
 			</div>
 		</div>
@@ -85,10 +88,12 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 <script>
 	import {
 		byteLength,
+		deriveSlug,
 		deriveTitle,
 		detectFormat,
 		guessPastedFormat,
 		MAX_SOURCE_BYTES,
+		retrySlug,
 	} from "../lib/book/client-meta";
 	import { toPortableText } from "../lib/book/to-portable-text";
 	import type { BookFormat } from "../lib/book/types";
@@ -127,18 +132,25 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 		const titleField = host?.dataset.titleField ?? "title";
 		const contentField = host?.dataset.contentField ?? "content";
 		const title = deriveTitle(payload.source, payload.format, payload.filename);
-		const res = await fetch(`/_emdash/api/content/${encodeURIComponent(collection)}`, {
-			method: "POST",
-			credentials: "same-origin",
-			headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
-			body: JSON.stringify({
-				status: "draft",
-				data: {
-					[titleField]: title,
-					[contentField]: toPortableText(payload.source, payload.format),
-				},
-			}),
-		}).catch(() => null);
+		const body = {
+			status: "draft",
+			data: {
+				[titleField]: title,
+				[contentField]: toPortableText(payload.source, payload.format),
+			},
+		};
+		const post = (slug: string) =>
+			fetch(`/_emdash/api/content/${encodeURIComponent(collection)}`, {
+				method: "POST",
+				credentials: "same-origin",
+				headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
+				body: JSON.stringify({ ...body, slug }),
+			}).catch(() => null);
+		const slug = deriveSlug(title);
+		let res = await post(slug);
+		for (let attempt = 0; res?.status === 409 && attempt < 3; attempt++) {
+			res = await post(retrySlug(slug));
+		}
 		if (!res) throw new ReceiveError(m.errGenericCreate);
 		if (res.status === 401) {
 			syncEmdashLocaleCookie(getClientLocale());
@@ -216,31 +228,22 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 		root.querySelector("[data-receive-paste-close]")?.addEventListener("click", () => {
 			dialog?.close();
 		});
-		root.querySelector("[data-receive-paste]")?.addEventListener("click", () => {
-			const text = textarea?.value ?? "";
-			void openFromText(root, text);
+		const submit = root.querySelector<HTMLButtonElement>("[data-receive-paste]");
+		const sendPaste = async () => {
+			if (!submit || submit.getAttribute("aria-busy") === "true") return;
+			submit.setAttribute("aria-busy", "true");
+			await openFromText(root, textarea?.value ?? "");
+			const status = root.querySelector<HTMLElement>("[data-receive-paste-status]");
+			if (status?.dataset.tone === "error") submit.removeAttribute("aria-busy");
+		};
+		submit?.addEventListener("click", () => void sendPaste());
+		textarea?.addEventListener("keydown", (e) => {
+			if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+				e.preventDefault();
+				void sendPaste();
+			}
 		});
 	}
-
-	window.addEventListener("dragover", (e) => {
-		if (e.dataTransfer?.types.includes("Files")) {
-			e.preventDefault();
-			document.body.dataset.dropping = "true";
-		}
-	});
-	window.addEventListener("dragleave", (e) => {
-		if (e.relatedTarget === null) delete document.body.dataset.dropping;
-	});
-	window.addEventListener("drop", (e) => {
-		delete document.body.dataset.dropping;
-		const file = e.dataTransfer?.files?.[0];
-		if (!file) return;
-		e.preventDefault();
-		const visible = [...document.querySelectorAll<HTMLElement>("[data-receive]")].find((r) =>
-			r.checkVisibility(),
-		);
-		void openFromFile(visible ?? null, file);
-	});
 </script>
 
 <style>
@@ -254,6 +257,20 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 		align-items: flex-start;
 		gap: 0.6rem;
 	}
+	.receive-actions {
+		margin-top: 0.75rem;
+	}
+	:global(.sheet) .receive-actions {
+		justify-content: flex-end;
+		margin-top: 1.25rem;
+	}
+	:global(.sheet) .receive > .status {
+		text-align: end;
+	}
+	:global(.sheet) .receive > .status:empty {
+		min-height: 0;
+		margin-top: -0.9rem;
+	}
 	.receive-file {
 		cursor: pointer;
 	}
@@ -266,25 +283,52 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 		gap: 0.75rem;
 	}
 	.receive-paste-foot {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.75rem 1.25rem;
+	}
+	.receive-paste-meta {
 		display: grid;
-		gap: 0.4rem;
-		justify-items: start;
+		gap: 0.25rem;
+		min-width: 0;
+		padding-top: 0.2rem;
+	}
+	.receive-paste-meta .status:empty {
+		display: none;
+	}
+	.receive-paste-foot .btn {
+		flex: none;
+	}
+	@media (max-width: 30rem) {
+		.receive-paste-foot {
+			flex-direction: column-reverse;
+			align-items: stretch;
+		}
 	}
 	textarea {
+		display: block;
 		width: 100%;
+		min-height: 12rem;
+		max-height: 55dvh;
 		padding: 0.9rem 1rem;
-		border: 1px solid var(--rule);
+		border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent);
 		border-radius: var(--radius-m);
-		background: var(--surface);
+		background: color-mix(in oklab, var(--bg) 55%, var(--surface));
 		color: var(--ink);
 		font: inherit;
-		line-height: 1.7;
+		line-height: 1.75;
 		resize: vertical;
+		transition:
+			border-color 160ms,
+			box-shadow 160ms;
+	}
+	textarea::placeholder {
+		color: var(--muted);
 	}
 	textarea:focus-visible {
-		outline-offset: 0;
-	}
-	:global(body[data-dropping]) {
-		box-shadow: inset 0 0 0 3px var(--lamp);
+		outline: none;
+		border-color: var(--ink-soft);
+		box-shadow: 0 0 0 3px color-mix(in oklab, var(--focus) 35%, transparent);
 	}
 </style>

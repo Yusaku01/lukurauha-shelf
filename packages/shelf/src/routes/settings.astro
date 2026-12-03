@@ -76,17 +76,22 @@ const infoSectionHeading =
 		<section class="group" aria-labelledby="theme-title">
 			<h2 id="theme-title">{m.themeSectionHeading}</h2>
 			<div class="card">
-				<fieldset class="theme">
+				<fieldset class="choice">
 					<legend class="visually-hidden">{m.themeLegend}</legend>
-					<label>
-						<input type="radio" name="theme" value="auto" /> {m.themeAuto}
-					</label>
-					<label>
-						<input type="radio" name="theme" value="light" /> {m.themeLight}
-					</label>
-					<label>
-						<input type="radio" name="theme" value="dark" /> {m.themeDark}
-					</label>
+					<div class="segmented">
+						<label>
+							<input type="radio" name="theme" value="auto" />
+							{m.themeAuto}
+						</label>
+						<label>
+							<input type="radio" name="theme" value="light" />
+							{m.themeLight}
+						</label>
+						<label>
+							<input type="radio" name="theme" value="dark" />
+							{m.themeDark}
+						</label>
+					</div>
 				</fieldset>
 				<p class="note">{m.themeBrowserNote}</p>
 			</div>
@@ -95,14 +100,18 @@ const infoSectionHeading =
 		<section class="group" aria-labelledby="language-title">
 			<h2 id="language-title">{m.languageSectionHeading}</h2>
 			<div class="card">
-				<fieldset class="theme">
+				<fieldset class="choice">
 					<legend class="visually-hidden">{m.languageLegend}</legend>
-					<label lang="en">
-						<input type="radio" name="locale" value="en" checked={locale === "en"} /> English
-					</label>
-					<label lang="ja">
-						<input type="radio" name="locale" value="ja" checked={locale === "ja"} /> 日本語
-					</label>
+					<div class="segmented">
+						<label lang="en">
+							<input type="radio" name="locale" value="en" checked={locale === "en"} />
+							English
+						</label>
+						<label lang="ja">
+							<input type="radio" name="locale" value="ja" checked={locale === "ja"} />
+							日本語
+						</label>
+					</div>
 				</fieldset>
 				<p class="note">{m.languageBrowserNote}</p>
 			</div>
@@ -111,10 +120,18 @@ const infoSectionHeading =
 		{(config.links.about || config.links.privacy) && (
 			<section class="group" aria-labelledby="about-title">
 				<h2 id="about-title">{infoSectionHeading}</h2>
-				<div class="card links">
-					{config.links.about && <a href={config.links.about}>{f.aboutLink(config.title)}</a>}
-					{config.links.privacy && <a href={config.links.privacy}>{f.privacyLink}</a>}
-				</div>
+				<ul class="card links">
+					{config.links.about && (
+						<li>
+							<a href={config.links.about}>{f.aboutLink(config.title)}</a>
+						</li>
+					)}
+					{config.links.privacy && (
+						<li>
+							<a href={config.links.privacy}>{f.privacyLink}</a>
+						</li>
+					)}
+				</ul>
 			</section>
 		)}
 	</main>
@@ -163,34 +180,37 @@ const infoSectionHeading =
 
 <style>
 	.settings {
-		max-width: 40rem;
+		max-width: 36rem;
 		padding-block: clamp(1rem, 3vw, 2rem) 5rem;
 	}
 	h1 {
 		font-size: var(--step-3);
-		margin-bottom: 2rem;
+		margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
 	}
-	.group + .group {
-		margin-top: 2.5rem;
+	.group {
+		padding-block: 1.5rem;
+		border-top: 1px solid var(--rule);
+	}
+	.group:last-child {
+		border-bottom: 1px solid var(--rule);
 	}
 	.group h2 {
 		font-family: var(--font-ui-stack);
-		font-size: var(--step--1);
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		color: var(--muted);
-		margin: 0 0 0.75rem 0.25rem;
+		font-size: 0.9375rem;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		margin: 0 0 0.9rem;
 	}
 	.card {
 		display: grid;
-		gap: 1rem;
+		gap: 0.9rem;
 		justify-items: start;
-		padding: 1.25rem;
-		border-radius: 16px;
-		background: var(--surface);
+		margin: 0;
+		padding: 0;
 	}
 	.card > p:first-child {
 		line-height: 1.8;
+		color: var(--ink-soft);
 	}
 	.row {
 		display: flex;
@@ -210,37 +230,56 @@ const infoSectionHeading =
 	.badge {
 		display: grid;
 		place-items: center;
-		width: 2.4rem;
-		height: 2.4rem;
+		flex: none;
+		width: 2.5rem;
+		height: 2.5rem;
+		border: 1px solid var(--rule);
 		border-radius: 50%;
-		color: var(--ink);
-		background: color-mix(in oklab, var(--lamp) 30%, transparent);
+		color: var(--ink-soft);
+		background: var(--surface);
 	}
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.6rem;
 	}
-	.theme {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem 1.25rem;
+	.choice {
 		width: 100%;
 		min-inline-size: 0;
 		margin: 0;
 		padding: 0;
 		border: 0;
 	}
-	.theme label {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		cursor: pointer;
-	}
-	.theme input {
-		accent-color: var(--lamp);
+	.choice .segmented label {
+		min-height: 2.75rem;
+		font-size: 0.9375rem;
 	}
 	.links {
-		gap: 0.6rem;
+		gap: 0;
+		width: 100%;
+		list-style: none;
+	}
+	.links li {
+		width: 100%;
+	}
+	.links li + li {
+		border-top: 1px solid var(--rule);
+	}
+	.links a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-block: 0.75rem;
+		text-decoration: none;
+	}
+	.links a::after {
+		content: "→";
+		color: var(--muted);
+		transition: transform 160ms;
+	}
+	.links a:hover::after {
+		transform: translateX(2px);
+		color: var(--ink);
 	}
 </style>

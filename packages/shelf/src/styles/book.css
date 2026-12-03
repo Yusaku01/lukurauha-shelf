@@ -25,12 +25,10 @@
 	margin-top: -0.9em;
 	padding-top: 0;
 }
-.cms-page .book-text:lang(en),
-.sample .book-text:lang(en) {
+.cms-page .book-text:lang(en) {
 	letter-spacing: 0.005em;
 }
-.cms-page .book-text:lang(en) p,
-.sample .book-text:lang(en) p {
+.cms-page .book-text:lang(en) p {
 	text-align: left;
 	text-justify: auto;
 }
@@ -50,23 +48,29 @@
 	text-wrap: balance;
 }
 .book-text h1 {
-	font-size: 1.6em;
-	margin: 0 0 1.2em;
-	padding-top: 1.5em;
+	font-family: var(--font-book-stack);
+	font-size: 1.5em;
+	font-weight: 600;
+	line-height: 1.5;
+	letter-spacing: 0.04em;
+	margin: 0 0 1.75em;
+	padding-top: 2em;
 }
 .book-text h2 {
-	font-size: 1.22em;
+	font-size: 1.2em;
+	font-weight: 600;
 	margin: 1.6em 0 0.8em;
 }
 .book-text h3,
 .book-text h4 {
 	font-size: 1.05em;
+	font-weight: 600;
 	margin: 1.4em 0 0.6em;
 }
 .book-text blockquote {
 	margin: 1.2em 0;
 	padding-inline-start: 1.1em;
-	border-inline-start: 2px solid var(--glow);
+	border-inline-start: 2px solid color-mix(in oklab, var(--ink) 20%, transparent);
 	color: var(--ink-soft, var(--ink));
 }
 .book-text ul,
@@ -80,7 +84,7 @@
 .book-text code {
 	font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
 	font-size: 0.86em;
-	background: color-mix(in oklab, var(--ink) 7%, transparent);
+	background: color-mix(in oklab, var(--ink) 6%, transparent);
 	padding: 0.1em 0.35em;
 	border-radius: 4px;
 }
@@ -89,7 +93,8 @@
 	padding: 0.9em 1em;
 	overflow: hidden;
 	white-space: pre-wrap;
-	background: color-mix(in oklab, var(--ink) 5%, transparent);
+	background: color-mix(in oklab, var(--ink) 3.5%, transparent);
+	box-shadow: inset 0 0 0 1px var(--rule);
 	border-radius: var(--radius-s);
 	font-size: 0.82em;
 	line-height: 1.6;
@@ -98,6 +103,37 @@
 .book-text pre code {
 	background: none;
 	padding: 0;
+}
+.book-text .emdash-code {
+	margin: 1em 0;
+	break-inside: avoid;
+}
+.book-text .emdash-code-filename:not([hidden]) {
+	padding: 0.45em 1em;
+	border-radius: var(--radius-s) var(--radius-s) 0 0;
+	background: color-mix(in oklab, var(--ink) 7%, transparent);
+	color: var(--muted);
+	font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+	font-size: 0.72em;
+}
+.book-text .emdash-code pre[class][role]:not([hidden]) {
+	margin: 0;
+	padding: 0.9em 1em;
+	overflow: hidden;
+	white-space: pre-wrap;
+	background: color-mix(in oklab, var(--ink) 3.5%, transparent);
+	box-shadow: inset 0 0 0 1px var(--rule);
+	border-radius: var(--radius-s);
+	font-size: 0.82em;
+	line-height: 1.6;
+}
+.book-text .emdash-code-filename + pre[class][role]:not([hidden]) {
+	border-radius: 0 0 var(--radius-s) var(--radius-s);
+}
+.book-text .emdash-code pre > code[class]:not([hidden]) {
+	font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+	font-size: inherit;
+	color: var(--ink-soft, var(--ink));
 }
 .book-text img {
 	display: block;
@@ -128,6 +164,49 @@
 .book-text mark {
 	background: var(--glow);
 	color: inherit;
+}
+.book-text ruby {
+	ruby-align: center;
+}
+.book-text rt {
+	font-size: 0.55em;
+	letter-spacing: 0;
+}
+.book-text .book-author {
+	font-family: var(--font-book-stack);
+	font-size: 0.92em;
+	color: var(--muted);
+	margin: -1.1em 0 2em;
+	text-indent: 0;
+}
+.book-text .book-verse {
+	margin: 1.2em 0;
+	padding-inline-start: 1.1em;
+	border-inline-start: 2px solid color-mix(in oklab, var(--ink) 20%, transparent);
+	color: var(--ink-soft, var(--ink));
+}
+.book-text .book-verse p {
+	text-align: start;
+	text-justify: auto;
+	text-indent: 0;
+	margin: 0;
+	break-inside: avoid;
+}
+.book-text .book-verse p + p {
+	margin-top: 0.7em;
+	text-indent: 0;
+}
+.book-text .book-verse-tail {
+	display: block;
+	text-align: end;
+	padding-inline-end: 0.5em;
+}
+.book-text .book-colophon {
+	font-size: 0.82em;
+	line-height: 1.75;
+	color: var(--muted);
+	text-indent: 0;
+	margin-top: 0;
 }
 
 .pager {

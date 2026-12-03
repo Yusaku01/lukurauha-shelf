@@ -1,13 +1,13 @@
 import { animate } from "motion";
 
 const FALL_DEG = 62;
-const HINGE = 0.56;
 const PAPER = "#f7f5ee";
 const EDGE = "repeating-linear-gradient(90deg, #f6f2e7 0 1px, #ddd6c4 1px 2px)";
 
 type Ease = [number, number, number, number];
 const EASE_MOVE: Ease = [0.45, 0, 0.25, 1];
-const EASE_OPEN: Ease = [0.3, 0.65, 0.25, 1];
+const EASE_FALL: Ease = [0.42, 0, 0.2, 1];
+const EASE_OPEN: Ease = [0.45, 0.05, 0.18, 1];
 const EASE_DIVE: Ease = [0.6, 0, 0.85, 0.3];
 
 type Style = Partial<CSSStyleDeclaration>;
@@ -60,6 +60,46 @@ function panel(cover: HTMLElement, width: number, offset: number, w: number, h: 
 	);
 	const endShade = box({ inset: "0", background: "#1e2b27", opacity: "0" }, back);
 	return { node, shade, endShade };
+}
+
+const SKELETON_LINES = [38, 0, 100, 97, 100, 92, 64, 0, 100, 95, 100, 99, 88, 41, 0, 100, 98, 93];
+const LINE_PX = 33;
+const BONE_PX = 10.5;
+const SPREAD_AT = 1100;
+const PAGE_GAP = 64;
+
+function readerSkeleton(veil: HTMLElement, vw: number, vh: number) {
+	const width = Math.min(vw >= SPREAD_AT + 48 ? 1152 : 576, vw - 48);
+	const spread = width > 576;
+	const columns = spread ? 2 : 1;
+	const columnWidth = (width - PAGE_GAP * (columns - 1)) / columns;
+	const top = 52 + Math.min(40, Math.max(16, vh * 0.03));
+	const ink =
+		getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#1e2b27";
+	const layer = box({ inset: "0", opacity: "0" }, veil);
+	for (let column = 0; column < columns; column++) {
+		const left = (vw - width) / 2 + column * (columnWidth + PAGE_GAP);
+		SKELETON_LINES.forEach((pct, row) => {
+			if (!pct) return;
+			box(
+				{
+					left: `${left}px`,
+					top: `${top + row * LINE_PX + (LINE_PX - BONE_PX) / 2}px`,
+					width: `${(columnWidth * pct) / 100}px`,
+					height: `${row === 0 ? BONE_PX * 1.4 : BONE_PX}px`,
+					borderRadius: "4px",
+					background: `color-mix(in oklab, ${ink} 9%, transparent)`,
+				},
+				layer,
+			);
+		});
+	}
+	layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 250, fill: "forwards" });
+	layer.animate([{ filter: "opacity(1)" }, { filter: "opacity(0.45)" }, { filter: "opacity(1)" }], {
+		duration: 1600,
+		iterations: Infinity,
+		easing: "ease-in-out",
+	});
 }
 
 function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
@@ -201,10 +241,39 @@ function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
 		page.append(line);
 	}
 
-	const wA = w * HINGE;
-	const outer = panel(cover, wA, 0, w, h);
-	const inner = panel(cover, w - wA, wA, w, h);
-	book.append(outer.node, inner.node);
+	const leaf = box(
+		{
+			left: "0",
+			top: `${h * 0.015}px`,
+			width: `${w * 0.975}px`,
+			height: `${h * 0.97}px`,
+			transformStyle: "preserve-3d",
+			transformOrigin: "0 50%",
+		},
+		book,
+	);
+	const leafFront = box(
+		{
+			inset: "0",
+			background: `linear-gradient(90deg, #e9e3d3, ${PAPER} 14%, ${PAPER})`,
+			borderRadius: "2px 6px 14% 2px / 2px 6px 10% 2px",
+			backfaceVisibility: "hidden",
+		},
+		leaf,
+	);
+	const leafShade = box({ inset: "0", background: "#0b1210", opacity: "0" }, leafFront);
+	box(
+		{
+			inset: "0",
+			transform: "rotateY(180deg)",
+			background: `linear-gradient(270deg, #e9e3d3, ${PAPER} 18%, ${PAPER})`,
+			borderRadius: "6px 2px 2px 14% / 6px 2px 2px 10%",
+			backfaceVisibility: "hidden",
+		},
+		leaf,
+	);
+	const board = panel(cover, w, 0, w, h);
+	book.append(board.node);
 
 	const glow = box(
 		{
@@ -232,21 +301,19 @@ function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
 	let move = 0;
 	let fall = 0;
 	let open = 0;
-	let bend = 0;
+	let leafOpen = 0;
 	let dive = 0;
 	const render = () => {
 		const s = 1 + (scale - 1) * move + 0.05 * lift;
 		const tilt = FALL_DEG * fall - 22 * dive;
 		book.style.transform = `translate3d(${dx * move}px, ${dy * move - 10 * lift}px, 0) scale(${s}) rotateX(${tilt}deg)`;
 
-		const a = -176 * open;
-		outer.node.style.transform = `rotateY(${a}deg)`;
-		inner.node.style.transform = `rotateY(${a}deg) translateX(${wA}px) rotateY(${bend}deg)`;
-		const turn = Math.sin(Math.min(1, open) * Math.PI * 0.5);
-		outer.shade.style.opacity = String(0.08 * (1 - fall) + 0.45 * turn);
-		inner.shade.style.opacity = String(0.08 * (1 - fall) + 0.5 * turn);
-		outer.endShade.style.opacity = String(0.35 * (1 - open));
-		inner.endShade.style.opacity = String(0.35 * (1 - open) + 0.012 * Math.abs(bend));
+		board.node.style.transform = `rotateY(${-178 * open}deg)`;
+		leaf.style.transform = `translateZ(-0.5px) rotateY(${-176 * leafOpen}deg)`;
+		const turn = Math.sin(Math.min(1, open) * Math.PI);
+		board.shade.style.opacity = String(0.06 * (1 - fall) + 0.28 * turn);
+		board.endShade.style.opacity = String(0.3 * (1 - open));
+		leafShade.style.opacity = String(0.12 * Math.sin(Math.min(1, leafOpen) * Math.PI));
 
 		const sw = w * scale * (1 + 0.6 * open);
 		shadow.style.width = `${sw}px`;
@@ -270,27 +337,20 @@ function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
 	const controls = animate([
 		[track((v) => (lift = v)), [0, 1, 0], { duration: 0.26, at: 0 }],
 		[track((v) => (move = v)), [0, 1], { duration: 0.8, at: 0.08, ease: EASE_MOVE }],
-		[
-			track((v) => (fall = v)),
-			[0, 1, 0.965, 1],
-			{
-				duration: 0.85,
-				at: 0.12,
-				times: [0, 0.62, 0.82, 1],
-				ease: ["easeIn", "easeOut", "easeInOut"],
-			},
-		],
-		[track((v) => (open = v)), [0, 1], { duration: 0.56, at: 0.97, ease: EASE_OPEN }],
-		[track((v) => (bend = v)), [0, 38, -6, 0], { duration: 0.7, at: 0.97, ease: "easeOut" }],
-		[track((v) => (dive = v)), [0, 1], { duration: 0.52, at: 1.55, ease: EASE_DIVE }],
-		[glow, { opacity: [0, 1] }, { duration: 0.3, at: 1.77 }],
-		[veil, { opacity: [0, 1] }, { duration: 0.22, at: 1.91 }],
+		[track((v) => (fall = v)), [0, 1], { duration: 0.78, at: 0.12, ease: EASE_FALL }],
+		[track((v) => (open = v)), [0, 1], { duration: 0.82, at: 0.86, ease: EASE_OPEN }],
+		[track((v) => (leafOpen = v)), [0, 1], { duration: 0.9, at: 1.0, ease: EASE_OPEN }],
+		[track((v) => (dive = v)), [0, 1], { duration: 0.52, at: 1.62, ease: EASE_DIVE }],
+		[glow, { opacity: [0, 1] }, { duration: 0.3, at: 1.84 }],
+		[veil, { opacity: [0, 1] }, { duration: 0.22, at: 1.98 }],
 	]);
 
 	let gone = false;
 	const go = () => {
 		if (gone) return;
 		gone = true;
+		veil.style.opacity = "1";
+		readerSkeleton(veil, vw, vh);
 		location.assign(link.href);
 	};
 	overlay.addEventListener("pointerdown", () => {
