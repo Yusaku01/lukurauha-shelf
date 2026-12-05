@@ -5,6 +5,7 @@ import BookCover from "../components/BookCover.astro";
 import Receive from "../components/Receive.astro";
 import SampleBook from "../components/SampleBook.astro";
 import Base from "../layouts/Base.astro";
+import { clothCoverAuthor } from "../lib/book/cover";
 import { resolveShelfLocale } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
 import { adminUrls, canEdit, canPublish, canWrite, listShelfBooks } from "../lib/server/books";
@@ -48,6 +49,10 @@ const currentReadLabel =
 
 const readHref = (slug: string) => shelfPath(`/read/${encodeURIComponent(slug)}/`, config.basePath);
 const homeHref = shelfPath("/", config.basePath);
+const authorDescriptionId = (
+	place: "continue" | "shelf" | "draft",
+	book: { id: string; author: string | null; cover: unknown },
+) => (clothCoverAuthor(book.author, book.cover) ? `${place}-author-${book.id}` : undefined);
 ---
 
 <Base showAddAction={writer && hasBooks} locale={locale}>
@@ -86,11 +91,17 @@ const homeHref = shelfPath("/", config.basePath);
 				<h1 class="visually-hidden">{m.shelfHeading}</h1>
 				{current && (
 					<section class="shelf-section" aria-label={m.continueSectionAriaLabel}>
-						<a class="continue" href={readHref(current.slug)} data-book-link={current.id}>
+						<a
+							class="continue"
+							href={readHref(current.slug)}
+							data-book-link={current.id}
+							aria-describedby={authorDescriptionId("continue", current)}
+						>
 							<BookCover
 								id={current.id}
 								title={current.title}
 								author={current.author}
+								authorDescriptionId={authorDescriptionId("continue", current)}
 								image={current.cover}
 								size="l"
 								progress={currentRatio}
@@ -126,12 +137,18 @@ const homeHref = shelfPath("/", config.basePath);
 										data-progress-id={book.id}
 										data-progress-updated={progress?.updatedAt ?? ""}
 									>
-										<a class="shelf-book-link" href={readHref(book.slug)} data-book-link={book.id}>
+										<a
+											class="shelf-book-link"
+											href={readHref(book.slug)}
+											data-book-link={book.id}
+											aria-describedby={authorDescriptionId("shelf", book)}
+										>
 											<span class="shelf-slot">
 												<BookCover
 													id={book.id}
 													title={book.title}
 													author={book.author}
+													authorDescriptionId={authorDescriptionId("shelf", book)}
 													image={book.cover}
 													progress={ratio}
 												/>
@@ -180,12 +197,14 @@ const homeHref = shelfPath("/", config.basePath);
 										href={admin.edit(book.id)}
 										data-draft-id={book.id}
 										data-collection={config.collection}
+										aria-describedby={authorDescriptionId("draft", book)}
 									>
 										<span class="shelf-slot">
 											<BookCover
 												id={book.id}
 												title={book.title}
 												author={book.author}
+												authorDescriptionId={authorDescriptionId("draft", book)}
 												image={book.cover}
 												progress={null}
 											/>
