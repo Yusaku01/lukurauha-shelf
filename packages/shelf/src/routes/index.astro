@@ -304,7 +304,8 @@ const homeHref = shelfPath("/", config.basePath);
 	.intro-copy {
 		display: grid;
 		gap: 1.5rem;
-		max-width: 34rem;
+		min-width: 0;
+		max-width: min(34rem, 100%);
 	}
 	.intro-editor {
 		justify-self: start;
@@ -327,7 +328,9 @@ const homeHref = shelfPath("/", config.basePath);
 	}
 	h1 span {
 		display: inline-block;
-		white-space: nowrap;
+		max-width: 100%;
+		word-break: auto-phrase;
+		overflow-wrap: break-word;
 	}
 	.lede {
 		font-size: var(--step-1);
