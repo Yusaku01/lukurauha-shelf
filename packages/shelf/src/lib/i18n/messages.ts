@@ -312,7 +312,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 		},
 		home: {
 			heroLine1: "手元の長文を、",
-			heroLine2: "本の最初のページへ。",
+			heroLine2: "本の最初のページへ",
 			emptyLede:
 				"調べものの結果も、長いメモも。ファイルを渡すとすぐに一ページ目が開き、あとは自分のペースでめくるだけです。本はこのサイトの EmDash に保存されます。",
 			emptyReaderLede: "この本棚にはまだ本がありません。サイトで公開された本がここに並びます。",
