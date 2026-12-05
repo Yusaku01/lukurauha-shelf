@@ -1,0 +1,75 @@
+name: Shelf preview
+
+on:
+  pull_request:
+    paths:
+      - "packages/shelf/**"
+      - "demos/shelf-preview/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
+      - ".github/workflows/shelf-preview.yml"
+      - "scripts/deploy-shelf-preview.mjs"
+      - "scripts/comment-preview-url.mjs"
+      - "scripts/retry-font-fetch.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: shelf-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: >-
+      vars.SHELF_PREVIEW_DEPLOY == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'pull_request' &&
+          github.actor != 'dependabot[bot]' &&
+          github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            demos/shelf-preview/node_modules/.astro/fonts
+          key: astro-fonts-preview-${{ runner.os }}-${{ hashFiles('packages/shelf/src/index.ts', 'pnpm-lock.yaml') }}
+          restore-keys: astro-fonts-preview-${{ runner.os }}-
+      - run: node scripts/retry-font-fetch.mjs pnpm preview:build
+      - name: Deploy base Worker (workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        run: node scripts/deploy-shelf-preview.mjs --mode deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SHELF_PREVIEW_D1_DATABASE_ID: ${{ vars.SHELF_PREVIEW_D1_DATABASE_ID }}
+      - name: Upload Worker preview version
+        id: upload
+        if: github.event_name == 'pull_request'
+        run: node scripts/deploy-shelf-preview.mjs --mode preview --alias "pr-${{ github.event.pull_request.number }}"
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SHELF_PREVIEW_D1_DATABASE_ID: ${{ vars.SHELF_PREVIEW_D1_DATABASE_ID }}
+      - name: Comment preview URL on PR
+        if: github.event_name == 'pull_request' && steps.upload.outputs.preview_url != ''
+        run: node scripts/comment-preview-url.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+          PREVIEW_URL: ${{ steps.upload.outputs.preview_url }}

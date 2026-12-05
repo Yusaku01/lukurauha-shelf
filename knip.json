@@ -3,7 +3,8 @@
 	"workspaces": {
 		".": {
 			"entry": ["scripts/**/*.mjs"],
-			"project": ["scripts/**/*.mjs"]
+			"project": ["scripts/**/*.mjs"],
+			"ignoreBinaries": ["wrangler"]
 		},
 		"packages/shelf": {
 			"entry": [
@@ -19,6 +20,10 @@
 			"project": ["bin/**/*.mjs", "src/**/*.ts", "tests/**/*.ts"]
 		},
 		"demos/shelf": {
+			"project": ["src/**/*.{ts,astro}"],
+			"entry": ["src/live.config.ts"]
+		},
+		"demos/shelf-preview": {
 			"project": ["src/**/*.{ts,astro}"],
 			"entry": ["src/live.config.ts"]
 		},
