@@ -56,6 +56,52 @@ test("an empty public shelf invites guests to sign in", async ({ page }) => {
 	await expect(page.locator("[data-receive]")).toHaveCount(0);
 });
 
+for (const { locale, width, headingLines } of [
+	{ locale: "en", width: 390, headingLines: 2 },
+	{ locale: "en", width: 375, headingLines: 2 },
+	{ locale: "ja", width: 390, headingLines: 2 },
+	{ locale: "ja", width: 375, headingLines: 2 },
+	{ locale: "ja", width: 320, headingLines: 3 },
+]) {
+	test(`the empty shelf heading and lede fit a ${width}px screen in ${locale}`, async ({
+		page,
+		baseURL,
+	}) => {
+		await page.context().addCookies([{ name: "lukurauha-locale", value: locale, url: baseURL! }]);
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto("/");
+		await expect(page.locator("html")).toHaveAttribute("lang", locale);
+
+		const heading = page.locator(".intro h1");
+		const lede = page.locator(".intro .lede");
+		await expect(heading).toBeVisible();
+		await expect(lede).toBeVisible();
+
+		const layout = await page.evaluate(() => {
+			const h1 = document.querySelector<HTMLElement>(".intro h1")!;
+			const ledeEl = document.querySelector<HTMLElement>(".intro .lede")!;
+			const lineHeight = parseFloat(getComputedStyle(h1).lineHeight);
+			const fits = (el: HTMLElement) => {
+				const rect = el.getBoundingClientRect();
+				return rect.left >= 0 && rect.right <= document.documentElement.clientWidth + 0.5;
+			};
+			return {
+				pageScrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+				headingFits: fits(h1) && h1.scrollWidth <= h1.clientWidth,
+				ledeFits: fits(ledeEl) && ledeEl.scrollWidth <= ledeEl.clientWidth,
+				headingLines: Math.round(h1.getBoundingClientRect().height / lineHeight),
+			};
+		});
+
+		expect(layout).toEqual({
+			pageScrolls: false,
+			headingFits: true,
+			ledeFits: true,
+			headingLines,
+		});
+	});
+}
+
 test("a visitor reads the bundled sample book in the full reader without writing to EmDash", async ({
 	page,
 }) => {

@@ -2,18 +2,27 @@
 import type { ComponentProps } from "astro/types";
 import { Image } from "emdash/ui";
 
-import { coverFor, coverImageSize, coverTitleSize } from "../lib/book/cover";
+import { clothCoverAuthor, coverFor, coverImageSize, coverTitleSize } from "../lib/book/cover";
 
 interface Props {
 	id: string;
 	title: string;
 	author?: string | null;
+	authorDescriptionId?: string;
 	image?: unknown;
 	size?: "m" | "l";
 	progress?: number | null;
 }
 
-const { id, title, author = null, image = null, size = "m", progress = null } = Astro.props;
+const {
+	id,
+	title,
+	author = null,
+	authorDescriptionId,
+	image = null,
+	size = "m",
+	progress = null,
+} = Astro.props;
 const { cloth } = coverFor(id);
 const read = progress && progress > 0 ? String(Math.min(1, progress)) : undefined;
 const style = [
@@ -24,6 +33,7 @@ const style = [
 ].join(";");
 const artwork = image as ComponentProps<typeof Image>["image"];
 const artworkSize = coverImageSize(image);
+const clothAuthor = clothCoverAuthor(author, image);
 ---
 
 <div class={`cover cover-${size}`} style={style} aria-hidden="true">
@@ -35,5 +45,10 @@ const artworkSize = coverImageSize(image);
 	>
 		{title}
 	</span>
-	{author && !artwork && <span class="cover-author">{author}</span>}
+	{clothAuthor && <span class="cover-author">{clothAuthor}</span>}
 </div>
+{clothAuthor && authorDescriptionId && (
+	<span id={authorDescriptionId} hidden>
+		{clothAuthor}
+	</span>
+)}
