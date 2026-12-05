@@ -15,6 +15,7 @@
   - `pnpm verify` — build packages and run `format:check`, `lint` (`oxlint --type-aware --deny-warnings`), `knip`, `check`, and `test`.
   - `pnpm build` / `pnpm docs:build` / `pnpm test:e2e` — build demo, build docs site, run Playwright against `demos/shelf` on an isolated SQLite DB.
   - `pnpm ux:site:start` / `pnpm ux:site:stop` — run disposable sites for black-box UX acceptance journeys (see `skills/ux-acceptance-coordinator/SKILL.md`).
+- Pull requests: follow [creating-pull-requests](skills/creating-pull-requests/SKILL.md) and [.github/pull_request_template.md](.github/pull_request_template.md) (English title/body, Before/After screenshots for UI or docs changes, and concrete test results).
 - Japanese docs: follow `skills/writing-lukurauha-docs` (also linked from `.claude/skills` and `.agents/skills`).
 - Changesets ([.changeset/README.md](.changeset/README.md)), every time you finish a change:
   1. Changed anything shipped by `packages/shelf` or `packages/create-lukurauha-shelf` (excluding tests, `README.md`, `CHANGELOG.md`, generated `packages/shelf/docs/`, and `devDependencies`) → add `.changeset/<short-name>.md` in the same commit, or CI's **Changeset** check fails.
