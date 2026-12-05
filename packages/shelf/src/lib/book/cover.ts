@@ -51,3 +51,7 @@ export function coverImageSize(image: unknown): { width: number; height: number 
 	const scale = Math.min(1, Math.max(WIDEST_COVER.width / width, WIDEST_COVER.height / height));
 	return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
+
+export function clothCoverAuthor(author: string | null | undefined, image: unknown): string | null {
+	return author && !image ? author : null;
+}
