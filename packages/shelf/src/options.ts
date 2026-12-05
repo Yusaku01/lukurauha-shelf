@@ -26,6 +26,17 @@ export interface ShelfFieldsOptions {
 	title?: string;
 	/** Portable Text field that holds a book's body. Default: `"content"`. */
 	content?: string;
+	/** Optional `string` field shown as the author on covers. Covers show no author by default. */
+	author?: string;
+	/** Optional `image` field shown instead of the cloth cover. Covers show no image by default. */
+	cover?: string;
+}
+
+interface ResolvedShelfFields {
+	title: string;
+	content: string;
+	author?: string;
+	cover?: string;
 }
 
 export interface ShelfOptions {
@@ -65,7 +76,7 @@ export interface ResolvedShelfConfig {
 	description: string;
 	hasCustomDescription: boolean;
 	collection: string;
-	fields: Required<ShelfFieldsOptions>;
+	fields: ResolvedShelfFields;
 	defaultLocale: ShelfLocale;
 	basePath: string;
 	components: Required<ShelfComponentOverrides>;
@@ -88,6 +99,8 @@ export function normalizeOptions(options: ShelfOptions = {}): ResolvedShelfConfi
 	const isRoot = basePath === "";
 	const cmsPages = options.cmsPages ?? isRoot;
 	const disable404Route = options.disable404Route ?? !isRoot;
+	const author = options.fields?.author?.trim();
+	const cover = options.fields?.cover?.trim();
 	return {
 		title: options.title ?? DEFAULT_TITLE,
 		description: options.description ?? DEFAULT_DESCRIPTION,
@@ -96,6 +109,8 @@ export function normalizeOptions(options: ShelfOptions = {}): ResolvedShelfConfi
 		fields: {
 			title: options.fields?.title?.trim() || "title",
 			content: options.fields?.content?.trim() || "content",
+			...(author ? { author } : {}),
+			...(cover ? { cover } : {}),
 		},
 		defaultLocale: options.defaultLocale ?? DEFAULT_LOCALE,
 		basePath,

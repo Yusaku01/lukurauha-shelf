@@ -87,7 +87,14 @@ const homeHref = shelfPath("/", config.basePath);
 				{current && (
 					<section class="shelf-section" aria-label={m.continueSectionAriaLabel}>
 						<a class="continue" href={readHref(current.slug)} data-book-link={current.id}>
-							<BookCover id={current.id} title={current.title} size="l" progress={currentRatio} />
+							<BookCover
+								id={current.id}
+								title={current.title}
+								author={current.author}
+								image={current.cover}
+								size="l"
+								progress={currentRatio}
+							/>
 							<div class="continue-body">
 								<span class="continue-title">{current.title}</span>
 								<span class="continue-meta">
@@ -121,7 +128,13 @@ const homeHref = shelfPath("/", config.basePath);
 									>
 										<a class="shelf-book-link" href={readHref(book.slug)} data-book-link={book.id}>
 											<span class="shelf-slot">
-												<BookCover id={book.id} title={book.title} progress={ratio} />
+												<BookCover
+													id={book.id}
+													title={book.title}
+													author={book.author}
+													image={book.cover}
+													progress={ratio}
+												/>
 											</span>
 											<span class="shelf-book-title">{book.title}</span>
 										</a>
@@ -169,7 +182,13 @@ const homeHref = shelfPath("/", config.basePath);
 										data-collection={config.collection}
 									>
 										<span class="shelf-slot">
-											<BookCover id={book.id} title={book.title} progress={null} />
+											<BookCover
+												id={book.id}
+												title={book.title}
+												author={book.author}
+												image={book.cover}
+												progress={null}
+											/>
 										</span>
 										<span class="shelf-book-title">{book.title}</span>
 									</a>
