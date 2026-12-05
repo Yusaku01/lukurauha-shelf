@@ -59,6 +59,7 @@ async function syncDocs() {
 async function syncSeed() {
 	const canonicalSeed = path.join(root, "packages/shelf/seed/seed.json");
 	await copyFile(canonicalSeed, path.join(root, "demos/shelf/seed/seed.json"));
+	await copyFile(canonicalSeed, path.join(root, "demos/shelf-preview/seed/seed.json"));
 	await copyFile(
 		canonicalSeed,
 		path.join(root, "packages/create-lukurauha-shelf/template/seed/seed.json"),

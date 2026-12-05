@@ -24,6 +24,7 @@
 		"dev": "pnpm --filter @lukurauha/shelf-demo dev",
 		"build:packages": "pnpm --filter @lukurauha/shelf build && pnpm --filter create-lukurauha-shelf build",
 		"build": "pnpm build:packages && pnpm --filter @lukurauha/shelf-demo build",
+		"preview:build": "pnpm build:packages && pnpm --filter @lukurauha/shelf-preview build",
 		"start": "pnpm --filter @lukurauha/shelf-demo start",
 		"docs:dev": "pnpm --filter @lukurauha/docs dev",
 		"docs:build": "pnpm --filter @lukurauha/docs build",

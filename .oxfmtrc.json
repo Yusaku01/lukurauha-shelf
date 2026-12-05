@@ -10,6 +10,7 @@
 		"pnpm-lock.yaml",
 		"assets/brand/**/*.svg",
 		"demos/shelf/public/**",
+		"demos/shelf-preview/public/**",
 		"packages/create-lukurauha-shelf/template/**",
 		"packages/shelf/docs/**",
 		"playwright-report/**",

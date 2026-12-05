@@ -6,6 +6,7 @@ packages:
 # Install only versions published at least a day ago (in minutes), as EmDash does.
 minimumReleaseAge: 1440
 
-# lefthook's postinstall installs the git hooks in lefthook.yml.
 allowBuilds:
+  esbuild: true
   lefthook: true
+  workerd: true
