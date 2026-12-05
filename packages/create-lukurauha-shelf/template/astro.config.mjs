@@ -11,7 +11,7 @@ export default defineConfig({
 	trailingSlash: "ignore",
 	i18n: {
 		defaultLocale: "en",
-		locales: ["en", "ja"],
+		locales: ["en", "ja", "fr"],
 		routing: { prefixDefaultLocale: false },
 	},
 	integrations: [

@@ -1,5 +1,5 @@
 ---
-import { coverFor } from "../lib/book/cover";
+import { coverFor, coverTitleSize } from "../lib/book/cover";
 
 interface Props {
 	id: string;
@@ -14,6 +14,7 @@ const read = progress && progress > 0 ? String(Math.min(1, progress)) : undefine
 const style = [
 	`--cloth:${cloth.bg}`,
 	`--cloth-ink:${cloth.ink}`,
+	`--title-size:${coverTitleSize(title)}cqi`,
 	...(read ? [`--read:${read}`] : []),
 ].join(";");
 ---

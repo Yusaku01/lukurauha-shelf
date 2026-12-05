@@ -312,6 +312,134 @@
 				}
 			},
 			{
+				"id": "about-fr",
+				"slug": "about",
+				"locale": "fr",
+				"translationOf": "about",
+				"status": "published",
+				"data": {
+					"title": "À propos de lukurauha shelf",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "b0",
+							"style": "normal",
+							"markDefs": [
+								{
+									"_type": "link",
+									"_key": "b0l",
+									"href": "https://shelf.lukurauha.me/"
+								}
+							],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b0s0",
+									"text": "Ce site permet de lire de longs textes une page à la fois. Il fonctionne avec le logiciel libre ",
+									"marks": []
+								},
+								{
+									"_type": "span",
+									"_key": "b0s1",
+									"text": "lukurauha shelf",
+									"marks": ["b0l"]
+								},
+								{
+									"_type": "span",
+									"_key": "b0s2",
+									"text": ".",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b1",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b1s",
+									"text": "Le nom lukurauha réunit les mots finnois luku (lecture) et rauha (paix).",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b2",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b2s",
+									"text": "Lire",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b3",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b3s",
+									"text": "Les livres publiés sur l’étagère s’ouvrent tout de suite. Les personnes connectées qui peuvent écrire (rôle Contributor ou supérieur) peuvent aussi choisir ou déposer un fichier Markdown ou texte, coller un texte, ou écrire dans l’éditeur EmDash, pour créer un brouillon ouvert à la première page.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b4",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b4s",
+									"text": "Pendant la lecture, ouvrez « Aa » pour régler la taille du texte, la police, l’interligne et le papier. Votre position de lecture est enregistrée dans ce navigateur ; si vous vous connectez, elle l’est aussi dans votre compte, pour reprendre sur un autre appareil.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b5",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b5s",
+									"text": "Comptes",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b6",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b6s",
+									"text": "Les livres publiés se lisent sans se connecter. Connectez-vous avec un compte de ce serveur pour retrouver votre position de lecture sur plusieurs appareils ou, avec le rôle Contributor ou supérieur, pour ajouter et modifier des livres. Les comptes sont créés par la personne qui gère ce serveur, et non par les développeurs de lukurauha shelf : adressez-vous à elle. Si vous avez installé ce serveur, c’est vous qui le gérez.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
 				"id": "privacy",
 				"slug": "privacy",
 				"locale": "en",
@@ -747,6 +875,228 @@
 									"_type": "span",
 									"_key": "b14s",
 									"text": "運用の方針やアカウントの扱いでわからないことがあれば、サーバーを運営する人に問い合わせてください。",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "privacy-fr",
+				"slug": "privacy",
+				"locale": "fr",
+				"translationOf": "privacy",
+				"status": "published",
+				"data": {
+					"title": "Gestion des données",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "b0",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b0s",
+									"text": "Les livres de ce site sont gérés dans EmDash, et les livres publiés sont publics. Votre position de lecture est enregistrée dans ce navigateur et, après connexion, dans votre compte sur le serveur. Les réglages d’affichage restent dans ce navigateur.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b1",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b1s",
+									"text": "Conservé sur le serveur",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b2",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b2s",
+									"text": "Les livres sont enregistrés dans une collection EmDash avec leur titre, leur texte (Portable Text), leur état de publication, leur auteur et leurs dates. Les fichiers et les textes collés depuis l’étagère sont limités à 900 Ko (octets UTF-8) et restent des brouillons jusqu’à leur publication dans EmDash.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b3",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b3s",
+									"text": "Après connexion, le serveur conserve aussi votre position de lecture et la date de dernière ouverture de chaque livre (jusqu’à 5 000 enregistrements par compte), ainsi que l’adresse e-mail et les clés d’accès qui servent à vous connecter.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b4",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b4s",
+									"text": "Qui voit les livres et les données de lecture",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b5",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b5s",
+									"text": "Les livres publiés sont publics sur ce site et se lisent sans se connecter. Les brouillons n’apparaissent pas sur l’étagère publique : ils s’ouvrent seulement par un lien d’aperçu EmDash ou dans l’administration d’EmDash.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b6",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b6s",
+									"text": "Les rôles EmDash valent pour tout le site : Contributor et au-dessus peuvent créer et lire des brouillons, Author et au-dessus peuvent modifier et publier leurs propres livres, Editor et au-dessus peuvent modifier tous les livres. Sur un serveur partagé, un livre ne peut pas être réservé à une seule personne. Votre position de lecture sur le serveur est liée à votre compte et n’est pas montrée aux autres, mais la personne qui gère le serveur a un accès direct à la base de données.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b7",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b7s",
+									"text": "Conservé dans votre navigateur",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b8",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b8s",
+									"text": "Votre position de lecture, le « Thème du site » choisi dans les réglages et les réglages de lecture (taille du texte, police, interligne et papier) sont conservés dans le localStorage de votre navigateur. Les réglages d’affichage ne sont jamais envoyés au serveur ; après connexion, la position de lecture est synchronisée avec votre compte, et la plus récente est retenue.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b9",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b9s",
+									"text": "Les cookies de connexion et ceux de la langue d’affichage (lukurauha-locale et emdash-locale) sont conservés dans votre navigateur et envoyés avec les requêtes vers ce site.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b10",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b10s",
+									"text": "Modifier, supprimer, se déconnecter",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b11",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b11s",
+									"text": "Les personnes qui en ont le droit peuvent modifier, dépublier ou supprimer des livres dans l’administration d’EmDash. « Se déconnecter », dans les réglages, déconnecte seulement ce navigateur : les livres, les positions de lecture de votre compte et les réglages d’affichage du navigateur sont conservés.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b12",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b12s",
+									"text": "Gestion du serveur",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b13",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b13s",
+									"text": "La politique de sauvegarde, la fermeture éventuelle du site et les coordonnées de contact sont fixées par la personne qui gère le serveur. Même après la suppression d’un livre dans EmDash, d’anciennes copies peuvent rester dans les sauvegardes.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b14",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b14s",
+									"text": "Pour toute question sur le serveur ou sur votre compte, adressez-vous à la personne qui gère le serveur.",
 									"marks": []
 								}
 							]

@@ -2,7 +2,7 @@
 import Logo from "virtual:lukurauha-shelf/components/Logo";
 import config from "virtual:lukurauha-shelf/config";
 
-import { resolveShelfLocale } from "../lib/i18n/locale";
+import { LOCALE_NAMES, resolveShelfLocale, SHELF_LOCALES } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
 import { shelfPath } from "../lib/ui/paths";
 
@@ -43,12 +43,25 @@ const onSettings = Astro.url.pathname.startsWith(settingsPath.replace(/\/$/, "")
 			<button
 				type="button"
 				class="lang-btn"
-				data-toggle-locale={m.switchTargetLocale}
-				lang={m.switchTargetLocale}
-				aria-label={m.switchLanguageAriaLabel}
+				popovertarget="language-menu"
+				aria-label={m.languageMenuAriaLabel(LOCALE_NAMES[locale])}
 			>
-				{m.switchLanguageLabel}
+				{LOCALE_NAMES[locale]}
+				<span class="lang-caret" aria-hidden="true" />
 			</button>
+			<div id="language-menu" class="lang-menu" popover>
+				{SHELF_LOCALES.map((option) => (
+					<button
+						type="button"
+						class="lang-option"
+						data-set-locale={option}
+						lang={option}
+						aria-current={option === locale ? "true" : undefined}
+					>
+						{LOCALE_NAMES[option]}
+					</button>
+				))}
+			</div>
 			<a
 				class="icon-btn"
 				href={settingsPath}
@@ -73,12 +86,14 @@ const onSettings = Astro.url.pathname.startsWith(settingsPath.replace(/\/$/, "")
 </header>
 
 <script>
-	import { parseShelfLocale, setClientLocale } from "../lib/i18n/locale";
+	import { getClientLocale, parseShelfLocale, setClientLocale } from "../lib/i18n/locale";
 
-	document.querySelectorAll<HTMLButtonElement>("[data-toggle-locale]").forEach((btn) => {
+	document.querySelectorAll<HTMLButtonElement>("[data-set-locale]").forEach((btn) => {
 		btn.addEventListener("click", () => {
-			const next = parseShelfLocale(btn.dataset.toggleLocale);
+			const next = parseShelfLocale(btn.dataset.setLocale);
 			if (!next) return;
+			btn.closest<HTMLElement>("[popover]")?.hidePopover();
+			if (next === getClientLocale()) return;
 			setClientLocale(next);
 			location.reload();
 		});
@@ -130,6 +145,47 @@ const onSettings = Astro.url.pathname.startsWith(settingsPath.replace(/\/$/, "")
 	.lang-btn:hover {
 		background: color-mix(in oklab, var(--ink) 8%, transparent);
 		color: var(--ink);
+	}
+	.lang-caret {
+		width: 0.4em;
+		height: 0.4em;
+		margin-inline-start: 0.5em;
+		border: solid currentColor;
+		border-width: 0 1.5px 1.5px 0;
+		transform: translateY(-25%) rotate(45deg);
+	}
+	.lang-menu {
+		position-area: bottom span-left;
+		margin: 0.25rem 0;
+		min-width: 9rem;
+		padding: 0.35rem;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-m);
+		background: var(--surface);
+		color: var(--ink);
+		box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.45);
+	}
+	.lang-option {
+		display: block;
+		width: 100%;
+		min-height: 2.5rem;
+		padding: 0 0.75rem;
+		border: 0;
+		border-radius: var(--radius-s);
+		background: transparent;
+		color: var(--ink-soft);
+		font: inherit;
+		font-size: 0.875rem;
+		text-align: start;
+		cursor: pointer;
+	}
+	.lang-option:hover {
+		background: color-mix(in oklab, var(--ink) 8%, transparent);
+		color: var(--ink);
+	}
+	.lang-option[aria-current="true"] {
+		color: var(--ink);
+		font-weight: 600;
 	}
 	@media (max-width: 40rem) {
 		.wordmark :global(.logo) {

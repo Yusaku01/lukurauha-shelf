@@ -15,7 +15,7 @@ description: "@lukurauha/shelf のオプション、既存コレクションの�
 | `fields`          | `{ title: "title", content: "content" }`                                                     | `collection` の中で題名（`string`）と本文（`portableText`）を持つフィールド名             |
 | `title`           | `"lukurauha shelf"`                                                                          | ブラウザのタブ、フッター、EmDash のページに出るサイト名                                   |
 | `description`     | 言語ごとの既定文                                                                             | 既定の `<meta name="description">`                                                        |
-| `defaultLocale`   | `"en"`                                                                                       | 表示言語の Cookie がないときの既定の言語（`"en"` または `"ja"`）                          |
+| `defaultLocale`   | `"en"`                                                                                       | 表示言語の Cookie がないときの既定の言語（`"en"`、`"ja"`、`"fr"` のいずれか）             |
 | `basePath`        | `"/"`                                                                                        | 本棚のルートを置くパス（例：`"/shelf"`）                                                  |
 | `components`      | `{}`                                                                                         | `Header`、`Footer`、`Logo`、`Head` の差し替えコンポーネント                               |
 | `fonts`           | `true`                                                                                       | Astro のフォント API で Google Fonts（Literata、Noto Sans JP、Noto Serif JP）を登録するか |
@@ -56,4 +56,4 @@ lukurauhaShelf({
 
 ## 初期シードのコレクションとページ
 
-`seed/seed.json`（パッケージからは `@lukurauha/shelf/seed` としても参照できます）には `books` コレクション（URL パターン `/read/{slug}`）と、最初に作られる `/about`、`/privacy`（英語と日本語の両方を収録）の文面が入っています。新しく立てるサーバーの初期値を変えるときは初期設定の前に `seed/seed.json` を書き換え、`basePath` を設定する場合はコレクションの URL パターンも `<basePath>/read/{slug}` に合わせてください。稼働中のサーバーでは管理画面のコレクションや「ページ」（Pages）から編集します（[公開と運用](/ja/docs/self-hosting/)）。
+`seed/seed.json`（パッケージからは `@lukurauha/shelf/seed` としても参照できます）には `books` コレクション（URL パターン `/read/{slug}`）と、最初に作られる `/about`、`/privacy`（英語、日本語、フランス語を収録）の文面が入っています。新しく立てるサーバーの初期値を変えるときは初期設定の前に `seed/seed.json` を書き換え、`basePath` を設定する場合はコレクションの URL パターンも `<basePath>/read/{slug}` に合わせてください。稼働中のサーバーでは管理画面のコレクションや「ページ」（Pages）から編集します（[公開と運用](/ja/docs/self-hosting/)）。

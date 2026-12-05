@@ -127,7 +127,7 @@ Switching from Node.js does not copy `data.db` or `uploads/` into D1 and R2.
 
 Published books can be read without an account. Invite people when they need to sync reading position across devices or add and edit books.
 
-Before inviting others, open `/_emdash/admin` → **Pages** and update `about` and `privacy` (English and Japanese versions are seeded) to state who runs the server and how to contact them, how visibility and roles work, your backup policy, and what happens on shutdown.
+Before inviting others, open `/_emdash/admin` → **Pages** and update `about` and `privacy` (English, Japanese, and French versions are seeded) to state who runs the server and how to contact them, how visibility and roles work, your backup policy, and what happens on shutdown.
 
 Pick the **Role** based on what the person should be able to do — for example **Subscriber** to sync reading position across devices, or **Author** to add and publish their own books (see the full role table in [Data and storage](/docs/data/#books-and-visibility)).
 

@@ -172,7 +172,7 @@ function loadProfile(name) {
 	if (!["guest", "admin"].includes(profile.startAs ?? "guest")) {
 		throw new Error(`Invalid startAs in site profile: ${name}`);
 	}
-	if (profile.locale !== undefined && !["en", "ja"].includes(profile.locale)) {
+	if (profile.locale !== undefined && !["en", "ja", "fr"].includes(profile.locale)) {
 		throw new Error(`Invalid locale in site profile: ${name}`);
 	}
 	for (const book of profile.books ?? []) {

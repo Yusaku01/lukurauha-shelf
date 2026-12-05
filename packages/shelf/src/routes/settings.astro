@@ -2,7 +2,7 @@
 import config from "virtual:lukurauha-shelf/config";
 
 import Base from "../layouts/Base.astro";
-import { resolveShelfLocale } from "../lib/i18n/locale";
+import { LOCALE_NAMES, resolveShelfLocale, SHELF_LOCALES } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
 import { adminUrls, canWrite } from "../lib/server/books";
 import { loginUrl, shelfPath } from "../lib/ui/paths";
@@ -103,14 +103,12 @@ const infoSectionHeading =
 				<fieldset class="choice">
 					<legend class="visually-hidden">{m.languageLegend}</legend>
 					<div class="segmented">
-						<label lang="en">
-							<input type="radio" name="locale" value="en" checked={locale === "en"} />
-							English
-						</label>
-						<label lang="ja">
-							<input type="radio" name="locale" value="ja" checked={locale === "ja"} />
-							日本語
-						</label>
+						{SHELF_LOCALES.map((option) => (
+							<label lang={option}>
+								<input type="radio" name="locale" value={option} checked={option === locale} />
+								{LOCALE_NAMES[option]}
+							</label>
+						))}
 					</div>
 				</fieldset>
 				<p class="note">{m.languageBrowserNote}</p>

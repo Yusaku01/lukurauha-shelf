@@ -25,14 +25,28 @@
 	margin-top: -0.9em;
 	padding-top: 0;
 }
-.cms-page .book-text:lang(en) {
+.book-text[data-script="alphabetic"] {
 	letter-spacing: 0.005em;
 }
-.cms-page .book-text:lang(en) p {
+.book-text[data-script="alphabetic"] h1 {
+	letter-spacing: 0.01em;
+}
+.book-text[data-script="alphabetic"] p {
+	text-justify: inter-word;
+}
+@media (max-width: 40rem) {
+	.book-text[data-script="alphabetic"] p {
+		text-align: start;
+	}
+}
+.cms-page .book-text:is(:lang(en), :lang(fr)) {
+	letter-spacing: 0.005em;
+}
+.cms-page .book-text:is(:lang(en), :lang(fr)) p {
 	text-align: left;
 	text-justify: auto;
 }
-.cms-page .book-text:lang(en) p + p {
+.cms-page .book-text:is(:lang(en), :lang(fr)) p + p {
 	text-indent: 0;
 	margin-top: 0;
 }

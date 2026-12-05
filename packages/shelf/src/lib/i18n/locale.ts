@@ -1,4 +1,12 @@
-export type ShelfLocale = "en" | "ja";
+export const SHELF_LOCALES = ["en", "ja", "fr"] as const;
+
+export type ShelfLocale = (typeof SHELF_LOCALES)[number];
+
+export const LOCALE_NAMES: Record<ShelfLocale, string> = {
+	en: "English",
+	ja: "日本語",
+	fr: "Français",
+};
 
 export const DEFAULT_LOCALE: ShelfLocale = "en";
 export const LOCALE_COOKIE = "lukurauha-locale";
@@ -9,9 +17,10 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 export function parseShelfLocale(value: string | null | undefined): ShelfLocale | null {
 	if (!value) return null;
 	const normalized = value.trim().toLowerCase();
-	if (normalized === "en" || normalized.startsWith("en-")) return "en";
-	if (normalized === "ja" || normalized.startsWith("ja-")) return "ja";
-	return null;
+	return (
+		SHELF_LOCALES.find((locale) => normalized === locale || normalized.startsWith(`${locale}-`)) ??
+		null
+	);
 }
 
 export function resolveShelfLocale(
