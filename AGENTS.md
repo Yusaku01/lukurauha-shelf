@@ -18,6 +18,7 @@
 - Automated tests: follow [testing-lukurauha-shelf](skills/testing-lukurauha-shelf/SKILL.md) when choosing, writing, or reviewing regression coverage.
 - Pull requests: follow [creating-pull-requests](skills/creating-pull-requests/SKILL.md) and [.github/pull_request_template.md](.github/pull_request_template.md) (English title/body, Before/After screenshots for UI or docs changes, and concrete test results).
 - Japanese docs: follow `skills/writing-lukurauha-docs` (also linked from `.claude/skills` and `.agents/skills`).
+- Promo videos: follow [creating-promo-videos](skills/creating-promo-videos/SKILL.md) when creating or updating release announcement or product introduction videos.
 - Changesets ([.changeset/README.md](.changeset/README.md)), every time you finish a change:
   1. Changed anything shipped by `packages/shelf` or `packages/create-lukurauha-shelf` (excluding tests, `README.md`, `CHANGELOG.md`, generated `packages/shelf/docs/`, and `devDependencies`) → add `.changeset/<short-name>.md` in the same commit, or CI's **Changeset** check fails.
   2. Pick the bump from `.changeset/README.md` (fix → `patch`, feature → `minor`, breaking → `major`, or `minor` below 1.0). Never `major` below 1.0, never edit `version` by hand, and get explicit user OK before any breaking or default change.
