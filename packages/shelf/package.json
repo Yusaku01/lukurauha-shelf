@@ -85,8 +85,8 @@
 	"devDependencies": {
 		"@astrojs/react": "7.1.9",
 		"@types/node": "24.19.4",
-		"astro": "7.4.13",
-		"emdash": "1.6.0",
+		"astro": "7.4.14",
+		"emdash": "1.7.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
 		"typescript": "6.0.3",
