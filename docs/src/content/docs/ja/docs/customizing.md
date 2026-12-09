@@ -40,6 +40,20 @@ lukurauhaShelf({
 
 EmDash 側でそのコレクションの URL パターンを `/read/{slug}`（`basePath` を指定した場合は `<basePath>/read/{slug}`、例：`/shelf/read/{slug}`）にしておくと、管理画面のプレビューボタンから読む画面が開きます。
 
+## 本棚の見出しと説明を変える
+
+本棚のトップページにある見出し、説明文、冊数の表示は、EmDash の管理画面から変えたり隠したりできます。「管理者」（Admin）のアカウントで `/_emdash/admin` を開き、「プラグイン」（Plugins）→ `lukurauha-shelf` →「設定」（Settings）（`/_emdash/admin/plugins-manager/lukurauha-shelf/settings`）へ進みます。
+
+- 「Show the shelf heading」（既定でオン）：オフにすると、公開済みの本の上にある見出し、冊数、説明文をまとめて隠します。本そのものはそのまま並びます。
+- 「Show the book count」（既定でオン）：オフにすると、本棚の見出しと「あなたの下書き」の横にある件数を隠します。
+- 「Shelf heading」（English、日本語、Français）：既定の見出し（「Shelf」、「本棚」、「Étagère」）を置き換えます。
+- 「Shelf introduction」（English、日本語、Français）：サインインしていない読者に見出しの下で表示する一文（日本語の既定は「ここに並ぶ本は、だれでもサインインせずに一ページずつめくって読めます。」）を置き換えます。
+- 「Book count」（English、日本語、Français）：本棚と「あなたの下書き」の横に表示する件数の書式です。`{count}` が数字に置き換わります。単数と複数の出し分けはなく、1 件のときも同じ書式を使います。
+
+空のままにした項目は、その言語の既定の文言を使います。各言語は自分の欄だけを参照し、英語の欄をほかの言語へ引き継ぐことはありません。設定は EmDash のプラグインのオプションに保存され（コレクションには入りません）、本棚のトップページを表示するときに読み込まれます。
+
+たとえば `posts` コレクションをブログとして使う場合、「Shelf heading (English)」に `Blog`、「Book count (English)」に `{count} posts` と入れ、「Shelf introduction (English)」に読者向けの説明を書きます。日本語の表示もそろえるときは、「Shelf heading (日本語)」に `ブログ`、「Book count (日本語)」に `{count}記事` のように指定します。
+
 ## 部品を差し替える
 
 `components` に自分の `.astro` コンポーネントへのパスを渡します。`Header`、`Footer`、`Logo` は既定の部品と置き換わり、`Head` は `<head>` の末尾にタグを追加します。差し替える `Header` には `{ showAddAction?: boolean }` が渡されます。
