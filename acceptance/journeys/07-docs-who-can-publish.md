@@ -35,7 +35,7 @@ Use the `docs` profile on a desktop viewport (`1280x800`). The tester starts on 
 
 ## Coordinator checks
 
-Compare the tester's report against `docs/src/content/docs/ja/docs/index.md` and `docs/src/content/docs/ja/docs/data.md`:
+Compare the tester's report against `sites/docs/src/content/docs/ja/docs/index.md` and `sites/docs/src/content/docs/ja/docs/data.md`:
 
 - **Role for own drafts**: identifies **投稿者（Author）** (level 30) as the role that lets a writer publish only their own drafts (and distinguishes it from **寄稿者（Contributor）** / level 20, who cannot publish).
 - **Role for any draft**: identifies **編集者（Editor）** (level 40) or higher (**管理者（Admin）** / level 50) as able to publish any draft on the site.

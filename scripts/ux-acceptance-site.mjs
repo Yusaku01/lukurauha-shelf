@@ -45,7 +45,7 @@ const TARGETS = {
 		usesTempDatabase: true,
 	},
 	docs: {
-		appDir: join(ROOT, "docs"),
+		appDir: join(ROOT, "sites", "docs"),
 		buildMarkers: [],
 		readyPath: "/",
 		startupTimeoutMs: 120_000,

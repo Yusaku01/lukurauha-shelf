@@ -1,8 +1,7 @@
 packages:
   - "demos/*"
   - "packages/*"
-  - "docs"
-  - "blog"
+  - "sites/*"
 
 # Install only versions published at least a day ago (in minutes), as EmDash does.
 minimumReleaseAge: 1440

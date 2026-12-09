@@ -69,9 +69,9 @@ jobs:
         with:
           path: |
             demos/shelf/node_modules/.astro/fonts
-            docs/node_modules/.astro/fonts
-            blog/node_modules/.astro/fonts
-          key: astro-fonts-${{ runner.os }}-${{ hashFiles('packages/shelf/src/index.ts', 'docs/astro.config.mjs', 'blog/astro.config.mjs', 'pnpm-lock.yaml') }}
+            sites/docs/node_modules/.astro/fonts
+            sites/blog/node_modules/.astro/fonts
+          key: astro-fonts-${{ runner.os }}-${{ hashFiles('packages/shelf/src/index.ts', 'sites/docs/astro.config.mjs', 'sites/blog/astro.config.mjs', 'pnpm-lock.yaml') }}
           restore-keys: astro-fonts-${{ runner.os }}-
       - run: node scripts/retry-font-fetch.mjs pnpm build
       - run: node scripts/retry-font-fetch.mjs pnpm docs:build

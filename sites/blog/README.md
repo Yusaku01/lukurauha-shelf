@@ -16,9 +16,9 @@ pnpm blog:dev
 
 Open `http://localhost:4321/blog/` to view the shelf.
 
-On the first run, open `http://localhost:4321/_emdash/admin` to finish EmDash setup. Setup applies `blog/seed/seed.json`, which creates the **Posts** collection and loads the sample posts.
+On the first run, open `http://localhost:4321/_emdash/admin` to finish EmDash setup. Setup applies `sites/blog/seed/seed.json`, which creates the **Posts** collection and loads the sample posts.
 
-Local D1 and R2 state is stored in `blog/.wrangler/` (git-ignored). Delete `blog/.wrangler/` and run setup again to re-seed from scratch.
+Local D1 and R2 state is stored in `sites/blog/.wrangler/` (git-ignored). Delete `sites/blog/.wrangler/` and run setup again to re-seed from scratch.
 
 ## Writing posts
 
