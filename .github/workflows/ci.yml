@@ -70,10 +70,12 @@ jobs:
           path: |
             demos/shelf/node_modules/.astro/fonts
             docs/node_modules/.astro/fonts
-          key: astro-fonts-${{ runner.os }}-${{ hashFiles('packages/shelf/src/index.ts', 'docs/astro.config.mjs', 'pnpm-lock.yaml') }}
+            blog/node_modules/.astro/fonts
+          key: astro-fonts-${{ runner.os }}-${{ hashFiles('packages/shelf/src/index.ts', 'docs/astro.config.mjs', 'blog/astro.config.mjs', 'pnpm-lock.yaml') }}
           restore-keys: astro-fonts-${{ runner.os }}-
       - run: node scripts/retry-font-fetch.mjs pnpm build
       - run: node scripts/retry-font-fetch.mjs pnpm docs:build
+      - run: node scripts/retry-font-fetch.mjs pnpm blog:build
 
   e2e:
     name: Browser tests (Playwright)

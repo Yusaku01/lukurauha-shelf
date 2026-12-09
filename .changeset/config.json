@@ -7,5 +7,5 @@
 	"access": "public",
 	"baseBranch": "main",
 	"updateInternalDependencies": "patch",
-	"ignore": ["@lukurauha/shelf-demo", "@lukurauha/docs"]
+	"ignore": ["@lukurauha/shelf-demo", "@lukurauha/docs", "@lukurauha/blog"]
 }

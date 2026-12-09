@@ -1,0 +1,11 @@
+{
+	"name": "lukurauha-shelf-blog",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-11-29",
+	"compatibility_flags": ["nodejs_compat"],
+	"workers_dev": false,
+	"preview_urls": false,
+	"d1_databases": [{ "binding": "DB", "database_name": "lukurauha-shelf-blog" }],
+	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "lukurauha-shelf-blog-media" }],
+	"triggers": { "crons": ["* * * * *"] },
+}
