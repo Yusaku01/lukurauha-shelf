@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { Progress, ReadingRecord } from "./lib/book/types.js";
 import { PLUGIN_ID } from "./lib/plugin-id.js";
+import { shelfCopySettingsSchema } from "./lib/shelf-copy.js";
 
 export { PLUGIN_ID };
 const VERSION = "0.2.0";
@@ -119,6 +120,7 @@ export function createPlugin() {
 		id: PLUGIN_ID,
 		version: VERSION,
 		capabilities: [],
+		admin: { settingsSchema: shelfCopySettingsSchema() },
 		storage: {
 			progress: { indexes: ["userId", ["userId", "openedAt"]] },
 		},

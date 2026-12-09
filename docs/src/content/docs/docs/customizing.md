@@ -38,6 +38,20 @@ lukurauhaShelf({
 
 Set that collection's URL pattern in EmDash to `/read/{slug}` — or `<basePath>/read/{slug}` (for example `/shelf/read/{slug}`) when `basePath` is set — so EmDash's Preview button opens the shelf reader.
 
+## Change or hide the shelf heading
+
+With an **Admin** account, open `/_emdash/admin` → **Plugins** → `lukurauha-shelf` → **Settings** (`/_emdash/admin/plugins-manager/lukurauha-shelf/settings`) to change or hide the heading, introduction, and book count above the published books on the shelf home page.
+
+- **Show the shelf heading** (on by default): turn off to hide the heading, book count, and introduction above the published books. The books themselves still appear.
+- **Show the book count** (on by default): turn off to hide the number next to the shelf heading and next to **Your drafts**.
+- **Shelf heading** (English, 日本語, Français): replaces the built-in heading (`"Shelf"`, `"本棚"`, or `"Étagère"`).
+- **Shelf introduction** (English, 日本語, Français): replaces the line shown under the heading to visitors who are not signed in (built-in English: `"Anyone can read these books, one page at a time. No account needed."`).
+- **Book count** (English, 日本語, Français): pattern where `{count}` becomes the number next to both the shelf heading and **Your drafts**. There is no singular/plural handling, so the same pattern is used for 1 and for larger counts.
+
+Empty fields keep the built-in text for that language. Each language reads only its own fields and does not fall back to English. EmDash stores these values under the plugin's options (not in a collection) and reads them when the shelf home page renders.
+
+For example, a blog backed by a `posts` collection can set **Shelf heading (English)** to `Blog`, **Shelf introduction (English)** to a short line for readers, and **Book count (English)** to `{count} posts` (and **Book count (日本語)** to `{count}記事` if the site also serves Japanese).
+
 ## Override components
 
 Pass Astro component paths under `components`. `Header`, `Footer`, and `Logo` replace the built-in components, while `Head` appends tags inside `<head>`. A custom `Header` receives `{ showAddAction?: boolean }`.

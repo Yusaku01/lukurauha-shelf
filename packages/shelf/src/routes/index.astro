@@ -10,6 +10,7 @@ import { resolveShelfLocale } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
 import { adminUrls, canEdit, canPublish, canWrite, listShelfBooks } from "../lib/server/books";
 import { listReadingRecords } from "../lib/server/progress";
+import { readShelfCopy } from "../lib/server/shelf-copy";
 import { progressLabel, relative } from "../lib/ui/format";
 import { loginUrl, shelfPath } from "../lib/ui/paths";
 
@@ -18,6 +19,7 @@ import "../styles/shelf.css";
 
 const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
 const m = getMessages(locale).home;
+const copy = await readShelfCopy(locale, m);
 const user = Astro.locals.user;
 const writer = canWrite(user);
 const admin = adminUrls(config);
@@ -88,7 +90,7 @@ const authorDescriptionId = (
 			</section>
 		) : (
 			<div class="wrap library">
-				<h1 class="visually-hidden">{m.shelfHeading}</h1>
+				<h1 class="visually-hidden">{copy.shelfHeading}</h1>
 				{current && (
 					<section class="shelf-section" aria-label={m.continueSectionAriaLabel}>
 						<a
@@ -119,14 +121,21 @@ const authorDescriptionId = (
 					</section>
 				)}
 				{books.length > 0 && (
-					<section class="shelf-section">
-						<div class="shelf-head">
-							<h2 class="shelf-heading">
-								{m.shelfHeading}
-								<span class="shelf-count">{m.bookCount(books.length)}</span>
-							</h2>
-							{!user && <p class="shelf-lede">{m.guestLede}</p>}
-						</div>
+					<section
+						class="shelf-section"
+						aria-label={copy.showHeader ? undefined : copy.shelfHeading}
+					>
+						{copy.showHeader && (
+							<div class="shelf-head">
+								<h2 class="shelf-heading">
+									{copy.shelfHeading}
+									{copy.showCount && (
+										<span class="shelf-count">{copy.bookCount(books.length)}</span>
+									)}
+								</h2>
+								{!user && <p class="shelf-lede">{copy.guestLede}</p>}
+							</div>
+						)}
 						<ul class="shelf">
 							{books.map((book) => {
 								const progress = records.get(book.id)?.progress ?? null;
@@ -186,7 +195,7 @@ const authorDescriptionId = (
 						<div class="shelf-head">
 							<h2 class="shelf-heading">
 								{m.draftsHeading}
-								<span class="shelf-count">{m.bookCount(drafts.length)}</span>
+								{copy.showCount && <span class="shelf-count">{copy.bookCount(drafts.length)}</span>}
 							</h2>
 						</div>
 						<ul class="shelf">
