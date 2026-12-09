@@ -5,6 +5,10 @@
 	"compatibility_flags": ["nodejs_compat"],
 	"workers_dev": false,
 	"preview_urls": false,
+	"routes": [
+		{ "pattern": "shelf.lukurauha.me/blog*", "zone_name": "lukurauha.me" },
+		{ "pattern": "shelf.lukurauha.me/_emdash*", "zone_name": "lukurauha.me" },
+	],
 	"d1_databases": [{ "binding": "DB", "database_name": "lukurauha-shelf-blog" }],
 	"r2_buckets": [{ "binding": "MEDIA", "bucket_name": "lukurauha-shelf-blog-media" }],
 	"triggers": { "crons": ["* * * * *"] },
