@@ -1,17 +1,30 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { scaffoldProject } from "../src/cli.js";
+import { runCli, scaffoldProject } from "../src/cli.js";
+
+async function printedCdLine(root: string, dirName: string): Promise<string> {
+	vi.spyOn(process, "cwd").mockReturnValue(root);
+	const log = vi.spyOn(console, "log").mockImplementation(() => {});
+	await runCli([path.join(root, dirName), "--yes"]);
+	const output = log.mock.calls.map((call) => String(call[0])).join("\n");
+	const line = output.split("\n").find((entry) => entry.trim().startsWith("cd "));
+	if (!line) {
+		throw new Error(`No cd line in output:\n${output}`);
+	}
+	return line.trim();
+}
 
 describe("create-lukurauha-shelf", () => {
 	const tempDirs: string[] = [];
 
 	afterEach(async () => {
+		vi.restoreAllMocks();
 		for (const dir of tempDirs.splice(0)) {
 			await rm(dir, { recursive: true, force: true });
 		}
@@ -87,5 +100,25 @@ describe("create-lukurauha-shelf", () => {
 		await writeFile(path.join(root, "existing.txt"), "keep", "utf8");
 
 		await expect(scaffoldProject(root)).rejects.toThrow("not empty");
+	});
+
+	it.each([
+		["my-shelf", "cd my-shelf"],
+		["My Shelf", "cd 'My Shelf'"],
+		["it's $HOME", "cd 'it'\\''s $HOME'"],
+		["-", "cd ./-"],
+		["-my shelf", "cd './-my shelf'"],
+	])("prints a next-step cd for %s that enters the new project", async (dirName, expected) => {
+		const root = await mkdtemp(path.join(os.tmpdir(), "lukurauha-cd-"));
+		tempDirs.push(root);
+
+		const line = await printedCdLine(root, dirName);
+		expect(line).toBe(expected);
+
+		const entered = execFileSync("sh", ["-c", `${line} && pwd -P`], {
+			cwd: root,
+			encoding: "utf8",
+		}).trim();
+		expect(entered).toBe(await realpath(path.join(root, dirName)));
 	});
 });
