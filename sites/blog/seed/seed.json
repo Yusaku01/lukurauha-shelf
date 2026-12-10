@@ -1,0 +1,398 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "lukurauha shelf blog",
+		"description": "The lukurauha shelf blog",
+		"author": "lukurauha contributors"
+	},
+	"settings": {
+		"title": "lukurauha shelf blog",
+		"tagline": "Notes on building a quiet, paged reading shelf."
+	},
+	"collections": [
+		{
+			"slug": "books",
+			"label": "Posts",
+			"labelSingular": "Post",
+			"urlPattern": "/blog/read/{slug}",
+			"supports": ["drafts", "revisions", "preview", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText"
+				}
+			]
+		}
+	],
+	"content": {
+		"books": [
+			{
+				"id": "page-one-first",
+				"slug": "why-page-one-first",
+				"locale": "en",
+				"status": "published",
+				"data": {
+					"title": "Why does a book open straight to page one?",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "b0",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b0s",
+									"text": "This is a sample post included in the seed data for the lukurauha shelf blog. It shows how an article appears in the reader and will be replaced with real posts later.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b1",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b1s",
+									"text": "When you tap a book on lukurauha shelf, it opens straight to page one. Shelf does not put a confirmation screen or a setup screen in front of the text.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b2",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b2s",
+									"text": "The same rule shapes each screen: one primary action at a time. On the shelf, that action is choosing a book to open. In the reader, it is turning the page.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b3",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b3s",
+									"text": "Readers can turn pages with taps, swipes, or the keyboard. Keeping every screen centered on a single action means moving from page one to the next page stays direct whether you read by touch or at a keyboard.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b4",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b4s",
+									"text": "Published books are readable by anyone without an account. Your reading position is saved in the same browser without signing in, so you can return to where you left off.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b5",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b5s",
+									"text": "Signed-in readers can also sync their reading position across devices. Reading stays open without an account, while signing in carries your place from one device to another.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b6",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b6s",
+									"text": "From draft to published book",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b7",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b7s",
+									"text": "The same flow applies to drafts. Writers can import .md or .txt files, which become drafts that open straight to page one through a preview link.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b8",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b8s",
+									"text": "Opening a draft directly in the reader lets you read through the pages right away without passing through extra setup screens. When the draft is ready, it can be published from the reader or from the EmDash admin.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b9",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b9s",
+									"text": "The name lukurauha",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b10",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b10s",
+									"text": "The name lukurauha combines two Finnish words: luku (reading) and rauha (peace).",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b11",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b11s",
+									"text": "Leaving out confirmation and setup screens, and keeping one primary action on each screen, is meant to hold onto that quietness from the moment a book opens.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "page-one-first-ja",
+				"slug": "why-page-one-first-ja",
+				"locale": "ja",
+				"translationOf": "page-one-first",
+				"status": "published",
+				"data": {
+					"title": "なぜ、開いたらすぐ1ページ目なのか",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "b0",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b0s",
+									"text": "この記事は、lukurauha shelf のブログに最初から入っている見本の記事です。読む画面での見え方を確かめるためのもので、あとで本来の記事に置きかわります。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b1",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b1s",
+									"text": "lukurauha shelf では、本棚の本を選ぶとそのまま一ページ目が開きます。読む前に確認の画面や設定の画面ははさみません。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b2",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b2s",
+									"text": "それぞれの画面には、いちばんにしたい操作を一つだけ置いています。本棚では読む本を選ぶこと、読む画面ではページをめくることが中心になります。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b3",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b3s",
+									"text": "ページはタップ、スワイプ、キーボードのどれでもめくれます。余計な操作を前に置かないため、開いてから読み進めるまでの流れが途切れません。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b4",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b4s",
+									"text": "公開された本は、アカウントなしでそのまま読めます。読んだ位置はこのブラウザに保存されるため、サインインしていなくても次回同じ場所から続きを読めます。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b5",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b5s",
+									"text": "サインインして読むと、読んだ位置はアカウントにも残ります。別の端末で同じアカウントに入れば、続きのページから読み始められます。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b6",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b6s",
+									"text": "下書きから公開するまで",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b7",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b7s",
+									"text": "開いたらすぐ一ページ目になる流れは、書き手が原稿を持ちこむときも同じです。書き手は .md や .txt のファイルを取りこめ、取りこんだ文章は下書きとして保存されます。下書きはプレビューリンクからそのまま一ページ目が開きます。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b8",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b8s",
+									"text": "下書きをそのまま読む画面で開けるので、確認画面をはさまずにページの並びを確かめられます。公開する準備ができたら、読む画面からそのまま公開することも、EmDash の管理画面から公開することもできます。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b9",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b9s",
+									"text": "lukurauha という名前",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b10",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b10s",
+									"text": "lukurauha は、フィンランド語の luku（読むこと）と rauha（平穏）を合わせた名前です。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "b11",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b11s",
+									"text": "読む前に確認画面や設定画面を置かないのも、画面ごとに主となる操作を一つにしぼるのも、開いてすぐ本文に入れるようにするためです。",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			}
+		]
+	}
+}

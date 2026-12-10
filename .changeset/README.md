@@ -14,7 +14,7 @@ Decide per change, not per pull request.
 | A bug fix in a published package                                                                                                                                           | Yes       |
 | `dependencies`, `peerDependencies`, `exports`, `files`, `bin`, or `engines` in a published `package.json`                                                                  | Yes       |
 | A refactor with no observable change, tests, comments, types used only internally                                                                                          | No        |
-| `README.md` or `CHANGELOG.md` of a package, `docs/`, `demos/`, `e2e/`, `.github/`, `skills/`, root config, `devDependencies`                                               | No        |
+| `README.md` or `CHANGELOG.md` of a package, `sites/`, `demos/`, `e2e/`, `.github/`, `skills/`, root config, `devDependencies`                                              | No        |
 
 When unsure, add one. An unnecessary `patch` costs a version number; a missing changeset leaves a fix unreleased.
 
