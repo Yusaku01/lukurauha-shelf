@@ -25,6 +25,29 @@ export class Pager {
 	) {
 		this.ro = new ResizeObserver(() => this.schedule());
 		this.ro.observe(viewport);
+		viewport.addEventListener("scroll", () => this.syncScroll());
+		track.addEventListener("focusin", (e) => {
+			if (e.target instanceof Element) this.reveal(e.target);
+		});
+	}
+
+	private syncScroll() {
+		if (!this.viewport.scrollLeft && !this.viewport.scrollTop) return;
+		this.viewport.scrollLeft = 0;
+		this.viewport.scrollTop = 0;
+		if (document.activeElement instanceof Element) this.reveal(document.activeElement);
+	}
+
+	private reveal(el: Element) {
+		if (this.viewport.scrollLeft) this.viewport.scrollLeft = 0;
+		if (this.viewport.scrollTop) this.viewport.scrollTop = 0;
+		if (!this.step || el === this.track || !this.track.contains(el)) return;
+		const rect = el.getClientRects()[0];
+		if (!rect) return;
+		const box = this.track.getBoundingClientRect();
+		const edge = this.isRtl() ? box.right - rect.right : rect.left - box.left;
+		const target = Math.min(Math.max(0, Math.floor((edge + 1) / this.step)), this.pages - 1);
+		if (target !== this.page) this.go(target);
 	}
 
 	private schedule() {

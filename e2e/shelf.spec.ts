@@ -369,3 +369,61 @@ test("an admin renames, recounts, and hides the shelf heading from the plugin se
 		).toBeVisible();
 	});
 });
+
+test("tabbing to a link on another page turns the reader to that page", async ({ page }) => {
+	await signIn(page);
+	await page.getByRole("button", { name: "Add book" }).click();
+	await pasteBook(
+		page,
+		[
+			"# Linked Book",
+			"Paragraph 1 cites [opening source](https://example.com/1) to read later.",
+			...Array.from({ length: 45 }, (_, i) =>
+				i < 30
+					? `Paragraph ${i + 2}. On a quiet evening, a long piece of writing reads comfortably one page at a time without endless scrolling.`
+					: `Paragraph ${i + 2} cites [source ${i + 2}](https://example.com/${i + 2}) to read later.`,
+			),
+		].join("\n\n"),
+	);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.reload();
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await page.keyboard.press("ArrowRight");
+	await expect(page.locator("[data-reader-count]")).toContainText("2 /");
+
+	const openingLink = page.getByRole("link", { name: "opening source" });
+	const laterLink = page.getByRole("link", { name: "source 32" });
+	await expect(openingLink).not.toBeInViewport();
+	await expect(laterLink).not.toBeInViewport();
+	for (let i = 0; i < 30; i++) {
+		await page.keyboard.press("Tab");
+		if (await laterLink.evaluate((a) => a === document.activeElement)) break;
+	}
+	await expect(laterLink).toBeFocused();
+
+	const viewport = page.locator("[data-reader-viewport]");
+	await expect(laterLink).toBeInViewport();
+	await expect.poll(() => viewport.evaluate((v) => v.scrollLeft)).toBe(0);
+	const pageOfLink = (locator: ReturnType<Page["locator"]>) =>
+		locator.evaluate((a) => {
+			const v = document.querySelector("[data-reader-viewport]")!;
+			const t = document.querySelector<HTMLElement>("[data-reader-track]")!;
+			const left = a.getClientRects()[0].left - t.getBoundingClientRect().left;
+			const index = Math.floor((left + 1) / (v.clientWidth + 64));
+			return `${index + 1} / `;
+		});
+	await expect
+		.poll(async () =>
+			(await page.locator("[data-reader-count]").textContent())?.startsWith(
+				await pageOfLink(laterLink),
+			),
+		)
+		.toBe(true);
+	expect(Number.parseInt(await pageOfLink(laterLink))).toBeGreaterThan(2);
+
+	await page.keyboard.press("Shift+Tab");
+	await expect(openingLink).toBeFocused();
+	await expect(openingLink).toBeInViewport();
+	await expect.poll(() => viewport.evaluate((v) => v.scrollLeft)).toBe(0);
+	await expect(page.locator("[data-reader-count]")).toContainText("1 / ");
+});
