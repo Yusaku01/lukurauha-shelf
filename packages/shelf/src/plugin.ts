@@ -89,8 +89,9 @@ async function upsert(
 				return { ok: false as const, error: { code: "LIMIT_REACHED" } };
 			}
 			const next = change({ userId, entryId: id, progress: null, openedAt: null });
-			await records.put(k, next);
-			return { ok: true as const, record: toRecord(next) };
+			const created = await records.compareAndSet(k, null, next);
+			if (created.applied) return { ok: true as const, record: toRecord(next) };
+			continue;
 		}
 		const next = change(existing.value);
 		const updated = await records.compareAndSet(k, existing.revision, next);
