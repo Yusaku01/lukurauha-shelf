@@ -163,6 +163,15 @@ test("reading the finished sample again starts from page one", async ({ page }) 
 	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
 	await expect(count).toHaveText(`1 / ${total}`);
 	await expect(page).toHaveURL((u) => u.pathname === "/sample/" && u.search === "");
+
+	await page.reload();
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+
+	await page.goto("/sample/?restart&ref=home");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+	await expect(page).toHaveURL((u) => u.pathname === "/sample/" && u.search === "?ref=home");
 });
 
 test("a writer pastes a text, reads the draft at once, and publishes it to the shelf", async ({
