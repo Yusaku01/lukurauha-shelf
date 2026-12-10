@@ -55,7 +55,7 @@ async function copyTemplateDir(
 		if (TEMPLATE_EXTENSIONS.has(ext) || entry.name === "_gitignore") {
 			let content = await readFile(srcPath, "utf8");
 			for (const [token, value] of Object.entries(replacements)) {
-				content = content.replaceAll(token, value);
+				content = content.replaceAll(token, () => value);
 			}
 			await writeFile(destPath, content, "utf8");
 		} else {

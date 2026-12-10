@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -49,6 +50,22 @@ describe("create-lukurauha-shelf", () => {
 		]) {
 			expect(existsSync(path.join(target, rel))).toBe(true);
 		}
+	});
+
+	it("writes a title with replacement patterns literally", async () => {
+		const root = await mkdtemp(path.join(os.tmpdir(), "lukurauha-scaffold-"));
+		tempDirs.push(root);
+		const title = "Books $& Notes $' $` $$";
+
+		await scaffoldProject(root, { title });
+
+		const configPath = path.join(root, "astro.config.mjs");
+		const astroConfig = await readFile(configPath, "utf8");
+		expect(astroConfig).toContain(`lukurauhaShelf({ title: ${JSON.stringify(title)} })`);
+		expect(() => execFileSync(process.execPath, ["--check", configPath])).not.toThrow();
+
+		const readme = await readFile(path.join(root, "README.md"), "utf8");
+		expect(readme.split("\n")[0]).toBe(`# ${title}`);
 	});
 
 	it("escapes a custom Shelf dependency path in the project manifest", async () => {
