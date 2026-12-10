@@ -144,6 +144,24 @@ test("a visitor reads the bundled sample book in the full reader without writing
 	await expect(page.locator("a[data-sample-link]")).toContainText("Continue sample (");
 });
 
+test("reading the finished sample again starts from page one", async ({ page }) => {
+	await page.goto("/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await page.keyboard.press("End");
+	const count = page.locator("[data-reader-count]");
+	const total = (await count.textContent())?.split(" / ")[1];
+	await expect(count).toHaveText(`${total} / ${total}`);
+
+	await page.locator(".reader-back").click();
+	await page.waitForURL((u) => u.pathname === "/");
+	const sampleLink = page.locator("a[data-sample-link]");
+	await expect(sampleLink).toContainText("Read sample again");
+	await sampleLink.click();
+	await page.waitForURL((u) => u.pathname === "/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+});
+
 test("a writer pastes a text, reads the draft at once, and publishes it to the shelf", async ({
 	page,
 	browser,
