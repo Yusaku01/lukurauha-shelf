@@ -215,9 +215,20 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 	for (const root of document.querySelectorAll<HTMLElement>("[data-receive]")) {
 		const dialog = root.querySelector<HTMLDialogElement>("[data-receive-paste-dialog]");
 		const textarea = root.querySelector<HTMLTextAreaElement>("[data-receive-text]");
-		root.querySelector<HTMLInputElement>("[data-receive-file]")?.addEventListener("change", (e) => {
-			const file = (e.currentTarget as HTMLInputElement).files?.[0];
-			if (file) void openFromFile(root, file);
+		const fileInput = root.querySelector<HTMLInputElement>("[data-receive-file]");
+		const fileButton = fileInput?.closest("label");
+		fileInput?.addEventListener("change", async () => {
+			const file = fileInput.files?.[0];
+			fileInput.value = "";
+			if (!file || fileButton?.getAttribute("aria-busy") === "true") return;
+			fileButton?.setAttribute("aria-busy", "true");
+			fileInput.disabled = true;
+			await openFromFile(root, file);
+			const status = root.querySelector<HTMLElement>("[data-receive-status]");
+			if (status?.dataset.tone === "error") {
+				fileButton?.removeAttribute("aria-busy");
+				fileInput.disabled = false;
+			}
 		});
 		root.querySelector("[data-receive-paste-open]")?.addEventListener("click", () => {
 			if (!dialog) return;

@@ -369,3 +369,46 @@ test("an admin renames, recounts, and hides the shelf heading from the plugin se
 		).toBeVisible();
 	});
 });
+
+test("a writer retries a failed file import with the same file and cannot start a second import while one is opening", async ({
+	page,
+}) => {
+	await signIn(page);
+	let creates = 0;
+	let release: () => void = () => {};
+	const released = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route("**/_emdash/api/content/books", async (route) => {
+		if (route.request().method() !== "POST") return route.fallback();
+		creates++;
+		if (creates === 1) return route.abort("internetdisconnected");
+		await released;
+		return route.fallback();
+	});
+	const file = {
+		name: "retry-book.md",
+		mimeType: "text/markdown",
+		buffer: Buffer.from("# Retry Book\n\nThe first attempt fails, the second one opens."),
+	};
+
+	await page.locator("[data-open-add]").first().click();
+	const sheet = page.locator("dialog[open]");
+	const input = sheet.locator("[data-receive-file]");
+	await input.setInputFiles(file);
+	await expect(sheet.locator("[data-receive-status]")).toHaveText(
+		"Could not open the book. Wait a moment and try again.",
+	);
+	await expect(input).toHaveValue("");
+	await expect(input).toBeEnabled();
+
+	await input.setInputFiles(file);
+	await expect(sheet.locator("[data-receive-status]")).toHaveText("Opening book…");
+	await expect(input).toBeDisabled();
+	await expect(sheet.locator(".receive-file")).toHaveAttribute("aria-busy", "true");
+	release();
+
+	await page.waitForURL((u) => u.pathname.startsWith("/read/") && u.searchParams.has("_preview"));
+	await expect(page.locator("[data-reader-track] h1")).toHaveText("Retry Book");
+	expect(creates).toBe(2);
+});
