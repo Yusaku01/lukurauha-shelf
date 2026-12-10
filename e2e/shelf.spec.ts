@@ -326,6 +326,45 @@ test("a writer whose session expired keeps the pasted text after signing in agai
 
 	await page.reload();
 	await expect(page.locator("dialog[open] [data-receive-text]")).toHaveCount(0);
+
+	await page.evaluate(() => {
+		sessionStorage.setItem("lukurauha-shelf:kept-paste:/other/:books", "Other shelf paste");
+	});
+	await page.reload();
+	await expect(page.locator("dialog[open] [data-receive-text]")).toHaveCount(0);
+	const untouchedOtherKey = await page.evaluate(() => {
+		const value = sessionStorage.getItem("lukurauha-shelf:kept-paste:/other/:books");
+		sessionStorage.removeItem("lukurauha-shelf:kept-paste:/other/:books");
+		return value;
+	});
+	expect(untouchedOtherKey).toBe("Other shelf paste");
+
+	await page.evaluate(() => {
+		sessionStorage.setItem = () => {
+			throw new DOMException("Quota exceeded", "QuotaExceededError");
+		};
+	});
+	await page.route(
+		"**/_emdash/api/content/books",
+		(route) =>
+			route.request().method() === "POST"
+				? route.fulfill({ status: 401, body: "" })
+				: route.continue(),
+		{ times: 1 },
+	);
+	await page.getByRole("button", { name: "Add book" }).click();
+	await page.getByRole("button", { name: "Paste text to read" }).first().click();
+	await page.locator("dialog[open] [data-receive-text]").fill(text);
+	await page.locator("dialog[open] [data-receive-paste]").click();
+	await expect(page).toHaveURL((u) => u.pathname === "/");
+	await expect(page.locator("dialog[open] [data-receive-text]")).toHaveValue(text);
+	await expect(page.locator("dialog[open] [data-receive-paste-status]")).toHaveText(
+		"Sign in to add books. Copy your text before leaving this page.",
+	);
+	await expect(page.locator("dialog[open] [data-receive-paste]")).not.toHaveAttribute(
+		"aria-busy",
+		"true",
+	);
 });
 
 test("an admin renames, recounts, and hides the shelf heading from the plugin settings", async ({

@@ -100,22 +100,29 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 	import { getClientLocale, syncEmdashLocaleCookie } from "../lib/i18n/locale";
 	import { getMessages } from "../lib/i18n/messages";
 	import { openDraft } from "../lib/ui/drafts";
-	import { loginUrl } from "../lib/ui/paths";
+	import { loginUrl, shelfPath } from "../lib/ui/paths";
 
 	class ReceiveError extends Error {}
 
 	const KEPT_PASTE_KEY = "lukurauha-shelf:kept-paste";
 
-	function keepPaste(source: string) {
-		try {
-			sessionStorage.setItem(KEPT_PASTE_KEY, source);
-		} catch {}
+	function keptPasteKey(root: HTMLElement | null): string {
+		return `${KEPT_PASTE_KEY}:${shelfPath("/")}:${root?.dataset.collection ?? "books"}`;
 	}
 
-	function takeKeptPaste(): string | null {
+	function keepPaste(key: string, source: string): boolean {
 		try {
-			const source = sessionStorage.getItem(KEPT_PASTE_KEY);
-			sessionStorage.removeItem(KEPT_PASTE_KEY);
+			sessionStorage.setItem(key, source);
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	function takeKeptPaste(key: string): string | null {
+		try {
+			const source = sessionStorage.getItem(key);
+			sessionStorage.removeItem(key);
 			return source;
 		} catch {
 			return null;
@@ -143,7 +150,7 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 	async function createBook(
 		root: HTMLElement | null,
 		payload: { format: BookFormat; source: string; filename?: string },
-		beforeSignIn?: () => void,
+		beforeSignIn?: () => boolean,
 	) {
 		const m = receiveMessages();
 		const host = root ?? document.querySelector<HTMLElement>("[data-receive]");
@@ -172,7 +179,9 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 		}
 		if (!res) throw new ReceiveError(m.errGenericCreate);
 		if (res.status === 401) {
-			beforeSignIn?.();
+			if (beforeSignIn && !beforeSignIn()) {
+				throw new ReceiveError(m.errSignInKeep);
+			}
 			syncEmdashLocaleCookie(getClientLocale());
 			location.assign(loginUrl(location.pathname + location.search));
 			return;
@@ -224,7 +233,7 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 				throw new ReceiveError(m.errPasteTooLarge);
 			}
 			const format = guessPastedFormat(source);
-			await createBook(root, { format, source }, () => keepPaste(source));
+			await createBook(root, { format, source }, () => keepPaste(keptPasteKey(root), source));
 		} catch (e) {
 			const message = e instanceof ReceiveError ? e.message : m.errGenericOpen;
 			if (root) say(root, message, "error", true);
@@ -268,7 +277,8 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 	const keptRoot = document.querySelector<HTMLElement>("[data-receive]");
 	const keptDialog = keptRoot?.querySelector<HTMLDialogElement>("[data-receive-paste-dialog]");
 	const keptText = keptRoot?.querySelector<HTMLTextAreaElement>("[data-receive-text]");
-	const keptPaste = keptDialog && keptText ? takeKeptPaste() : null;
+	const keptPaste =
+		keptRoot && keptDialog && keptText ? takeKeptPaste(keptPasteKey(keptRoot)) : null;
 	if (keptPaste && keptDialog && keptText) {
 		const sheet = keptRoot?.parentElement?.closest("dialog");
 		if (sheet && !sheet.open) sheet.showModal();
