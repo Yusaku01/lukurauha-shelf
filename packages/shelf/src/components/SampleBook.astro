@@ -62,7 +62,7 @@ const previewBlocks = YUKIWATARI.blocks.slice(0, PREVIEW_BLOCK_COUNT);
 			if (local.ratio >= 1) {
 				cta.textContent = m.finishedLinkLabel;
 				link.search = "restart";
-			} else if (Math.round(local.ratio * 100) > 0) {
+			} else {
 				cta.textContent = m.continueLinkLabel(progressLabel(local.ratio, clientLocale));
 			}
 		}
