@@ -96,6 +96,7 @@ export async function listShelfBooks(
 		orderBy: { published_at: "desc" },
 	});
 	let drafts: ShelfBook[] = [];
+	let draftsError: Error | undefined;
 	if (user && canWrite(user)) {
 		const own = await getEmDashCollection<string, EntryData>(config.collection, {
 			status: "draft",
@@ -103,12 +104,13 @@ export async function listShelfBooks(
 			where: { author_id: user.id },
 			orderBy: { updated_at: "desc" },
 		});
+		draftsError = own.error;
 		if (!own.error) drafts = own.entries.map((e) => toShelfBook(e, config));
 	}
 	return {
 		books: published.entries.map((e) => toShelfBook(e, config)),
 		drafts,
-		error: published.error,
+		error: published.error ?? draftsError,
 	};
 }
 

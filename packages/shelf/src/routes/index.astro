@@ -25,11 +25,15 @@ const writer = canWrite(user);
 const admin = adminUrls(config);
 
 const { books, drafts, error } = await listShelfBooks(config, user);
-if (error) console.error("[lukurauha-shelf] could not list books:", error);
+if (error) {
+	console.error("[lukurauha-shelf] could not list books:", error);
+	Astro.response.status = 503;
+	Astro.response.headers.set("Cache-Control", "private, no-store");
+}
 const records = new Map(
 	(await listReadingRecords(Astro.locals, Astro.url.origin)).map((r) => [r.id, r]),
 );
-const hasBooks = books.length > 0 || drafts.length > 0;
+const hasBooks = books.length > 0 || drafts.length > 0 || Boolean(error);
 
 const opened = [...records.values()]
 	.map((r) => ({ record: r, book: books.find((b) => b.id === r.id) }))
@@ -91,6 +95,11 @@ const authorDescriptionId = (
 		) : (
 			<div class="wrap library">
 				<h1 class="visually-hidden">{copy.shelfHeading}</h1>
+				{error && (
+					<p class="load-error" role="alert">
+						{m.loadError} <a href={homeHref}>{m.reload}</a>
+					</p>
+				)}
 				{current && (
 					<section class="shelf-section" aria-label={m.continueSectionAriaLabel}>
 						<a
@@ -368,6 +377,12 @@ const authorDescriptionId = (
 	}
 	.library {
 		padding-block: clamp(1rem, 3vw, 2rem) 5rem;
+	}
+	.load-error {
+		margin-bottom: 1.5rem;
+		color: var(--ink-soft);
+		line-height: 1.7;
+		word-break: auto-phrase;
 	}
 	@media (max-width: 52rem) {
 		.intro {
