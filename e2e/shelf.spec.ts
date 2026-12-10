@@ -193,6 +193,36 @@ test("Space activates a focused reader control instead of turning the page", asy
 	await expect(page.locator("[data-reader-count]")).toContainText("2 /");
 });
 
+test("reading the finished sample again starts from page one", async ({ page }) => {
+	await page.goto("/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await page.keyboard.press("End");
+	const count = page.locator("[data-reader-count]");
+	const total = (await count.textContent())?.split(" / ")[1];
+	await expect(count).toHaveText(`${total} / ${total}`);
+
+	await page.locator(".reader-back").click();
+	await page.waitForURL((u) => u.pathname === "/");
+	const sampleLink = page.locator("a[data-sample-link]");
+	await expect(sampleLink).toContainText("Read sample again");
+	await sampleLink.hover();
+	await page.waitForTimeout(500);
+	await sampleLink.click();
+	await page.waitForURL((u) => u.pathname === "/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+	await expect(page).toHaveURL((u) => u.pathname === "/sample/" && u.search === "");
+
+	await page.reload();
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+
+	await page.goto("/sample/?restart&ref=home");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+	await expect(page).toHaveURL((u) => u.pathname === "/sample/" && u.search === "?ref=home");
+});
+
 test("a writer pastes a text, reads the draft at once, and publishes it to the shelf", async ({
 	page,
 	browser,
@@ -343,7 +373,23 @@ test("persists reader display preferences", async ({ page }) => {
 test("a writer publishes a draft from the shelf menu", async ({ page }) => {
 	await signIn(page);
 	await expect(page.locator("[data-draft-id]")).toHaveCount(1);
+	const dialogs: string[] = [];
+	page.on("dialog", (dialog) => {
+		dialogs.push(dialog.message());
+		void dialog.dismiss();
+	});
+	const draftStatus = page.locator("[data-draft-status]");
+	await page.route("**/preview-url", (route) => route.fulfill({ status: 500 }));
+	await page.locator("[data-draft-id]").click();
+	await expect(draftStatus).toHaveText("Could not open the draft. Wait a moment and try again.");
+	await expect(draftStatus).toHaveAttribute("data-tone", "error");
+	await page.unroute("**/preview-url");
+	await page.route("**/publish", (route) => route.fulfill({ status: 500 }));
 	await page.locator("[data-draft-id] ~ .shelf-book-meta .shelf-more").click();
+	await page.getByRole("button", { name: "Publish to the shelf" }).click();
+	await expect(draftStatus).toHaveText("Could not publish the book. Wait a moment and try again.");
+	expect(dialogs).toEqual([]);
+	await page.unroute("**/publish");
 	await page.getByRole("button", { name: "Publish to the shelf" }).click();
 	await page.waitForLoadState("load");
 	await expect(page.locator("[data-draft-id]")).toHaveCount(0);
