@@ -24,6 +24,7 @@ const homeHref = shelfPath("/", config.basePath);
 			contentLang: YUKIWATARI.lang,
 		}}
 		syncProgress={false}
+		restart={Astro.url.searchParams.has("restart")}
 		viewTransitionId="book-sample"
 	>
 		<h1>{YUKIWATARI.title}</h1>

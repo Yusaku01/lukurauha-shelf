@@ -11,6 +11,7 @@ import { getMessages } from "../lib/i18n/messages";
 import { adminUrls, canEdit, canPublish, canWrite, listShelfBooks } from "../lib/server/books";
 import { listReadingRecords } from "../lib/server/progress";
 import { readShelfCopy } from "../lib/server/shelf-copy";
+import { pickContinue } from "../lib/ui/continue";
 import { progressLabel, relative } from "../lib/ui/format";
 import { loginUrl, shelfPath } from "../lib/ui/paths";
 
@@ -36,11 +37,7 @@ const opened = [...records.values()]
 	.filter((x): x is { record: (typeof x)["record"]; book: (typeof books)[number] } =>
 		Boolean(x.book),
 	);
-const currentPair =
-	opened.find((x) => {
-		const ratio = x.record.progress?.ratio ?? 0;
-		return ratio > 0 && ratio < 1;
-	}) ?? opened[0];
+const currentPair = pickContinue(opened);
 const current = currentPair?.book ?? null;
 const currentRecord = currentPair?.record ?? null;
 const currentRatio = currentRecord?.progress?.ratio ?? 0;
@@ -197,6 +194,7 @@ const authorDescriptionId = (
 								{m.draftsHeading}
 								{copy.showCount && <span class="shelf-count">{copy.bookCount(drafts.length)}</span>}
 							</h2>
+							<p class="status" role="status" data-draft-status></p>
 						</div>
 						<ul class="shelf">
 							{drafts.map((book) => (
@@ -278,6 +276,14 @@ const authorDescriptionId = (
 
 	bindOpenBook();
 
+	function sayDraftError(message: string) {
+		const status = document.querySelector<HTMLElement>("[data-draft-status]");
+		if (!status) return;
+		status.textContent = message;
+		if (message) status.dataset.tone = "error";
+		else delete status.dataset.tone;
+	}
+
 	document.querySelectorAll<HTMLElement>("[data-progress-id]").forEach((item) => {
 		const local = readLocalProgress(item.dataset.progressId ?? "");
 		if (!local || local.updatedAt <= (item.dataset.progressUpdated ?? "")) return;
@@ -295,13 +301,14 @@ const authorDescriptionId = (
 			if (!id || !collection || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
 			e.preventDefault();
 			link.setAttribute("aria-busy", "true");
+			sayDraftError("");
 			const url = await openDraft(collection, id);
 			if (url) {
 				location.assign(url);
 				return;
 			}
 			link.removeAttribute("aria-busy");
-			alert(getMessages(getClientLocale()).home.draftOpenError);
+			sayDraftError(getMessages(getClientLocale()).home.draftOpenError);
 		});
 	});
 
@@ -311,12 +318,13 @@ const authorDescriptionId = (
 			const collection = button.dataset.collection;
 			if (!id || !collection) return;
 			button.disabled = true;
+			sayDraftError("");
 			if (await publishDraft(collection, id)) {
 				location.reload();
 				return;
 			}
 			button.disabled = false;
-			alert(getMessages(getClientLocale()).home.publishError);
+			sayDraftError(getMessages(getClientLocale()).home.publishError);
 		});
 	});
 </script>
@@ -368,6 +376,13 @@ const authorDescriptionId = (
 	}
 	.library {
 		padding-block: clamp(1rem, 3vw, 2rem) 5rem;
+	}
+	.shelf-head .status {
+		flex-basis: 100%;
+	}
+	.shelf-head .status:empty {
+		min-height: 0;
+		margin-top: -0.5rem;
 	}
 	@media (max-width: 52rem) {
 		.intro {
