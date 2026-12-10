@@ -31,10 +31,11 @@ function toPackageName(dirName: string): string {
 }
 
 function quoteForShell(value: string): string {
-	if (SHELL_SAFE_PATH.test(value)) {
-		return value;
+	const target = value.startsWith("-") ? `./${value}` : value;
+	if (SHELL_SAFE_PATH.test(target)) {
+		return target;
 	}
-	return `'${value.replaceAll("'", `'\\''`)}'`;
+	return `'${target.replaceAll("'", `'\\''`)}'`;
 }
 
 function defaultTemplateDir(): string {

@@ -90,6 +90,8 @@ describe("create-lukurauha-shelf", () => {
 		["my-shelf", "cd my-shelf"],
 		["My Shelf", "cd 'My Shelf'"],
 		["it's $HOME", "cd 'it'\\''s $HOME'"],
+		["-", "cd ./-"],
+		["-my shelf", "cd './-my shelf'"],
 	])("prints a next-step cd for %s that enters the new project", async (dirName, expected) => {
 		const root = await mkdtemp(path.join(os.tmpdir(), "lukurauha-cd-"));
 		tempDirs.push(root);
