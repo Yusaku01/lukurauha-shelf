@@ -156,10 +156,13 @@ test("reading the finished sample again starts from page one", async ({ page }) 
 	await page.waitForURL((u) => u.pathname === "/");
 	const sampleLink = page.locator("a[data-sample-link]");
 	await expect(sampleLink).toContainText("Read sample again");
+	await sampleLink.hover();
+	await page.waitForTimeout(500);
 	await sampleLink.click();
 	await page.waitForURL((u) => u.pathname === "/sample/");
 	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
 	await expect(count).toHaveText(`1 / ${total}`);
+	await expect(page).toHaveURL((u) => u.pathname === "/sample/" && u.search === "");
 });
 
 test("a writer pastes a text, reads the draft at once, and publishes it to the shelf", async ({

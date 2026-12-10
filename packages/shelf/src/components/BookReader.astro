@@ -23,6 +23,7 @@ interface Props {
 	homeHref: string;
 	book: BookReaderBook | null;
 	syncProgress?: boolean;
+	restart?: boolean;
 	initialRatio?: number;
 	initialUpdated?: string;
 	viewTransitionId?: string;
@@ -33,6 +34,7 @@ const {
 	homeHref,
 	book,
 	syncProgress = false,
+	restart = false,
 	initialRatio = 0,
 	initialUpdated = "",
 	viewTransitionId,
@@ -58,6 +60,7 @@ const SKELETON = [
 	data-initial-ratio={String(initialRatio)}
 	data-initial-updated={initialUpdated}
 	data-restore={initialRatio > 0 ? "" : undefined}
+	data-restart={restart ? "" : undefined}
 >
 	<script is:inline>
 		(() => {
@@ -66,7 +69,8 @@ const SKELETON = [
 				const saved = JSON.parse(
 					localStorage.getItem("lukurauha-progress:" + reader.dataset.bookId) ?? "null",
 				);
-				if ((saved && saved.ratio > 0) || localStorage.getItem("lukurauha:reader")) {
+				const resumes = saved && saved.ratio > 0 && !("restart" in reader.dataset);
+				if (resumes || localStorage.getItem("lukurauha:reader")) {
 					reader.dataset.restore = "";
 				}
 			} catch {}
@@ -359,7 +363,8 @@ const SKELETON = [
 		applyPrefs();
 
 		const syncProgress = reader.dataset.syncProgress === "true";
-		const localProgress = readLocalProgress(bookId);
+		const restart = reader.dataset.restart !== undefined;
+		const localProgress = restart ? null : readLocalProgress(bookId);
 		const serverUpdated = reader.dataset.initialUpdated ?? "";
 		const initialRatio =
 			localProgress && localProgress.updatedAt > serverUpdated
@@ -445,6 +450,7 @@ const SKELETON = [
 		pager.layout(initialRatio);
 		lastRatio = pager.ratio;
 		settled = true;
+		if (restart) history.replaceState(history.state, "", location.pathname + location.hash);
 		reader.dataset.state = "ready";
 		document.fonts.addEventListener("loadingdone", () => pager.reflow());
 
