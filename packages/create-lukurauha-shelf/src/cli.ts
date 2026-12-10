@@ -8,6 +8,7 @@ import { parseArgs } from "node:util";
 const PACKAGE_INVALID_CHARS = /[^a-z0-9._-]+/g;
 const LEADING_TRAILING_DASHES = /^-+|-+$/g;
 const TEMPLATE_EXTENSIONS = new Set([".md", ".mjs", ".css", ".ts"]);
+const SHELL_SAFE_PATH = /^[A-Za-z0-9_/.,:@%+=-]+$/;
 
 export interface ScaffoldOptions {
 	name?: string;
@@ -27,6 +28,13 @@ function toPackageName(dirName: string): string {
 		.replace(PACKAGE_INVALID_CHARS, "-")
 		.replace(LEADING_TRAILING_DASHES, "");
 	return cleaned || "lukurauha-shelf-site";
+}
+
+function quoteForShell(value: string): string {
+	if (SHELL_SAFE_PATH.test(value)) {
+		return value;
+	}
+	return `'${value.replaceAll("'", `'\\''`)}'`;
 }
 
 function defaultTemplateDir(): string {
@@ -150,7 +158,7 @@ export async function runCli(argv: string[]) {
 Created ${result.packageName} in ${relativeDir}
 
 Next steps:
-  cd ${relativeDir}
+  cd ${quoteForShell(relativeDir)}
   pnpm install
   pnpm dev
 
