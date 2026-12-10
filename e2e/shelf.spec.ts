@@ -144,6 +144,28 @@ test("a visitor reads the bundled sample book in the full reader without writing
 	await expect(page.locator("a[data-sample-link]")).toContainText("Continue sample (");
 });
 
+test("Space activates a focused reader control instead of turning the page", async ({ page }) => {
+	await page.goto("/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.locator(".reader-tool").focus();
+	await page.keyboard.press("Space");
+	await expect(page.locator("#reader-settings")).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.locator('#reader-settings button[data-size="1"]').focus();
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("Space");
+	await expect(page.locator("[data-size-value]")).not.toHaveText("100%");
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.keyboard.press("Escape");
+	await expect(page.locator("#reader-settings")).toBeHidden();
+	await page.keyboard.press("ArrowRight");
+	await expect(page.locator("[data-reader-count]")).toContainText("2 /");
+});
+
 test("a writer pastes a text, reads the draft at once, and publishes it to the shelf", async ({
 	page,
 	browser,
