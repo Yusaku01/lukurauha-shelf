@@ -48,13 +48,20 @@ jobs:
             demos/shelf-preview/node_modules/.astro/fonts
           key: astro-fonts-preview-${{ runner.os }}-${{ hashFiles('packages/shelf/src/index.ts', 'pnpm-lock.yaml') }}
           restore-keys: astro-fonts-preview-${{ runner.os }}-
+      - name: Require the preview-only Cloudflare token
+        env:
+          SHELF_PREVIEW_CLOUDFLARE_API_TOKEN: ${{ secrets.SHELF_PREVIEW_CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$SHELF_PREVIEW_CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add the SHELF_PREVIEW_CLOUDFLARE_API_TOKEN secret (see demos/shelf-preview/README.md)." && exit 1
+          fi
       - run: node scripts/retry-font-fetch.mjs pnpm preview:build
       - name: Deploy base Worker (workflow_dispatch)
         if: github.event_name == 'workflow_dispatch'
         run: node scripts/deploy-shelf-preview.mjs --mode deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.SHELF_PREVIEW_CLOUDFLARE_API_TOKEN }}
           SHELF_PREVIEW_D1_DATABASE_ID: ${{ vars.SHELF_PREVIEW_D1_DATABASE_ID }}
       - name: Upload Worker preview version
         id: upload
@@ -62,7 +69,7 @@ jobs:
         run: node scripts/deploy-shelf-preview.mjs --mode preview --alias "pr-${{ github.event.pull_request.number }}"
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.SHELF_PREVIEW_CLOUDFLARE_API_TOKEN }}
           SHELF_PREVIEW_D1_DATABASE_ID: ${{ vars.SHELF_PREVIEW_D1_DATABASE_ID }}
       - name: Comment preview URL on PR
         if: github.event_name == 'pull_request' && steps.upload.outputs.preview_url != ''

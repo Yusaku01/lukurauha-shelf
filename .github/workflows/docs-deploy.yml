@@ -1,7 +1,8 @@
 # Set the repository Actions variable DOCS_DEPLOY to "true" to enable deployment.
-# Add Actions secrets CLOUDFLARE_ACCOUNT_ID for the account owning lukurauha.me
-# and CLOUDFLARE_API_TOKEN with Workers Scripts Edit on that account and
-# Workers Routes Edit and Zone Read for the lukurauha.me zone.
+# Store CLOUDFLARE_ACCOUNT_ID for the account owning lukurauha.me and
+# CLOUDFLARE_API_TOKEN with Workers Scripts Edit on that account and Workers
+# Routes Edit and Zone Read for the lukurauha.me zone as secrets of the "docs"
+# environment, limited to the main branch, so pull request workflows cannot read them.
 name: Deploy docs
 
 on:
@@ -24,6 +25,7 @@ jobs:
   deploy:
     if: vars.DOCS_DEPLOY == 'true'
     runs-on: ubuntu-latest
+    environment: docs
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
