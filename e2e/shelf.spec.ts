@@ -414,3 +414,91 @@ test("pages added by images that load after the reader opens can be turned to", 
 	await expect(next).toBeDisabled();
 	await expect(closing).toBeInViewport();
 });
+
+test("images loading above the current page keep the reader on the same passage", async ({
+	page,
+}) => {
+	const held: Array<() => Promise<void>> = [];
+	await page.route("**/above-images/*.svg", (route) => {
+		held.push(() =>
+			route.fulfill({
+				contentType: "image/svg+xml",
+				body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1200"><rect width="600" height="1200" fill="#888"/></svg>',
+			}),
+		);
+	});
+	await page.setViewportSize({ width: 390, height: 800 });
+	await signIn(page);
+	await page.locator("[data-open-add]").click();
+	await pasteBook(
+		page,
+		[
+			"# Above Pictures",
+			...Array.from({ length: 4 }, (_, i) => `![Above ${i + 1}](/above-images/${i + 1}.svg)`),
+			...Array.from(
+				{ length: 35 },
+				(_, i) =>
+					`Paragraph ${i + 1}. On a quiet evening, a long piece of writing reads comfortably one page at a time without endless scrolling.`,
+			),
+		].join("\n\n"),
+	);
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect.poll(() => held.length).toBe(4);
+
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	const count = page.locator("[data-reader-count]");
+	await expect(count).toContainText("3 / ");
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				const v = document.querySelector("[data-reader-viewport]")!;
+				const t = document.querySelector<HTMLElement>("[data-reader-track]")!;
+				return (
+					t.getAnimations().every((a) => a.playState === "finished") &&
+					Math.round(-new DOMMatrix(getComputedStyle(t).transform).m41) === 2 * (v.clientWidth + 64)
+				);
+			}),
+		)
+		.toBe(true);
+
+	const firstVisibleParagraph = () =>
+		page.evaluate(() => {
+			const box = document.querySelector("[data-reader-viewport]")!.getBoundingClientRect();
+			const paragraphs = document.querySelectorAll<HTMLParagraphElement>("[data-reader-track] p");
+			for (const p of paragraphs) {
+				const visible = [...p.getClientRects()].some(
+					(r) =>
+						r.width > 0 &&
+						r.height > 0 &&
+						r.right > box.left + 1 &&
+						r.left < box.right - 1 &&
+						r.bottom > box.top &&
+						r.top < box.bottom,
+				);
+				if (!visible) continue;
+				const match = p.textContent?.match(/Paragraph \d+/)?.[0];
+				if (match) return match;
+			}
+			return null;
+		});
+
+	const anchor = await firstVisibleParagraph();
+	expect(anchor).toMatch(/^Paragraph \d+$/);
+
+	await Promise.all(held.map((release) => release()));
+	await expect
+		.poll(() =>
+			page
+				.locator("[data-reader-track] img")
+				.evaluateAll((imgs) => imgs.every((img) => (img as HTMLImageElement).naturalWidth > 0)),
+		)
+		.toBe(true);
+
+	await expect
+		.poll(async () => Number((await count.textContent())?.split(" /")[0]))
+		.toBeGreaterThan(3);
+	await expect(
+		page.locator("[data-reader-track] p", { hasText: new RegExp(`^${anchor}\\.`) }),
+	).toBeInViewport();
+});
