@@ -10,6 +10,7 @@ import { EMDASH_LOCALE_COOKIE, resolveShelfLocale } from "../../lib/i18n/locale"
 import { getMessages } from "../../lib/i18n/messages";
 import { adminUrls, bookContent, canEdit, canPublish, toShelfBook } from "../../lib/server/books";
 import { getReadingRecord } from "../../lib/server/progress";
+import { bookTitle } from "../../lib/ui/format";
 import { shelfPath } from "../../lib/ui/paths";
 
 const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
@@ -46,7 +47,7 @@ const readHref = book
 	: homeHref;
 ---
 
-<Base title={book ? book.title : m.notFoundTitle} bare locale={locale}>
+<Base title={book ? bookTitle(book.title, locale) : m.notFoundTitle} bare locale={locale}>
 	<BookReader
 		locale={locale}
 		homeHref={homeHref}
@@ -54,7 +55,7 @@ const readHref = book
 			book
 				? {
 						id: book.id,
-						title: book.title,
+						title: bookTitle(book.title, locale),
 						badge: isDraft ? m.draftBadge : undefined,
 						isDraft,
 						editHref,
