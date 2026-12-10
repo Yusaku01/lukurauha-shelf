@@ -168,6 +168,42 @@ describe("lukurauha-shelf plugin", () => {
 		});
 	});
 
+	it("keeps progress when the reader's last free record is taken by the same book", async () => {
+		for (let i = 0; i < MAX_RECORDS_PER_USER - 1; i++) {
+			await storage.progress.put(`user_a:e${i}`, {
+				userId: "user_a",
+				entryId: `e${i}`,
+				progress: null,
+				openedAt: null,
+			});
+		}
+		let releaseProgress = () => {};
+		const progressPaused = new Promise<void>((resolve) => (releaseProgress = resolve));
+		let pauseNext = true;
+		const getVersioned = storage.progress.getVersioned.bind(storage.progress);
+		storage.progress.getVersioned = async (key: string) => {
+			const row = await getVersioned(key);
+			if (!row && pauseNext) {
+				pauseNext = false;
+				await progressPaused;
+			}
+			return row;
+		};
+
+		const saving = callRoute("progress", userA, {
+			id: "last",
+			progress: { ratio: 0.4, updatedAt: "2026-11-29T10:00:00.000Z" },
+		});
+		expect(await callRoute("open", userA, { id: "last" })).toMatchObject({ ok: true });
+		releaseProgress();
+
+		expect(await saving).toMatchObject({ ok: true, record: { progress: { ratio: 0.4 } } });
+		expect(await callRoute("get", userA, { id: "last" })).toMatchObject({
+			ok: true,
+			record: { progress: { ratio: 0.4 } },
+		});
+	});
+
 	it("lists a reader's books most recently opened first", async () => {
 		await callRoute("open", userA, { id: "first" });
 		await new Promise((r) => setTimeout(r, 5));
