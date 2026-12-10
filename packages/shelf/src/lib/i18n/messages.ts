@@ -140,6 +140,7 @@ export interface ShelfMessages {
 		unread: string;
 		finished: string;
 		justNow: string;
+		untitled: string;
 		percent: (value: number) => string;
 	};
 }
@@ -290,6 +291,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			unread: "Unread",
 			finished: "Finished",
 			justNow: "just now",
+			untitled: "Untitled",
 			percent: (value) => `${value}%`,
 		},
 	},
@@ -440,6 +442,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			unread: "未読",
 			finished: "読了",
 			justNow: "たった今",
+			untitled: "無題",
 			percent: (value) => `${value}%`,
 		},
 	},
@@ -590,6 +593,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			unread: "Non lu",
 			finished: "Terminé",
 			justNow: "à l’instant",
+			untitled: "Sans titre",
 			percent: (value) => `${value} %`,
 		},
 	},

@@ -17,6 +17,10 @@ export function progressLabel(
 	return m.percent(p);
 }
 
+export function bookTitle(title: string, locale: ShelfLocale = DEFAULT_LOCALE) {
+	return title.trim() || getMessages(locale).format.untitled;
+}
+
 const rtfByLocale: Record<ShelfLocale, Intl.RelativeTimeFormat> = {
 	en: new Intl.RelativeTimeFormat("en", { numeric: "auto" }),
 	ja: new Intl.RelativeTimeFormat("ja", { numeric: "auto" }),

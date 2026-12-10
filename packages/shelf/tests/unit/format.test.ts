@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { coverFor, coverTitleSize } from "../../src/lib/book/cover.js";
 import { LOCALE_COOKIE, parseShelfLocale, resolveShelfLocale } from "../../src/lib/i18n/locale.js";
-import { progressLabel, relative } from "../../src/lib/ui/format.js";
+import { bookTitle, progressLabel, relative } from "../../src/lib/ui/format.js";
 import { loginUrl, normalizeBasePath, shelfPath } from "../../src/lib/ui/paths.js";
 
 describe("covers", () => {
@@ -96,5 +96,18 @@ describe("paths", () => {
 		expect(shelfPath("/", "/shelf")).toBe("/shelf/");
 		expect(shelfPath("/read/abc/", "/shelf")).toBe("/shelf/read/abc/");
 		expect(loginUrl("/shelf/")).toBe("/_emdash/admin/login?redirect=%2Fshelf%2F");
+	});
+});
+
+describe("book titles", () => {
+	it("keep the stored title", () => {
+		expect(bookTitle("The Time Machine", "ja")).toBe("The Time Machine");
+	});
+
+	it("name an untitled book in the reader's language", () => {
+		expect(bookTitle("", "en")).toBe("Untitled");
+		expect(bookTitle("", "ja")).toBe("無題");
+		expect(bookTitle("", "fr")).toBe("Sans titre");
+		expect(bookTitle("   ", "ja")).toBe("無題");
 	});
 });
