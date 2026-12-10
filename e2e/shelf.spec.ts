@@ -1,3 +1,5 @@
+import { DatabaseSync } from "node:sqlite";
+
 import { expect, type Page, test } from "@playwright/test";
 
 const LONG_BOOK = [
@@ -142,6 +144,85 @@ test("a visitor reads the bundled sample book in the full reader without writing
 	await page.waitForURL((u) => u.pathname === "/");
 	await expect(page.getByText("No books on this shelf yet.")).toBeVisible();
 	await expect(page.locator("a[data-sample-link]")).toContainText("Continue sample (");
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+	test(`opening a page ${reducedMotion === "reduce" ? "skips" : "plays"} the view transition with reduced motion set to ${reducedMotion}`, async ({
+		browser,
+	}) => {
+		const context = await browser.newContext({ reducedMotion });
+		try {
+			const page = await context.newPage();
+			await page.addInitScript(() => {
+				addEventListener("pagereveal", (e) => {
+					document.documentElement.dataset.revealTransition = String(
+						Boolean((e as Event & { viewTransition: unknown }).viewTransition),
+					);
+				});
+			});
+			await page.goto("/");
+			await page.locator("a[data-sample-link]").click();
+			await page.waitForURL((u) => u.pathname === "/sample/");
+			await expect(page.locator("html")).toHaveAttribute(
+				"data-reveal-transition",
+				String(reducedMotion === "no-preference"),
+			);
+		} finally {
+			await context.close();
+		}
+	});
+}
+
+test("Space activates a focused reader control instead of turning the page", async ({ page }) => {
+	await page.goto("/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.locator(".reader-tool").focus();
+	await page.keyboard.press("Space");
+	await expect(page.locator("#reader-settings")).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.locator('#reader-settings button[data-size="1"]').focus();
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("Space");
+	await expect(page.locator("[data-size-value]")).not.toHaveText("100%");
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.keyboard.press("Escape");
+	await expect(page.locator("#reader-settings")).toBeHidden();
+	await page.keyboard.press("ArrowRight");
+	await expect(page.locator("[data-reader-count]")).toContainText("2 /");
+});
+
+test("reading the finished sample again starts from page one", async ({ page }) => {
+	await page.goto("/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await page.keyboard.press("End");
+	const count = page.locator("[data-reader-count]");
+	const total = (await count.textContent())?.split(" / ")[1];
+	await expect(count).toHaveText(`${total} / ${total}`);
+
+	await page.locator(".reader-back").click();
+	await page.waitForURL((u) => u.pathname === "/");
+	const sampleLink = page.locator("a[data-sample-link]");
+	await expect(sampleLink).toContainText("Read sample again");
+	await sampleLink.hover();
+	await page.waitForTimeout(500);
+	await sampleLink.click();
+	await page.waitForURL((u) => u.pathname === "/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+	await expect(page).toHaveURL((u) => u.pathname === "/sample/" && u.search === "");
+
+	await page.reload();
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+
+	await page.goto("/sample/?restart&ref=home");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+	await expect(page).toHaveURL((u) => u.pathname === "/sample/" && u.search === "?ref=home");
 });
 
 test("a writer pastes a text, reads the draft at once, and publishes it to the shelf", async ({
@@ -338,11 +419,93 @@ test("a page turned while offline reaches the reader's other devices once the bo
 test("a writer publishes a draft from the shelf menu", async ({ page }) => {
 	await signIn(page);
 	await expect(page.locator("[data-draft-id]")).toHaveCount(1);
+	const dialogs: string[] = [];
+	page.on("dialog", (dialog) => {
+		dialogs.push(dialog.message());
+		void dialog.dismiss();
+	});
+	const draftStatus = page.locator("[data-draft-status]");
+	await page.route("**/preview-url", (route) => route.fulfill({ status: 500 }));
+	await page.locator("[data-draft-id]").click();
+	await expect(draftStatus).toHaveText("Could not open the draft. Wait a moment and try again.");
+	await expect(draftStatus).toHaveAttribute("data-tone", "error");
+	await page.unroute("**/preview-url");
+	await page.route("**/publish", (route) => route.fulfill({ status: 500 }));
 	await page.locator("[data-draft-id] ~ .shelf-book-meta .shelf-more").click();
+	await page.getByRole("button", { name: "Publish to the shelf" }).click();
+	await expect(draftStatus).toHaveText("Could not publish the book. Wait a moment and try again.");
+	expect(dialogs).toEqual([]);
+	await page.unroute("**/publish");
 	await page.getByRole("button", { name: "Publish to the shelf" }).click();
 	await page.waitForLoadState("load");
 	await expect(page.locator("[data-draft-id]")).toHaveCount(0);
 	await expect(page.locator(".shelf-count").first()).toContainText("2 books");
+});
+
+test("a writer whose session expired keeps the pasted text after signing in again", async ({
+	page,
+}) => {
+	await signIn(page);
+	const text = "# Kept Through Sign-in\n\nThis paste must survive an expired session.";
+	await page.route(
+		"**/_emdash/api/content/books",
+		(route) =>
+			route.request().method() === "POST"
+				? route.fulfill({ status: 401, body: "" })
+				: route.continue(),
+		{ times: 1 },
+	);
+	await page.getByRole("button", { name: "Add book" }).click();
+	await page.getByRole("button", { name: "Paste text to read" }).first().click();
+	await page.locator("dialog[open] [data-receive-text]").fill(text);
+	await page.locator("dialog[open] [data-receive-paste]").click();
+	await page.waitForURL((u) => u.pathname === "/_emdash/admin/login");
+	expect(new URL(page.url()).searchParams.get("redirect")).toBe("/");
+
+	await signIn(page);
+	await expect(page.locator("dialog[open] [data-receive-text]")).toHaveValue(text);
+
+	await page.reload();
+	await expect(page.locator("dialog[open] [data-receive-text]")).toHaveCount(0);
+
+	await page.evaluate(() => {
+		sessionStorage.setItem("lukurauha-shelf:kept-paste:/other/:books", "Other shelf paste");
+	});
+	await page.reload();
+	await expect(page.locator("dialog[open] [data-receive-text]")).toHaveCount(0);
+	const untouchedOtherKey = await page.evaluate(() => {
+		const value = sessionStorage.getItem("lukurauha-shelf:kept-paste:/other/:books");
+		sessionStorage.removeItem("lukurauha-shelf:kept-paste:/other/:books");
+		return value;
+	});
+	expect(untouchedOtherKey).toBe("Other shelf paste");
+
+	await page.evaluate(() => {
+		sessionStorage.setItem = () => {
+			throw new DOMException("Quota exceeded", "QuotaExceededError");
+		};
+	});
+	await page.route(
+		"**/_emdash/api/content/books",
+		(route) =>
+			route.request().method() === "POST"
+				? route.fulfill({ status: 401, body: "" })
+				: route.continue(),
+		{ times: 1 },
+	);
+	await page.getByRole("button", { name: "Add book" }).click();
+	await page.getByRole("button", { name: "Paste text to read" }).first().click();
+	await page.locator("dialog[open] [data-receive-text]").fill(text);
+	await page.locator("dialog[open] [data-receive-paste]").click();
+	await expect(page).toHaveURL((u) => u.pathname === "/");
+	await expect(page.locator("dialog[open] [data-receive-text]")).toHaveValue(text);
+	await expect(page.locator("dialog[open] [data-receive-paste-status]")).toHaveText(
+		"Sign in to add books. Copy your text before leaving this page.",
+	);
+	await expect(page.locator("dialog[open] [data-receive-paste]")).not.toHaveAttribute(
+		"aria-busy",
+		"true",
+	);
 });
 
 test("an admin renames, recounts, and hides the shelf heading from the plugin settings", async ({
@@ -412,4 +575,154 @@ test("an admin renames, recounts, and hides the shelf heading from the plugin se
 			guestPage.getByText("ここに並ぶ本は、だれでもサインインせずに一ページずつめくって読めます。"),
 		).toBeVisible();
 	});
+});
+
+test("a book that fits on one page counts as finished once opened", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await signIn(page);
+
+	const progressPromise = page.waitForResponse(
+		(res) =>
+			res.url().includes("/_emdash/api/plugins/lukurauha-shelf/progress") &&
+			res.request().method() === "POST",
+	);
+	await page.locator("[data-open-add]").click();
+	await pasteBook(page, "# Short Note\n\nA few words that fit on a single page.");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toHaveText("1 / 1");
+	const progress = await progressPromise;
+	expect(progress.ok()).toBe(true);
+	expect(progress.request().postDataJSON().progress.ratio).toBe(1);
+
+	await page.locator(".reader-publish").click();
+	await page.waitForURL((u) => u.pathname.startsWith("/read/") && !u.searchParams.has("_preview"));
+	await page.goto("/");
+	await expect(
+		page.locator(".shelf-book").filter({ hasText: "Short Note" }).locator(".shelf-book-state"),
+	).toHaveText("Finished");
+});
+
+test("a writer retries a failed file import with the same file and cannot start a second import while one is opening", async ({
+	page,
+}) => {
+	await signIn(page);
+	let creates = 0;
+	let release: () => void = () => {};
+	const released = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route("**/_emdash/api/content/books", async (route) => {
+		if (route.request().method() !== "POST") return route.fallback();
+		creates++;
+		if (creates === 1) return route.abort("internetdisconnected");
+		await released;
+		return route.fallback();
+	});
+	const file = {
+		name: "retry-book.md",
+		mimeType: "text/markdown",
+		buffer: Buffer.from("# Retry Book\n\nThe first attempt fails, the second one opens."),
+	};
+
+	await page.locator("[data-open-add]").first().click();
+	const sheet = page.locator("dialog[open]");
+	const input = sheet.locator("[data-receive-file]");
+	await input.setInputFiles(file);
+	await expect(sheet.locator("[data-receive-status]")).toHaveText(
+		"Could not open the book. Wait a moment and try again.",
+	);
+	await expect(input).toHaveValue("");
+	await expect(input).toBeEnabled();
+
+	await input.setInputFiles(file);
+	await expect(sheet.locator("[data-receive-status]")).toHaveText("Opening book…");
+	await expect(input).toBeDisabled();
+	await expect(sheet.locator(".receive-file")).toHaveAttribute("aria-busy", "true");
+	release();
+
+	await page.waitForURL((u) => u.pathname.startsWith("/read/") && u.searchParams.has("_preview"));
+	await expect(page.locator("[data-reader-track] h1")).toHaveText("Retry Book");
+	expect(creates).toBe(2);
+});
+
+test("restoring the shelf from bfcache re-enables file import after a pending navigation", async ({
+	page,
+}) => {
+	await signIn(page);
+	let abortPending = () => {};
+	await page.route("**/_emdash/api/content/books", (route) => {
+		if (route.request().method() !== "POST") return route.fallback();
+		return new Promise<void>((resolve) => {
+			abortPending = () => {
+				void route.abort().catch(() => {});
+				resolve();
+			};
+		});
+	});
+	const file = {
+		name: "bfcache-book.md",
+		mimeType: "text/markdown",
+		buffer: Buffer.from("# Bfcache Book\n\nReturning with Back must reset the file input."),
+	};
+
+	try {
+		await page.locator("[data-open-add]").first().click();
+		const sheet = page.locator("dialog[open]");
+		const input = sheet.locator("[data-receive-file]");
+		await input.setInputFiles(file);
+		await expect(sheet.locator("[data-receive-status]")).toHaveText("Opening book…");
+		await expect(input).toBeDisabled();
+		await expect(sheet.locator(".receive-file")).toHaveAttribute("aria-busy", "true");
+
+		await page.evaluate(() =>
+			window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+		);
+
+		await expect(input).toBeEnabled();
+		await expect(sheet.locator(".receive-file")).not.toHaveAttribute("aria-busy", "true");
+		await expect(sheet.locator("[data-receive-status]")).toHaveText("");
+	} finally {
+		abortPending();
+	}
+});
+
+test("signing out stays on settings with a message when logout fails, and signs out when it succeeds", async ({
+	page,
+}) => {
+	await signIn(page);
+	await page.goto("/settings/");
+	const signOut = page.getByRole("button", { name: "Sign out" });
+
+	await page.route("**/_emdash/api/auth/logout", (route) => route.fulfill({ status: 500 }));
+	await signOut.click();
+	await expect(page.getByRole("status").filter({ hasText: "Could not sign out." })).toHaveText(
+		"Could not sign out. Wait a moment and try again.",
+	);
+	await expect(page).toHaveURL(/\/settings\/$/);
+	await expect(signOut).toBeEnabled();
+	await expect(page.locator("[data-admin-link]")).toBeVisible();
+
+	await page.unroute("**/_emdash/api/auth/logout");
+	await signOut.click();
+	await expect(page.locator("[data-login-link]")).toBeVisible();
+	await expect(signOut).toHaveCount(0);
+});
+
+test("a failed shelf load offers a reload instead of the empty-shelf intro", async ({ page }) => {
+	const db = new DatabaseSync("demos/shelf/e2e-test.db");
+	db.exec(
+		"ALTER TABLE ec_books RENAME TO ec_books_held; CREATE VIEW ec_books AS SELECT *, lukurauha_unavailable() AS unavailable FROM ec_books_held",
+	);
+	try {
+		const response = await page.goto("/");
+		expect(response?.status()).toBe(503);
+		await expect(page.getByRole("alert")).toContainText("Could not load all the books.");
+		await expect(page.getByText("No books on this shelf yet.")).toHaveCount(0);
+	} finally {
+		db.exec("DROP VIEW ec_books; ALTER TABLE ec_books_held RENAME TO ec_books");
+		db.close();
+	}
+	await page.getByRole("alert").getByRole("link", { name: "Reload" }).click();
+	await expect(page.locator(".shelf-book").first()).toBeVisible();
+	await expect(page.getByRole("alert")).toHaveCount(0);
 });

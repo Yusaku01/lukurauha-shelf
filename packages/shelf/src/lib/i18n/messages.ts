@@ -38,6 +38,8 @@ export interface ShelfMessages {
 		draftOpenError: string;
 		publishBook: string;
 		publishError: string;
+		loadError: string;
+		reload: string;
 	};
 	addSheet: {
 		title: string;
@@ -63,6 +65,7 @@ export interface ShelfMessages {
 		errEmptyFile: string;
 		errPasteTooLarge: string;
 		errGenericOpen: string;
+		errSignInKeep: string;
 	};
 	sampleBook: {
 		figureAriaLabel: string;
@@ -115,6 +118,7 @@ export interface ShelfMessages {
 		manageBooks: string;
 		openAdmin: string;
 		signOut: string;
+		signOutError: string;
 		signedOutCopy: string;
 		signIn: string;
 		themeSectionHeading: string;
@@ -140,6 +144,7 @@ export interface ShelfMessages {
 		unread: string;
 		finished: string;
 		justNow: string;
+		untitled: string;
 		percent: (value: number) => string;
 	};
 }
@@ -185,6 +190,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			draftOpenError: "Could not open the draft. Wait a moment and try again.",
 			publishBook: "Publish to the shelf",
 			publishError: "Could not publish the book. Wait a moment and try again.",
+			loadError: "Could not load all the books. Wait a moment and reload.",
+			reload: "Reload",
 		},
 		addSheet: {
 			title: "Add book",
@@ -211,6 +218,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			errEmptyFile: "This file is empty.",
 			errPasteTooLarge: "Paste text up to 900 KB.",
 			errGenericOpen: "Could not open the book. Please try again.",
+			errSignInKeep: "Sign in to add books. Copy your text before leaving this page.",
 		},
 		sampleBook: {
 			figureAriaLabel: "Sample book",
@@ -264,6 +272,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			manageBooks: "Manage books in EmDash",
 			openAdmin: "Open EmDash",
 			signOut: "Sign out",
+			signOutError: "Could not sign out. Wait a moment and try again.",
 			signedOutCopy: "Sign in to pick up where you left off on another device.",
 			signIn: "Sign in",
 			themeSectionHeading: "Site theme",
@@ -290,6 +299,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			unread: "Unread",
 			finished: "Finished",
 			justNow: "just now",
+			untitled: "Untitled",
 			percent: (value) => `${value}%`,
 		},
 	},
@@ -334,6 +344,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			draftOpenError: "下書きを開けませんでした。少し待ってから、もう一度試してください。",
 			publishBook: "本棚に公開する",
 			publishError: "公開できませんでした。少し待ってから、もう一度試してください。",
+			loadError: "本を読み込めませんでした。少し待ってから、もう一度読み込んでください。",
+			reload: "再読み込み",
 		},
 		addSheet: {
 			title: "本を追加",
@@ -361,6 +373,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			errEmptyFile: "中身が空のファイルです。",
 			errPasteTooLarge: "900 KB までの文章を貼り付けてください。",
 			errGenericOpen: "本を開けませんでした。もう一度選んでください。",
+			errSignInKeep:
+				"本を追加するにはサインインが必要です。ページを離れる前に文章をコピーしてください。",
 		},
 		sampleBook: {
 			figureAriaLabel: "見本の本",
@@ -414,6 +428,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			manageBooks: "EmDash で本を管理",
 			openAdmin: "EmDash を開く",
 			signOut: "サインアウト",
+			signOutError: "サインアウトできませんでした。少し待ってから、もう一度試してください。",
 			signedOutCopy: "サインインすると、別の端末でも続きから読めます。",
 			signIn: "サインイン",
 			themeSectionHeading: "サイトのテーマ",
@@ -440,6 +455,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			unread: "未読",
 			finished: "読了",
 			justNow: "たった今",
+			untitled: "無題",
 			percent: (value) => `${value}%`,
 		},
 	},
@@ -484,6 +500,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			draftOpenError: "Impossible d’ouvrir le brouillon. Attendez un instant, puis réessayez.",
 			publishBook: "Publier sur l’étagère",
 			publishError: "Impossible de publier le livre. Attendez un instant, puis réessayez.",
+			loadError: "Impossible de charger tous les livres. Attendez un instant, puis rechargez.",
+			reload: "Recharger",
 		},
 		addSheet: {
 			title: "Ajouter un livre",
@@ -511,6 +529,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			errEmptyFile: "Ce fichier est vide.",
 			errPasteTooLarge: "Collez un texte de 900 Ko au plus.",
 			errGenericOpen: "Impossible d’ouvrir le livre. Réessayez.",
+			errSignInKeep:
+				"Connectez-vous pour ajouter des livres. Copiez votre texte avant de quitter cette page.",
 		},
 		sampleBook: {
 			figureAriaLabel: "Livre d’exemple",
@@ -564,6 +584,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			manageBooks: "Gérer les livres dans EmDash",
 			openAdmin: "Ouvrir EmDash",
 			signOut: "Se déconnecter",
+			signOutError: "Impossible de se déconnecter. Attendez un instant, puis réessayez.",
 			signedOutCopy: "Connectez-vous pour reprendre votre lecture sur un autre appareil.",
 			signIn: "Se connecter",
 			themeSectionHeading: "Thème du site",
@@ -590,6 +611,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			unread: "Non lu",
 			finished: "Terminé",
 			justNow: "à l’instant",
+			untitled: "Sans titre",
 			percent: (value) => `${value} %`,
 		},
 	},

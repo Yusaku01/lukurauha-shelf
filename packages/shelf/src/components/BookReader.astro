@@ -23,6 +23,7 @@ interface Props {
 	homeHref: string;
 	book: BookReaderBook | null;
 	syncProgress?: boolean;
+	restart?: boolean;
 	initialRatio?: number;
 	initialUpdated?: string;
 	viewTransitionId?: string;
@@ -33,6 +34,7 @@ const {
 	homeHref,
 	book,
 	syncProgress = false,
+	restart = false,
 	initialRatio = 0,
 	initialUpdated = "",
 	viewTransitionId,
@@ -58,6 +60,7 @@ const SKELETON = [
 	data-initial-ratio={String(initialRatio)}
 	data-initial-updated={initialUpdated}
 	data-restore={initialRatio > 0 ? "" : undefined}
+	data-restart={restart ? "" : undefined}
 >
 	<script is:inline>
 		(() => {
@@ -66,7 +69,8 @@ const SKELETON = [
 				const saved = JSON.parse(
 					localStorage.getItem("lukurauha-progress:" + reader.dataset.bookId) ?? "null",
 				);
-				if ((saved && saved.ratio > 0) || localStorage.getItem("lukurauha:reader")) {
+				const resumes = saved && saved.ratio > 0 && !("restart" in reader.dataset);
+				if (resumes || localStorage.getItem("lukurauha:reader")) {
 					reader.dataset.restore = "";
 				}
 			} catch {}
@@ -271,7 +275,13 @@ const SKELETON = [
 	import type { Progress } from "../lib/book/types";
 	import { bindPagerInput, Pager } from "../lib/reader/pager";
 	import { publishDraft } from "../lib/ui/drafts";
-	import { readLocalProgress, saveLocalProgress } from "../lib/ui/local-progress";
+	import {
+		clearLocalProgress,
+		readLocalProgress,
+		saveLocalProgress,
+	} from "../lib/ui/local-progress";
+
+	const readRatio = ({ pages, ratio }: { pages: number; ratio: number }) => (pages > 1 ? ratio : 1);
 
 	const publishButton = document.querySelector<HTMLButtonElement>("[data-publish]");
 	publishButton?.addEventListener("click", async () => {
@@ -359,7 +369,8 @@ const SKELETON = [
 		applyPrefs();
 
 		const syncProgress = reader.dataset.syncProgress === "true";
-		const localProgress = readLocalProgress(bookId);
+		const restart = reader.dataset.restart !== undefined;
+		const localProgress = restart ? null : readLocalProgress(bookId);
 		const serverUpdated = reader.dataset.initialUpdated ?? "";
 		const unsyncedProgress =
 			localProgress && localProgress.updatedAt > serverUpdated ? localProgress : null;
@@ -400,6 +411,17 @@ const SKELETON = [
 			}
 		}
 
+		const recordProgress = (ratio: number) => {
+			lastRatio = ratio;
+			const nextProgress = { ratio, updatedAt: new Date().toISOString() };
+			pending = nextProgress;
+			clearTimeout(saveTimer);
+			saveTimer = window.setTimeout(() => {
+				pending = null;
+				sendProgress(nextProgress);
+			}, 1200);
+		};
+
 		const turnPrev = document.querySelector<HTMLButtonElement>('[data-turn="prev"]');
 		const turnNext = document.querySelector<HTMLButtonElement>('[data-turn="next"]');
 		const pager = new Pager(viewport, track, {
@@ -411,16 +433,10 @@ const SKELETON = [
 				if (turnNext) turnNext.disabled = page >= pages - 1;
 				reader.toggleAttribute("data-first-page", page === 0);
 				if (settled && page > 0) reader.dataset.turned = "true";
-				meter.style.setProperty("--value", String(pages > 1 ? ratio : 1));
-				if (!settled || Math.abs(ratio - lastRatio) < 1e-6) return;
-				lastRatio = ratio;
-				const nextProgress = { ratio, updatedAt: new Date().toISOString() };
-				pending = nextProgress;
-				clearTimeout(saveTimer);
-				saveTimer = window.setTimeout(() => {
-					pending = null;
-					sendProgress(nextProgress);
-				}, 1200);
+				const read = readRatio({ pages, ratio });
+				meter.style.setProperty("--value", String(read));
+				if (!settled || Math.abs(read - lastRatio) < 1e-6) return;
+				recordProgress(read);
 			},
 		});
 
@@ -446,8 +462,22 @@ const SKELETON = [
 		};
 		await settleFonts();
 		pager.layout(initialRatio);
-		lastRatio = pager.ratio;
+		lastRatio = readRatio(pager.state);
 		settled = true;
+		const finishOpening = () => {
+			if (restart) {
+				clearLocalProgress(bookId);
+				const url = new URL(location.href);
+				url.searchParams.delete("restart");
+				history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+			}
+			if (pager.state.pages === 1 && initialRatio < 1) recordProgress(1);
+		};
+		if (restart && (document as Document & { prerendering?: boolean }).prerendering) {
+			document.addEventListener("prerenderingchange", finishOpening, { once: true });
+		} else {
+			finishOpening();
+		}
 		reader.dataset.state = "ready";
 		document.fonts.addEventListener("loadingdone", () => pager.reflow());
 

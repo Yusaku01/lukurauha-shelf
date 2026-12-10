@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bookContent } from "../../src/lib/server/books.js";
+import { bookContent, toShelfBook } from "../../src/lib/server/books.js";
 
 const config = { collection: "books", fields: { title: "title", content: "content" } };
 
@@ -13,5 +13,14 @@ describe("bookContent", () => {
 		const content = bookContent(entry, config);
 		expect(content).toEqual(blocks);
 		expect(Object.getOwnPropertySymbols(content)).toEqual([]);
+	});
+});
+
+describe("toShelfBook", () => {
+	it("keeps a missing title empty so each locale can name it", () => {
+		const entry = { id: "e1", data: { title: "  " } } as unknown as Parameters<
+			typeof toShelfBook
+		>[0];
+		expect(toShelfBook(entry, config).title).toBe("");
 	});
 });
