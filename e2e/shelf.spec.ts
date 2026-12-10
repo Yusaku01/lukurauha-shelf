@@ -1,3 +1,5 @@
+import { DatabaseSync } from "node:sqlite";
+
 import { expect, type Page, test } from "@playwright/test";
 
 const LONG_BOOK = [
@@ -660,4 +662,23 @@ test("signing out stays on settings with a message when logout fails, and signs 
 	await signOut.click();
 	await expect(page.locator("[data-login-link]")).toBeVisible();
 	await expect(signOut).toHaveCount(0);
+});
+
+test("a failed shelf load offers a reload instead of the empty-shelf intro", async ({ page }) => {
+	const db = new DatabaseSync("demos/shelf/e2e-test.db");
+	db.exec(
+		"ALTER TABLE ec_books RENAME TO ec_books_held; CREATE VIEW ec_books AS SELECT *, lukurauha_unavailable() AS unavailable FROM ec_books_held",
+	);
+	try {
+		const response = await page.goto("/");
+		expect(response?.status()).toBe(503);
+		await expect(page.getByRole("alert")).toContainText("Could not load all the books.");
+		await expect(page.getByText("No books on this shelf yet.")).toHaveCount(0);
+	} finally {
+		db.exec("DROP VIEW ec_books; ALTER TABLE ec_books_held RENAME TO ec_books");
+		db.close();
+	}
+	await page.getByRole("alert").getByRole("link", { name: "Reload" }).click();
+	await expect(page.locator(".shelf-book").first()).toBeVisible();
+	await expect(page.getByRole("alert")).toHaveCount(0);
 });
