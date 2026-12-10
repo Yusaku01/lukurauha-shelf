@@ -144,6 +144,33 @@ test("a visitor reads the bundled sample book in the full reader without writing
 	await expect(page.locator("a[data-sample-link]")).toContainText("Continue sample (");
 });
 
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+	test(`opening a page ${reducedMotion === "reduce" ? "skips" : "plays"} the view transition with reduced motion set to ${reducedMotion}`, async ({
+		browser,
+	}) => {
+		const context = await browser.newContext({ reducedMotion });
+		try {
+			const page = await context.newPage();
+			await page.addInitScript(() => {
+				addEventListener("pagereveal", (e) => {
+					document.documentElement.dataset.revealTransition = String(
+						Boolean((e as Event & { viewTransition: unknown }).viewTransition),
+					);
+				});
+			});
+			await page.goto("/");
+			await page.locator("a[data-sample-link]").click();
+			await page.waitForURL((u) => u.pathname === "/sample/");
+			await expect(page.locator("html")).toHaveAttribute(
+				"data-reveal-transition",
+				String(reducedMotion === "no-preference"),
+			);
+		} finally {
+			await context.close();
+		}
+	});
+}
+
 test("Space activates a focused reader control instead of turning the page", async ({ page }) => {
 	await page.goto("/sample/");
 	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
