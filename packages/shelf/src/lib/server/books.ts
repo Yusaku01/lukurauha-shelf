@@ -2,7 +2,7 @@ import { getEmDashCollection, type ContentEntry, type PortableTextBlock } from "
 
 export interface BooksSource {
 	collection: string;
-	fields: { title: string; content: string };
+	fields: { title: string; content: string; author?: string; cover?: string };
 }
 
 const ROLE = {
@@ -25,6 +25,8 @@ export interface ShelfBook {
 	status: string;
 	authorId: string | null;
 	createdAt: Date | null;
+	author: string | null;
+	cover: unknown;
 }
 
 type EntryData = Record<string, unknown>;
@@ -73,6 +75,8 @@ export function toShelfBook(entry: ContentEntry<EntryData>, config: BooksSource)
 		status: str(data.status) || "published",
 		authorId: str(data.authorId) || null,
 		createdAt: date(data.createdAt),
+		author: (config.fields.author && str(data[config.fields.author]).trim()) || null,
+		cover: (config.fields.cover && data[config.fields.cover]) || null,
 	} satisfies ShelfBook;
 }
 

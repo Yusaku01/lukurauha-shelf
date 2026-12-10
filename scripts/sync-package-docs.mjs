@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
-const docsSourceDir = path.join(root, "docs/src/content/docs/docs");
+const docsSourceDir = path.join(root, "sites/docs/src/content/docs/docs");
 const packageDocsDir = path.join(root, "packages/shelf/docs");
 
 const USER_DOC_FILES = [

@@ -56,6 +56,52 @@ test("an empty public shelf invites guests to sign in", async ({ page }) => {
 	await expect(page.locator("[data-receive]")).toHaveCount(0);
 });
 
+for (const { locale, width, headingLines } of [
+	{ locale: "en", width: 390, headingLines: 2 },
+	{ locale: "en", width: 375, headingLines: 2 },
+	{ locale: "ja", width: 390, headingLines: 2 },
+	{ locale: "ja", width: 375, headingLines: 2 },
+	{ locale: "ja", width: 320, headingLines: 3 },
+]) {
+	test(`the empty shelf heading and lede fit a ${width}px screen in ${locale}`, async ({
+		page,
+		baseURL,
+	}) => {
+		await page.context().addCookies([{ name: "lukurauha-locale", value: locale, url: baseURL! }]);
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto("/");
+		await expect(page.locator("html")).toHaveAttribute("lang", locale);
+
+		const heading = page.locator(".intro h1");
+		const lede = page.locator(".intro .lede");
+		await expect(heading).toBeVisible();
+		await expect(lede).toBeVisible();
+
+		const layout = await page.evaluate(() => {
+			const h1 = document.querySelector<HTMLElement>(".intro h1")!;
+			const ledeEl = document.querySelector<HTMLElement>(".intro .lede")!;
+			const lineHeight = parseFloat(getComputedStyle(h1).lineHeight);
+			const fits = (el: HTMLElement) => {
+				const rect = el.getBoundingClientRect();
+				return rect.left >= 0 && rect.right <= document.documentElement.clientWidth + 0.5;
+			};
+			return {
+				pageScrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+				headingFits: fits(h1) && h1.scrollWidth <= h1.clientWidth,
+				ledeFits: fits(ledeEl) && ledeEl.scrollWidth <= ledeEl.clientWidth,
+				headingLines: Math.round(h1.getBoundingClientRect().height / lineHeight),
+			};
+		});
+
+		expect(layout).toEqual({
+			pageScrolls: false,
+			headingFits: true,
+			ledeFits: true,
+			headingLines,
+		});
+	});
+}
+
 test("a visitor reads the bundled sample book in the full reader without writing to EmDash", async ({
 	page,
 }) => {
@@ -253,4 +299,73 @@ test("a writer publishes a draft from the shelf menu", async ({ page }) => {
 	await page.waitForLoadState("load");
 	await expect(page.locator("[data-draft-id]")).toHaveCount(0);
 	await expect(page.locator(".shelf-count").first()).toContainText("2 books");
+});
+
+test("an admin renames, recounts, and hides the shelf heading from the plugin settings", async ({
+	page,
+	browser,
+	baseURL,
+}) => {
+	await signIn(page);
+	const saveSettings = async (values: Record<string, unknown>) => {
+		const res = await page.request.put("/_emdash/api/admin/plugins/lukurauha-shelf/settings", {
+			headers: { "X-EmDash-Request": "1" },
+			data: { values },
+		});
+		expect(res.ok()).toBe(true);
+	};
+	const guestShelf = async (run: (guestPage: Page) => Promise<void>) => {
+		const guest = await browser.newContext();
+		try {
+			await guest.addCookies([{ name: "lukurauha-locale", value: "ja", url: baseURL! }]);
+			const guestPage = await guest.newPage();
+			await guestPage.goto("/");
+			await expect(guestPage.locator("html")).toHaveAttribute("lang", "ja");
+			await run(guestPage);
+		} finally {
+			await guest.close();
+		}
+	};
+
+	try {
+		await saveSettings({
+			shelfHeadingJa: "ブログ",
+			guestLedeJa: "Shelf の更新や設計の背景を書いています。",
+			bookCountJa: "{count}記事",
+		});
+		await guestShelf(async (guestPage) => {
+			await expect(guestPage.getByRole("heading", { level: 2, name: /ブログ/ })).toBeVisible();
+			await expect(guestPage.locator(".shelf-count")).toHaveText("2記事");
+			await expect(guestPage.getByText("Shelf の更新や設計の背景を書いています。")).toBeVisible();
+		});
+
+		await saveSettings({ showBookCount: false });
+		await guestShelf(async (guestPage) => {
+			await expect(guestPage.getByRole("heading", { level: 2, name: "ブログ" })).toBeVisible();
+			await expect(guestPage.locator(".shelf-count")).toHaveCount(0);
+		});
+
+		await saveSettings({ showShelfHeader: false });
+		await guestShelf(async (guestPage) => {
+			await expect(guestPage.getByRole("heading", { level: 2 })).toHaveCount(0);
+			await expect(guestPage.getByText("Shelf の更新や設計の背景を書いています。")).toHaveCount(0);
+			await expect(guestPage.getByRole("region", { name: "ブログ" })).toBeVisible();
+			await expect(guestPage.locator(".shelf-book")).toHaveCount(2);
+		});
+	} finally {
+		await saveSettings({
+			showShelfHeader: true,
+			showBookCount: true,
+			shelfHeadingJa: "",
+			guestLedeJa: "",
+			bookCountJa: "",
+		});
+	}
+
+	await guestShelf(async (guestPage) => {
+		await expect(guestPage.locator(".shelf-count")).toHaveText("2冊");
+		await expect(
+			guestPage.getByText("ここに並ぶ本は、だれでもサインインせずに一ページずつめくって読めます。"),
+		).toBeVisible();
+	});
 });

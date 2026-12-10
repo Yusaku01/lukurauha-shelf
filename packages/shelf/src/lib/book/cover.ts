@@ -40,3 +40,18 @@ export function coverTitleSize(title: string): number {
 export function coverFor(id: string) {
 	return { cloth: CLOTHS[hash(id) % CLOTHS.length] };
 }
+
+const WIDEST_COVER = { width: 180, height: 270 };
+
+export function coverImageSize(image: unknown): { width: number; height: number } | undefined {
+	if (typeof image !== "object" || image === null) return undefined;
+	const { width, height } = image as { width?: unknown; height?: unknown };
+	if (typeof width !== "number" || typeof height !== "number") return undefined;
+	if (!(width > 0 && height > 0)) return undefined;
+	const scale = Math.min(1, Math.max(WIDEST_COVER.width / width, WIDEST_COVER.height / height));
+	return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
+
+export function clothCoverAuthor(author: string | null | undefined, image: unknown): string | null {
+	return author && !image ? author : null;
+}

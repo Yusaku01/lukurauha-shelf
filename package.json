@@ -28,7 +28,9 @@
 		"start": "pnpm --filter @lukurauha/shelf-demo start",
 		"docs:dev": "pnpm --filter @lukurauha/docs dev",
 		"docs:build": "pnpm --filter @lukurauha/docs build",
-		"docs:deploy": "pnpm docs:build && cd docs && pnpm dlx wrangler@4.166.0 deploy",
+		"blog:dev": "pnpm --filter @lukurauha/blog dev",
+		"blog:build": "pnpm --filter @lukurauha/blog build",
+		"docs:deploy": "pnpm docs:build && cd sites/docs && pnpm dlx wrangler@4.166.0 deploy",
 		"sync:docs": "node scripts/sync-package-docs.mjs",
 		"check": "pnpm -r --if-present check",
 		"test": "pnpm -r --if-present test",
@@ -50,6 +52,7 @@
 	"devDependencies": {
 		"@astrojs/compiler-rs": "0.5.3",
 		"@changesets/cli": "3.1.0",
+		"@changesets/get-github-info": "1.0.1",
 		"@e18e/eslint-plugin": "0.8.1",
 		"@playwright/test": "1.65.1",
 		"knip": "6.49.0",

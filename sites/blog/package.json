@@ -1,0 +1,43 @@
+{
+	"name": "@lukurauha/blog",
+	"private": true,
+	"type": "module",
+	"description": "shelf.lukurauha.me/blog — the lukurauha shelf blog, running on lukurauha shelf.",
+	"license": "MIT",
+	"author": {
+		"name": "Yusaku Nagatani",
+		"url": "https://github.com/Yusaku01"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"emdash": {
+		"seed": "seed/seed.json"
+	},
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build",
+		"preview": "wrangler dev",
+		"check": "astro check",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@astrojs/cloudflare": "14.4.10",
+		"@astrojs/react": "7.1.9",
+		"@emdash-cms/cloudflare": "1.6.0",
+		"@lukurauha/shelf": "workspace:*",
+		"astro": "7.4.13",
+		"emdash": "1.6.0",
+		"kysely": "0.29.9",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@astrojs/check": "0.9.12",
+		"@cloudflare/workers-types": "5.20261205.1",
+		"@types/node": "24.19.4",
+		"typescript": "6.0.3",
+		"vitest": "5.1.2",
+		"wrangler": "4.171.1"
+	}
+}

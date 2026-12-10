@@ -1,5 +1,25 @@
 # @lukurauha/shelf
 
+## 0.6.0
+
+### Minor Changes
+
+- Adds optional authors and images on covers. Set `fields.author` to a `string` field or `fields.cover` to an `image` field of your books collection to show them; covers stay as they are otherwise. ([#43](https://github.com/Yusaku01/lukurauha-shelf/pull/43)) Thanks [@DavidPivert](https://github.com/DavidPivert)!
+- Adds French as a UI language. Readers can choose it from the header or `/settings/`, and you can make it the default with `lukurauhaShelf({ defaultLocale: "fr" })`. English stays the default. The header button that switched between English and Japanese is now a menu of the available languages.
+
+  New projects also include French **About** and **Data handling** pages and `"fr"` in their Astro `locales`. On an existing site, add `"fr"` to `i18n.locales` in `astro.config.mjs` before writing French versions of those pages in EmDash; until then, French readers see them in the default language.
+
+  ([#42](https://github.com/Yusaku01/lukurauha-shelf/pull/42)) Thanks [@DavidPivert](https://github.com/DavidPivert)!
+
+### Patch Changes
+
+- Announces the author shown on a cloth cover as the book link's description for screen reader users, on the shelf, under **Continue reading**, and under **Your drafts**. ([#50](https://github.com/Yusaku01/lukurauha-shelf/pull/50)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes long words in cover titles being split across two lines (for example "Metamorphosi" / "s"). The title now shrinks so the word stays whole. ([#42](https://github.com/Yusaku01/lukurauha-shelf/pull/42)) Thanks [@DavidPivert](https://github.com/DavidPivert)!
+- Fixes the empty shelf's heading and introduction being cut off on narrow phone screens. A heading line that is too wide for the screen now wraps instead of running off the edge. ([#44](https://github.com/Yusaku01/lukurauha-shelf/pull/44)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes books written in English, French, and other languages that separate words with spaces being justified by stretching the gaps between letters. Lines are now justified between words, and aligned to the start on narrow screens. Japanese books keep their spacing. ([#42](https://github.com/Yusaku01/lukurauha-shelf/pull/42)) Thanks [@DavidPivert](https://github.com/DavidPivert)!
+- Fixes volumes of the same work looking alike on small screens: the shelf now shows up to four lines of a book title. ([#43](https://github.com/Yusaku01/lukurauha-shelf/pull/43)) Thanks [@DavidPivert](https://github.com/DavidPivert)!
+- Removes the trailing Japanese period from the home page headline in the Japanese UI. ([#46](https://github.com/Yusaku01/lukurauha-shelf/pull/46)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+
 ## 0.5.0
 
 ### Minor Changes

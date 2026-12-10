@@ -27,9 +27,13 @@
 			"project": ["src/**/*.{ts,astro}"],
 			"entry": ["src/live.config.ts"]
 		},
-		"docs": {
+		"sites/docs": {
 			"project": ["src/**/*.{ts,astro,mdx}"],
 			"entry": ["src/pages/**/*.{astro,ts}", "src/route-middleware.ts"]
+		},
+		"sites/blog": {
+			"project": ["src/**/*.{ts,astro}"],
+			"entry": ["src/live.config.ts"]
 		}
 	}
 }

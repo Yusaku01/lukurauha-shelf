@@ -5,10 +5,12 @@ import BookCover from "../components/BookCover.astro";
 import Receive from "../components/Receive.astro";
 import SampleBook from "../components/SampleBook.astro";
 import Base from "../layouts/Base.astro";
+import { clothCoverAuthor } from "../lib/book/cover";
 import { resolveShelfLocale } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
 import { adminUrls, canEdit, canPublish, canWrite, listShelfBooks } from "../lib/server/books";
 import { listReadingRecords } from "../lib/server/progress";
+import { readShelfCopy } from "../lib/server/shelf-copy";
 import { progressLabel, relative } from "../lib/ui/format";
 import { loginUrl, shelfPath } from "../lib/ui/paths";
 
@@ -17,6 +19,7 @@ import "../styles/shelf.css";
 
 const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
 const m = getMessages(locale).home;
+const copy = await readShelfCopy(locale, m);
 const user = Astro.locals.user;
 const writer = canWrite(user);
 const admin = adminUrls(config);
@@ -48,6 +51,10 @@ const currentReadLabel =
 
 const readHref = (slug: string) => shelfPath(`/read/${encodeURIComponent(slug)}/`, config.basePath);
 const homeHref = shelfPath("/", config.basePath);
+const authorDescriptionId = (
+	place: "continue" | "shelf" | "draft",
+	book: { id: string; author: string | null; cover: unknown },
+) => (clothCoverAuthor(book.author, book.cover) ? `${place}-author-${book.id}` : undefined);
 ---
 
 <Base showAddAction={writer && hasBooks} locale={locale}>
@@ -83,11 +90,24 @@ const homeHref = shelfPath("/", config.basePath);
 			</section>
 		) : (
 			<div class="wrap library">
-				<h1 class="visually-hidden">{m.shelfHeading}</h1>
+				<h1 class="visually-hidden">{copy.shelfHeading}</h1>
 				{current && (
 					<section class="shelf-section" aria-label={m.continueSectionAriaLabel}>
-						<a class="continue" href={readHref(current.slug)} data-book-link={current.id}>
-							<BookCover id={current.id} title={current.title} size="l" progress={currentRatio} />
+						<a
+							class="continue"
+							href={readHref(current.slug)}
+							data-book-link={current.id}
+							aria-describedby={authorDescriptionId("continue", current)}
+						>
+							<BookCover
+								id={current.id}
+								title={current.title}
+								author={current.author}
+								authorDescriptionId={authorDescriptionId("continue", current)}
+								image={current.cover}
+								size="l"
+								progress={currentRatio}
+							/>
 							<div class="continue-body">
 								<span class="continue-title">{current.title}</span>
 								<span class="continue-meta">
@@ -101,14 +121,21 @@ const homeHref = shelfPath("/", config.basePath);
 					</section>
 				)}
 				{books.length > 0 && (
-					<section class="shelf-section">
-						<div class="shelf-head">
-							<h2 class="shelf-heading">
-								{m.shelfHeading}
-								<span class="shelf-count">{m.bookCount(books.length)}</span>
-							</h2>
-							{!user && <p class="shelf-lede">{m.guestLede}</p>}
-						</div>
+					<section
+						class="shelf-section"
+						aria-label={copy.showHeader ? undefined : copy.shelfHeading}
+					>
+						{copy.showHeader && (
+							<div class="shelf-head">
+								<h2 class="shelf-heading">
+									{copy.shelfHeading}
+									{copy.showCount && (
+										<span class="shelf-count">{copy.bookCount(books.length)}</span>
+									)}
+								</h2>
+								{!user && <p class="shelf-lede">{copy.guestLede}</p>}
+							</div>
+						)}
 						<ul class="shelf">
 							{books.map((book) => {
 								const progress = records.get(book.id)?.progress ?? null;
@@ -119,9 +146,21 @@ const homeHref = shelfPath("/", config.basePath);
 										data-progress-id={book.id}
 										data-progress-updated={progress?.updatedAt ?? ""}
 									>
-										<a class="shelf-book-link" href={readHref(book.slug)} data-book-link={book.id}>
+										<a
+											class="shelf-book-link"
+											href={readHref(book.slug)}
+											data-book-link={book.id}
+											aria-describedby={authorDescriptionId("shelf", book)}
+										>
 											<span class="shelf-slot">
-												<BookCover id={book.id} title={book.title} progress={ratio} />
+												<BookCover
+													id={book.id}
+													title={book.title}
+													author={book.author}
+													authorDescriptionId={authorDescriptionId("shelf", book)}
+													image={book.cover}
+													progress={ratio}
+												/>
 											</span>
 											<span class="shelf-book-title">{book.title}</span>
 										</a>
@@ -156,7 +195,7 @@ const homeHref = shelfPath("/", config.basePath);
 						<div class="shelf-head">
 							<h2 class="shelf-heading">
 								{m.draftsHeading}
-								<span class="shelf-count">{m.bookCount(drafts.length)}</span>
+								{copy.showCount && <span class="shelf-count">{copy.bookCount(drafts.length)}</span>}
 							</h2>
 						</div>
 						<ul class="shelf">
@@ -167,9 +206,17 @@ const homeHref = shelfPath("/", config.basePath);
 										href={admin.edit(book.id)}
 										data-draft-id={book.id}
 										data-collection={config.collection}
+										aria-describedby={authorDescriptionId("draft", book)}
 									>
 										<span class="shelf-slot">
-											<BookCover id={book.id} title={book.title} progress={null} />
+											<BookCover
+												id={book.id}
+												title={book.title}
+												author={book.author}
+												authorDescriptionId={authorDescriptionId("draft", book)}
+												image={book.cover}
+												progress={null}
+											/>
 										</span>
 										<span class="shelf-book-title">{book.title}</span>
 									</a>
@@ -285,7 +332,8 @@ const homeHref = shelfPath("/", config.basePath);
 	.intro-copy {
 		display: grid;
 		gap: 1.5rem;
-		max-width: 34rem;
+		min-width: 0;
+		max-width: min(34rem, 100%);
 	}
 	.intro-editor {
 		justify-self: start;
@@ -308,7 +356,9 @@ const homeHref = shelfPath("/", config.basePath);
 	}
 	h1 span {
 		display: inline-block;
-		white-space: nowrap;
+		max-width: 100%;
+		word-break: auto-phrase;
+		overflow-wrap: break-word;
 	}
 	.lede {
 		font-size: var(--step-1);

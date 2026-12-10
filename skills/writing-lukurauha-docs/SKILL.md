@@ -16,7 +16,7 @@ EmDash の `writing-emdash-docs` を、このリポジトリと日本語向け�
 2. [references/style-ja.md](references/style-ja.md)（文体の決まり）。公開するドキュメントを書くときは全部読む。
 3. [references/docs-practice.md](references/docs-practice.md)：ページを新しく作る、構成を変える、手順を書くときに読む。
 4. [references/anti-slop-ja.md](references/anti-slop-ja.md)：文章の多い書き直しや、「AIっぽさ」を抜く作業のときに読む。小さな事実の修正なら読まなくてよい。
-5. 同じ種類の近くのページ（`docs/src/content/docs/docs/`）。frontmatter、見出しの立て方、言葉づかいを合わせる。
+5. 同じ種類の近くのページ（`sites/docs/src/content/docs/docs/`）。frontmatter、見出しの立て方、言葉づかいを合わせる。
 6. 書く内容を裏付けるコード。記憶で書かない。下の「確かめる場所」を使う。
 
 ## 確かめる場所

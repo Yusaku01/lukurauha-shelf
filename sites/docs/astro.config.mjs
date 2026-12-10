@@ -56,7 +56,7 @@ export default defineConfig({
 			logo: { light: "./src/logo-light.svg", dark: "./src/logo-dark.svg", replacesTitle: true },
 			favicon: "/favicon.svg",
 			social: [{ icon: "github", label: "GitHub", href: REPO }],
-			editLink: { baseUrl: `${REPO}/edit/main/docs/` },
+			editLink: { baseUrl: `${REPO}/edit/main/sites/docs/` },
 			customCss: ["./src/styles/brand.css"],
 			components: {
 				Head: "./src/components/Head.astro",

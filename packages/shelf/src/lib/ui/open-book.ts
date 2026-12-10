@@ -112,7 +112,7 @@ function openBookAnimated(link: HTMLAnchorElement, cover: HTMLElement) {
 	const root = getComputedStyle(document.documentElement);
 	const surface = root.getPropertyValue("--surface").trim() || PAPER;
 	const cloth = getComputedStyle(cover).backgroundColor;
-	const title = cover.textContent?.trim() ?? "";
+	const title = cover.querySelector(".cover-title")?.textContent?.trim() ?? "";
 
 	const overlay = box({
 		position: "fixed",
