@@ -172,7 +172,8 @@ export function bindPagerInput(
 	const onKey = (e: KeyboardEvent) => {
 		if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
 		const t = e.target as HTMLElement | null;
-		if (t?.closest("input, textarea, select, [contenteditable], dialog")) return;
+		if (t?.closest("input, textarea, select, [contenteditable], dialog, [popover]")) return;
+		if (e.key === " " && t?.closest("a[href], button, summary")) return;
 		if (["ArrowRight", "PageDown", " ", "j"].includes(e.key) && !(e.key === " " && e.shiftKey)) {
 			e.preventDefault();
 			pager.next();
