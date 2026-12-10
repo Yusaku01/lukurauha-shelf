@@ -373,7 +373,23 @@ test("persists reader display preferences", async ({ page }) => {
 test("a writer publishes a draft from the shelf menu", async ({ page }) => {
 	await signIn(page);
 	await expect(page.locator("[data-draft-id]")).toHaveCount(1);
+	const dialogs: string[] = [];
+	page.on("dialog", (dialog) => {
+		dialogs.push(dialog.message());
+		void dialog.dismiss();
+	});
+	const draftStatus = page.locator("[data-draft-status]");
+	await page.route("**/preview-url", (route) => route.fulfill({ status: 500 }));
+	await page.locator("[data-draft-id]").click();
+	await expect(draftStatus).toHaveText("Could not open the draft. Wait a moment and try again.");
+	await expect(draftStatus).toHaveAttribute("data-tone", "error");
+	await page.unroute("**/preview-url");
+	await page.route("**/publish", (route) => route.fulfill({ status: 500 }));
 	await page.locator("[data-draft-id] ~ .shelf-book-meta .shelf-more").click();
+	await page.getByRole("button", { name: "Publish to the shelf" }).click();
+	await expect(draftStatus).toHaveText("Could not publish the book. Wait a moment and try again.");
+	expect(dialogs).toEqual([]);
+	await page.unroute("**/publish");
 	await page.getByRole("button", { name: "Publish to the shelf" }).click();
 	await page.waitForLoadState("load");
 	await expect(page.locator("[data-draft-id]")).toHaveCount(0);
