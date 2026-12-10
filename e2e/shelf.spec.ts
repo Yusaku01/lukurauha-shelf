@@ -369,3 +369,25 @@ test("an admin renames, recounts, and hides the shelf heading from the plugin se
 		).toBeVisible();
 	});
 });
+
+test("signing out stays on settings with a message when logout fails, and signs out when it succeeds", async ({
+	page,
+}) => {
+	await signIn(page);
+	await page.goto("/settings/");
+	const signOut = page.getByRole("button", { name: "Sign out" });
+
+	await page.route("**/_emdash/api/auth/logout", (route) => route.fulfill({ status: 500 }));
+	await signOut.click();
+	await expect(page.getByRole("status").filter({ hasText: "Could not sign out." })).toHaveText(
+		"Could not sign out. Wait a moment and try again.",
+	);
+	await expect(page).toHaveURL(/\/settings\/$/);
+	await expect(signOut).toBeEnabled();
+	await expect(page.locator("[data-admin-link]")).toBeVisible();
+
+	await page.unroute("**/_emdash/api/auth/logout");
+	await signOut.click();
+	await expect(page.locator("[data-login-link]")).toBeVisible();
+	await expect(signOut).toHaveCount(0);
+});

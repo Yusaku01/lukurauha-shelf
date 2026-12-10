@@ -115,6 +115,7 @@ export interface ShelfMessages {
 		manageBooks: string;
 		openAdmin: string;
 		signOut: string;
+		signOutError: string;
 		signedOutCopy: string;
 		signIn: string;
 		themeSectionHeading: string;
@@ -264,6 +265,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			manageBooks: "Manage books in EmDash",
 			openAdmin: "Open EmDash",
 			signOut: "Sign out",
+			signOutError: "Could not sign out. Wait a moment and try again.",
 			signedOutCopy: "Sign in to pick up where you left off on another device.",
 			signIn: "Sign in",
 			themeSectionHeading: "Site theme",
@@ -414,6 +416,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			manageBooks: "EmDash で本を管理",
 			openAdmin: "EmDash を開く",
 			signOut: "サインアウト",
+			signOutError: "サインアウトできませんでした。少し待ってから、もう一度試してください。",
 			signedOutCopy: "サインインすると、別の端末でも続きから読めます。",
 			signIn: "サインイン",
 			themeSectionHeading: "サイトのテーマ",
@@ -564,6 +567,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			manageBooks: "Gérer les livres dans EmDash",
 			openAdmin: "Ouvrir EmDash",
 			signOut: "Se déconnecter",
+			signOutError: "Impossible de se déconnecter. Attendez un instant, puis réessayez.",
 			signedOutCopy: "Connectez-vous pour reprendre votre lecture sur un autre appareil.",
 			signIn: "Se connecter",
 			themeSectionHeading: "Thème du site",
