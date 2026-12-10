@@ -291,6 +291,50 @@ test("persists reader display preferences", async ({ page }) => {
 	await expect(page.locator("[data-reader]")).toHaveAttribute("data-paper", "sepia");
 });
 
+test("a page turned while offline reaches the reader's other devices once the book is reopened", async ({
+	page,
+	browser,
+}) => {
+	const progressUrl = "**/_emdash/api/plugins/lukurauha-shelf/progress";
+	const count = page.locator("[data-reader-count]");
+	await signIn(page);
+	await page.locator(".continue").click();
+	await page.waitForURL("**/read/**");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	const bookUrl = page.url();
+
+	await page.route(progressUrl, (route) => route.abort());
+	const failedSave = page.waitForEvent("requestfailed", (req) =>
+		req.url().includes("/_emdash/api/plugins/lukurauha-shelf/progress"),
+	);
+	const before = Number((await count.textContent())?.split(" /")[0]);
+	await page.keyboard.press("ArrowRight");
+	await expect(count).toContainText(`${before + 1} /`);
+	await failedSave;
+	await page.unroute(progressUrl);
+
+	const resync = page.waitForResponse(
+		(res) =>
+			res.url().includes("/_emdash/api/plugins/lukurauha-shelf/progress") &&
+			res.request().method() === "POST",
+	);
+	await page.reload();
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toContainText(`${before + 1} /`);
+	expect((await resync).ok()).toBe(true);
+
+	const otherDevice = await browser.newContext();
+	try {
+		const otherPage = await otherDevice.newPage();
+		await signIn(otherPage);
+		await otherPage.goto(bookUrl);
+		await expect(otherPage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await expect(otherPage.locator("[data-reader-count]")).toContainText(`${before + 1} /`);
+	} finally {
+		await otherDevice.close();
+	}
+});
+
 test("a writer publishes a draft from the shelf menu", async ({ page }) => {
 	await signIn(page);
 	await expect(page.locator("[data-draft-id]")).toHaveCount(1);
