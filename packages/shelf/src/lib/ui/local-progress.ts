@@ -16,3 +16,9 @@ export function saveLocalProgress(bookId: string, progress: Progress) {
 		localStorage.setItem(keyFor(bookId), JSON.stringify(progress));
 	} catch {}
 }
+
+export function clearLocalProgress(bookId: string) {
+	try {
+		localStorage.removeItem(keyFor(bookId));
+	} catch {}
+}
