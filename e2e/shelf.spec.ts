@@ -369,3 +369,48 @@ test("an admin renames, recounts, and hides the shelf heading from the plugin se
 		).toBeVisible();
 	});
 });
+
+test("pages added by images that load after the reader opens can be turned to", async ({
+	page,
+}) => {
+	const held: Array<() => Promise<void>> = [];
+	await page.route("**/late-images/*.svg", (route) => {
+		held.push(() =>
+			route.fulfill({
+				contentType: "image/svg+xml",
+				body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1200"><rect width="600" height="1200" fill="#888"/></svg>',
+			}),
+		);
+	});
+	await page.setViewportSize({ width: 390, height: 800 });
+	await signIn(page);
+	await page.locator("[data-open-add]").click();
+	await pasteBook(
+		page,
+		[
+			"# Late Pictures",
+			...Array.from(
+				{ length: 8 },
+				(_, i) => `Plate ${i + 1} follows.\n\n![Plate ${i + 1}](/late-images/${i + 1}.svg)`,
+			),
+			"The closing line of the book.",
+		].join("\n\n"),
+	);
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect.poll(() => held.length).toBe(8);
+
+	await Promise.all(held.map((release) => release()));
+	await expect
+		.poll(() =>
+			page
+				.locator("[data-reader-track] img")
+				.evaluateAll((imgs) => imgs.every((img) => (img as HTMLImageElement).naturalWidth > 0)),
+		)
+		.toBe(true);
+
+	const closing = page.getByText("The closing line of the book.");
+	const next = page.locator('[data-turn="next"]');
+	for (let i = 0; i < 20 && (await next.isEnabled()); i++) await page.keyboard.press("ArrowRight");
+	await expect(next).toBeDisabled();
+	await expect(closing).toBeInViewport();
+});

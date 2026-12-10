@@ -25,6 +25,8 @@ export class Pager {
 	) {
 		this.ro = new ResizeObserver(() => this.schedule());
 		this.ro.observe(viewport);
+		track.addEventListener("load", () => this.schedule(), true);
+		track.addEventListener("error", () => this.schedule(), true);
 	}
 
 	private schedule() {
