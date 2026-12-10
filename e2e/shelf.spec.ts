@@ -144,6 +144,55 @@ test("a visitor reads the bundled sample book in the full reader without writing
 	await expect(page.locator("a[data-sample-link]")).toContainText("Continue sample (");
 });
 
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+	test(`opening a page ${reducedMotion === "reduce" ? "skips" : "plays"} the view transition with reduced motion set to ${reducedMotion}`, async ({
+		browser,
+	}) => {
+		const context = await browser.newContext({ reducedMotion });
+		try {
+			const page = await context.newPage();
+			await page.addInitScript(() => {
+				addEventListener("pagereveal", (e) => {
+					document.documentElement.dataset.revealTransition = String(
+						Boolean((e as Event & { viewTransition: unknown }).viewTransition),
+					);
+				});
+			});
+			await page.goto("/");
+			await page.locator("a[data-sample-link]").click();
+			await page.waitForURL((u) => u.pathname === "/sample/");
+			await expect(page.locator("html")).toHaveAttribute(
+				"data-reveal-transition",
+				String(reducedMotion === "no-preference"),
+			);
+		} finally {
+			await context.close();
+		}
+	});
+}
+
+test("Space activates a focused reader control instead of turning the page", async ({ page }) => {
+	await page.goto("/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.locator(".reader-tool").focus();
+	await page.keyboard.press("Space");
+	await expect(page.locator("#reader-settings")).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.locator('#reader-settings button[data-size="1"]').focus();
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("Space");
+	await expect(page.locator("[data-size-value]")).not.toHaveText("100%");
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.keyboard.press("Escape");
+	await expect(page.locator("#reader-settings")).toBeHidden();
+	await page.keyboard.press("ArrowRight");
+	await expect(page.locator("[data-reader-count]")).toContainText("2 /");
+});
+
 test("a writer pastes a text, reads the draft at once, and publishes it to the shelf", async ({
 	page,
 	browser,
@@ -368,6 +417,31 @@ test("an admin renames, recounts, and hides the shelf heading from the plugin se
 			guestPage.getByText("ここに並ぶ本は、だれでもサインインせずに一ページずつめくって読めます。"),
 		).toBeVisible();
 	});
+});
+
+test("a book that fits on one page counts as finished once opened", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await signIn(page);
+
+	const progressPromise = page.waitForResponse(
+		(res) =>
+			res.url().includes("/_emdash/api/plugins/lukurauha-shelf/progress") &&
+			res.request().method() === "POST",
+	);
+	await page.locator("[data-open-add]").click();
+	await pasteBook(page, "# Short Note\n\nA few words that fit on a single page.");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toHaveText("1 / 1");
+	const progress = await progressPromise;
+	expect(progress.ok()).toBe(true);
+	expect(progress.request().postDataJSON().progress.ratio).toBe(1);
+
+	await page.locator(".reader-publish").click();
+	await page.waitForURL((u) => u.pathname.startsWith("/read/") && !u.searchParams.has("_preview"));
+	await page.goto("/");
+	await expect(
+		page.locator(".shelf-book").filter({ hasText: "Short Note" }).locator(".shelf-book-state"),
+	).toHaveText("Finished");
 });
 
 test("pages added by images that load after the reader opens can be turned to", async ({
