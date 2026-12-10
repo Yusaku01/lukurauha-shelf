@@ -47,6 +47,19 @@ describe("progressLabel", () => {
 		expect(progressLabel(0.345, "ja")).toBe("35%");
 		expect(progressLabel(1, "ja")).toBe("読了");
 	});
+	it("keeps the first and last pages of a long book between unread and finished", () => {
+		expect(progressLabel(1 / 250)).toBe("1%");
+		expect(progressLabel(0.004)).toBe("1%");
+		expect(progressLabel(0.996)).toBe("99%");
+		expect(progressLabel(249 / 250)).toBe("99%");
+		expect(progressLabel(0.999999)).toBe("99%");
+	});
+
+	it("labels only exactly zero as unread and one or more as finished", () => {
+		expect(progressLabel(undefined)).toBe("Unread");
+		expect(progressLabel(Number.MIN_VALUE)).toBe("1%");
+		expect(progressLabel(1.2)).toBe("Finished");
+	});
 });
 
 describe("progressLabel in French", () => {
