@@ -104,6 +104,24 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 
 	class ReceiveError extends Error {}
 
+	const KEPT_PASTE_KEY = "lukurauha-shelf:kept-paste";
+
+	function keepPaste(source: string) {
+		try {
+			sessionStorage.setItem(KEPT_PASTE_KEY, source);
+		} catch {}
+	}
+
+	function takeKeptPaste(): string | null {
+		try {
+			const source = sessionStorage.getItem(KEPT_PASTE_KEY);
+			sessionStorage.removeItem(KEPT_PASTE_KEY);
+			return source;
+		} catch {
+			return null;
+		}
+	}
+
 	function receiveMessages() {
 		return getMessages(getClientLocale()).receive;
 	}
@@ -125,6 +143,7 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 	async function createBook(
 		root: HTMLElement | null,
 		payload: { format: BookFormat; source: string; filename?: string },
+		beforeSignIn?: () => void,
 	) {
 		const m = receiveMessages();
 		const host = root ?? document.querySelector<HTMLElement>("[data-receive]");
@@ -153,6 +172,7 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 		}
 		if (!res) throw new ReceiveError(m.errGenericCreate);
 		if (res.status === 401) {
+			beforeSignIn?.();
 			syncEmdashLocaleCookie(getClientLocale());
 			location.assign(loginUrl(location.pathname + location.search));
 			return;
@@ -204,7 +224,7 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 				throw new ReceiveError(m.errPasteTooLarge);
 			}
 			const format = guessPastedFormat(source);
-			await createBook(root, { format, source });
+			await createBook(root, { format, source }, () => keepPaste(source));
 		} catch (e) {
 			const message = e instanceof ReceiveError ? e.message : m.errGenericOpen;
 			if (root) say(root, message, "error", true);
@@ -243,6 +263,18 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 				void sendPaste();
 			}
 		});
+	}
+
+	const keptRoot = document.querySelector<HTMLElement>("[data-receive]");
+	const keptDialog = keptRoot?.querySelector<HTMLDialogElement>("[data-receive-paste-dialog]");
+	const keptText = keptRoot?.querySelector<HTMLTextAreaElement>("[data-receive-text]");
+	const keptPaste = keptDialog && keptText ? takeKeptPaste() : null;
+	if (keptPaste && keptDialog && keptText) {
+		const sheet = keptRoot?.parentElement?.closest("dialog");
+		if (sheet && !sheet.open) sheet.showModal();
+		keptText.value = keptPaste;
+		keptDialog.showModal();
+		keptText.focus();
 	}
 </script>
 

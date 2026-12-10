@@ -301,6 +301,33 @@ test("a writer publishes a draft from the shelf menu", async ({ page }) => {
 	await expect(page.locator(".shelf-count").first()).toContainText("2 books");
 });
 
+test("a writer whose session expired keeps the pasted text after signing in again", async ({
+	page,
+}) => {
+	await signIn(page);
+	const text = "# Kept Through Sign-in\n\nThis paste must survive an expired session.";
+	await page.route(
+		"**/_emdash/api/content/books",
+		(route) =>
+			route.request().method() === "POST"
+				? route.fulfill({ status: 401, body: "" })
+				: route.continue(),
+		{ times: 1 },
+	);
+	await page.getByRole("button", { name: "Add book" }).click();
+	await page.getByRole("button", { name: "Paste text to read" }).first().click();
+	await page.locator("dialog[open] [data-receive-text]").fill(text);
+	await page.locator("dialog[open] [data-receive-paste]").click();
+	await page.waitForURL((u) => u.pathname === "/_emdash/admin/login");
+	expect(new URL(page.url()).searchParams.get("redirect")).toBe("/");
+
+	await signIn(page);
+	await expect(page.locator("dialog[open] [data-receive-text]")).toHaveValue(text);
+
+	await page.reload();
+	await expect(page.locator("dialog[open] [data-receive-text]")).toHaveCount(0);
+});
+
 test("an admin renames, recounts, and hides the shelf heading from the plugin settings", async ({
 	page,
 	browser,
