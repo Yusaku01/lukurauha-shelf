@@ -58,6 +58,7 @@ const infoSectionHeading =
 							{m.signOut}
 						</button>
 					</div>
+					<p class="status" role="status" data-signout-status data-error={m.signOutError}></p>
 				</div>
 			) : (
 				<div class="card">
@@ -138,13 +139,28 @@ const infoSectionHeading =
 <script>
 	import { getClientLocale, parseShelfLocale, setClientLocale } from "../lib/i18n/locale";
 
-	document.querySelector("[data-signout]")?.addEventListener("click", async () => {
-		await fetch("/_emdash/api/auth/logout", {
+	const signOut = document.querySelector<HTMLButtonElement>("[data-signout]");
+	const signOutStatus = document.querySelector<HTMLElement>("[data-signout-status]");
+	signOut?.addEventListener("click", async () => {
+		signOut.disabled = true;
+		if (signOutStatus) {
+			signOutStatus.textContent = "";
+			delete signOutStatus.dataset.tone;
+		}
+		const res = await fetch("/_emdash/api/auth/logout", {
 			method: "POST",
 			credentials: "same-origin",
 			headers: { "X-EmDash-Request": "1" },
-		}).catch(() => {});
-		location.reload();
+		}).catch(() => null);
+		if (res?.ok) {
+			location.reload();
+			return;
+		}
+		signOut.disabled = false;
+		if (signOutStatus) {
+			signOutStatus.textContent = signOutStatus.dataset.error ?? "";
+			signOutStatus.dataset.tone = "error";
+		}
 	});
 
 	const theme = (() => {
@@ -209,6 +225,10 @@ const infoSectionHeading =
 	.card > p:first-child {
 		line-height: 1.8;
 		color: var(--ink-soft);
+	}
+	.card > .status:empty {
+		min-height: 0;
+		margin-top: -0.9rem;
 	}
 	.row {
 		display: flex;
