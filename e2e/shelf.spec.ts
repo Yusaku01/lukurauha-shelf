@@ -642,6 +642,28 @@ test("restoring the shelf from bfcache re-enables file import after a pending na
 	}
 });
 
+test("signing out stays on settings with a message when logout fails, and signs out when it succeeds", async ({
+	page,
+}) => {
+	await signIn(page);
+	await page.goto("/settings/");
+	const signOut = page.getByRole("button", { name: "Sign out" });
+
+	await page.route("**/_emdash/api/auth/logout", (route) => route.fulfill({ status: 500 }));
+	await signOut.click();
+	await expect(page.getByRole("status").filter({ hasText: "Could not sign out." })).toHaveText(
+		"Could not sign out. Wait a moment and try again.",
+	);
+	await expect(page).toHaveURL(/\/settings\/$/);
+	await expect(signOut).toBeEnabled();
+	await expect(page.locator("[data-admin-link]")).toBeVisible();
+
+	await page.unroute("**/_emdash/api/auth/logout");
+	await signOut.click();
+	await expect(page.locator("[data-login-link]")).toBeVisible();
+	await expect(signOut).toHaveCount(0);
+});
+
 test("a failed shelf load offers a reload instead of the empty-shelf intro", async ({ page }) => {
 	const db = new DatabaseSync("demos/shelf/e2e-test.db");
 	db.exec(
