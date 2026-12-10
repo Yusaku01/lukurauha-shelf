@@ -32,8 +32,8 @@ function memoryCollection<T extends Record<string, unknown>>() {
 			const row = map.get(key);
 			return row ? { value: row.data, revision: row.revision } : null;
 		},
-		async compareAndSet(key: string, expectedRevision: string, data: T) {
-			if (map.get(key)?.revision !== expectedRevision) return { applied: false };
+		async compareAndSet(key: string, expectedRevision: string | null, data: T) {
+			if ((map.get(key)?.revision ?? null) !== expectedRevision) return { applied: false };
 			await this.put(key, data);
 			return { applied: true };
 		},
@@ -136,6 +136,72 @@ describe("lukurauha-shelf plugin", () => {
 			record: null,
 		});
 		expect(await callRoute("list", userB)).toMatchObject({ ok: true, items: [] });
+	});
+
+	it("keeps progress when opening and saving progress race on a new book", async () => {
+		const firstReads: Array<() => void> = [];
+		const getVersioned = storage.progress.getVersioned.bind(storage.progress);
+		storage.progress.getVersioned = async (key: string) => {
+			const row = await getVersioned(key);
+			if (!row && firstReads.length < 2) {
+				await new Promise<void>((resolve) => {
+					firstReads.push(resolve);
+					if (firstReads.length === 2) for (const release of firstReads) release();
+				});
+			}
+			return row;
+		};
+
+		const [saved, opened] = await Promise.all([
+			callRoute("progress", userA, {
+				id: "entry_1",
+				progress: { ratio: 0.4, updatedAt: "2026-11-29T10:00:00.000Z" },
+			}),
+			callRoute("open", userA, { id: "entry_1" }),
+		]);
+
+		expect(saved).toMatchObject({ ok: true });
+		expect(opened).toMatchObject({ ok: true, record: { progress: { ratio: 0.4 } } });
+		expect(await callRoute("get", userA, { id: "entry_1" })).toMatchObject({
+			ok: true,
+			record: { progress: { ratio: 0.4 } },
+		});
+	});
+
+	it("keeps progress when the reader's last free record is taken by the same book", async () => {
+		for (let i = 0; i < MAX_RECORDS_PER_USER - 1; i++) {
+			await storage.progress.put(`user_a:e${i}`, {
+				userId: "user_a",
+				entryId: `e${i}`,
+				progress: null,
+				openedAt: null,
+			});
+		}
+		let releaseProgress = () => {};
+		const progressPaused = new Promise<void>((resolve) => (releaseProgress = resolve));
+		let pauseNext = true;
+		const getVersioned = storage.progress.getVersioned.bind(storage.progress);
+		storage.progress.getVersioned = async (key: string) => {
+			const row = await getVersioned(key);
+			if (!row && pauseNext) {
+				pauseNext = false;
+				await progressPaused;
+			}
+			return row;
+		};
+
+		const saving = callRoute("progress", userA, {
+			id: "last",
+			progress: { ratio: 0.4, updatedAt: "2026-11-29T10:00:00.000Z" },
+		});
+		expect(await callRoute("open", userA, { id: "last" })).toMatchObject({ ok: true });
+		releaseProgress();
+
+		expect(await saving).toMatchObject({ ok: true, record: { progress: { ratio: 0.4 } } });
+		expect(await callRoute("get", userA, { id: "last" })).toMatchObject({
+			ok: true,
+			record: { progress: { ratio: 0.4 } },
+		});
 	});
 
 	it("lists a reader's books most recently opened first", async () => {

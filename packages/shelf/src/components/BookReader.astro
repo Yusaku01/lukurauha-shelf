@@ -273,6 +273,8 @@ const SKELETON = [
 	import { publishDraft } from "../lib/ui/drafts";
 	import { readLocalProgress, saveLocalProgress } from "../lib/ui/local-progress";
 
+	const readRatio = ({ pages, ratio }: { pages: number; ratio: number }) => (pages > 1 ? ratio : 1);
+
 	const publishButton = document.querySelector<HTMLButtonElement>("[data-publish]");
 	publishButton?.addEventListener("click", async () => {
 		const { collection, publishedHref, busyLabel, errorMessage } = publishButton.dataset;
@@ -397,6 +399,17 @@ const SKELETON = [
 			}
 		}
 
+		const recordProgress = (ratio: number) => {
+			lastRatio = ratio;
+			const nextProgress = { ratio, updatedAt: new Date().toISOString() };
+			pending = nextProgress;
+			clearTimeout(saveTimer);
+			saveTimer = window.setTimeout(() => {
+				pending = null;
+				sendProgress(nextProgress);
+			}, 1200);
+		};
+
 		const turnPrev = document.querySelector<HTMLButtonElement>('[data-turn="prev"]');
 		const turnNext = document.querySelector<HTMLButtonElement>('[data-turn="next"]');
 		const pager = new Pager(viewport, track, {
@@ -408,16 +421,10 @@ const SKELETON = [
 				if (turnNext) turnNext.disabled = page >= pages - 1;
 				reader.toggleAttribute("data-first-page", page === 0);
 				if (settled && page > 0) reader.dataset.turned = "true";
-				meter.style.setProperty("--value", String(pages > 1 ? ratio : 1));
-				if (!settled || Math.abs(ratio - lastRatio) < 1e-6) return;
-				lastRatio = ratio;
-				const nextProgress = { ratio, updatedAt: new Date().toISOString() };
-				pending = nextProgress;
-				clearTimeout(saveTimer);
-				saveTimer = window.setTimeout(() => {
-					pending = null;
-					sendProgress(nextProgress);
-				}, 1200);
+				const read = readRatio({ pages, ratio });
+				meter.style.setProperty("--value", String(read));
+				if (!settled || Math.abs(read - lastRatio) < 1e-6) return;
+				recordProgress(read);
 			},
 		});
 
@@ -443,8 +450,9 @@ const SKELETON = [
 		};
 		await settleFonts();
 		pager.layout(initialRatio);
-		lastRatio = pager.ratio;
+		lastRatio = readRatio(pager.state);
 		settled = true;
+		if (pager.state.pages === 1 && initialRatio < 1) recordProgress(1);
 		reader.dataset.state = "ready";
 		document.fonts.addEventListener("loadingdone", () => pager.reflow());
 
