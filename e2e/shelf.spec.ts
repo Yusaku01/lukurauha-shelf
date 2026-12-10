@@ -193,6 +193,36 @@ test("Space activates a focused reader control instead of turning the page", asy
 	await expect(page.locator("[data-reader-count]")).toContainText("2 /");
 });
 
+test("reading the finished sample again starts from page one", async ({ page }) => {
+	await page.goto("/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await page.keyboard.press("End");
+	const count = page.locator("[data-reader-count]");
+	const total = (await count.textContent())?.split(" / ")[1];
+	await expect(count).toHaveText(`${total} / ${total}`);
+
+	await page.locator(".reader-back").click();
+	await page.waitForURL((u) => u.pathname === "/");
+	const sampleLink = page.locator("a[data-sample-link]");
+	await expect(sampleLink).toContainText("Read sample again");
+	await sampleLink.hover();
+	await page.waitForTimeout(500);
+	await sampleLink.click();
+	await page.waitForURL((u) => u.pathname === "/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+	await expect(page).toHaveURL((u) => u.pathname === "/sample/" && u.search === "");
+
+	await page.reload();
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+
+	await page.goto("/sample/?restart&ref=home");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(count).toHaveText(`1 / ${total}`);
+	await expect(page).toHaveURL((u) => u.pathname === "/sample/" && u.search === "?ref=home");
+});
+
 test("a writer pastes a text, reads the draft at once, and publishes it to the shelf", async ({
 	page,
 	browser,
