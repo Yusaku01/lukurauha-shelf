@@ -412,3 +412,44 @@ test("a writer retries a failed file import with the same file and cannot start 
 	await expect(page.locator("[data-reader-track] h1")).toHaveText("Retry Book");
 	expect(creates).toBe(2);
 });
+
+test("restoring the shelf from bfcache re-enables file import after a pending navigation", async ({
+	page,
+}) => {
+	await signIn(page);
+	let abortPending = () => {};
+	await page.route("**/_emdash/api/content/books", (route) => {
+		if (route.request().method() !== "POST") return route.fallback();
+		return new Promise<void>((resolve) => {
+			abortPending = () => {
+				void route.abort().catch(() => {});
+				resolve();
+			};
+		});
+	});
+	const file = {
+		name: "bfcache-book.md",
+		mimeType: "text/markdown",
+		buffer: Buffer.from("# Bfcache Book\n\nReturning with Back must reset the file input."),
+	};
+
+	try {
+		await page.locator("[data-open-add]").first().click();
+		const sheet = page.locator("dialog[open]");
+		const input = sheet.locator("[data-receive-file]");
+		await input.setInputFiles(file);
+		await expect(sheet.locator("[data-receive-status]")).toHaveText("Opening book…");
+		await expect(input).toBeDisabled();
+		await expect(sheet.locator(".receive-file")).toHaveAttribute("aria-busy", "true");
+
+		await page.evaluate(() =>
+			window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+		);
+
+		await expect(input).toBeEnabled();
+		await expect(sheet.locator(".receive-file")).not.toHaveAttribute("aria-busy", "true");
+		await expect(sheet.locator("[data-receive-status]")).toHaveText("");
+	} finally {
+		abortPending();
+	}
+});

@@ -230,6 +230,15 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 				fileInput.disabled = false;
 			}
 		});
+		if (fileInput) {
+			window.addEventListener("pageshow", (e) => {
+				if (!e.persisted) return;
+				fileButton?.removeAttribute("aria-busy");
+				fileInput.disabled = false;
+				const status = root.querySelector<HTMLElement>("[data-receive-status]");
+				if (status && status.dataset.tone !== "error") say(root, "", "info");
+			});
+		}
 		root.querySelector("[data-receive-paste-open]")?.addEventListener("click", () => {
 			if (!dialog) return;
 			say(root, "", "info", true);
