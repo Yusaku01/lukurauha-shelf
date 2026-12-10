@@ -171,6 +171,28 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 	});
 }
 
+test("Space activates a focused reader control instead of turning the page", async ({ page }) => {
+	await page.goto("/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.locator(".reader-tool").focus();
+	await page.keyboard.press("Space");
+	await expect(page.locator("#reader-settings")).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.locator('#reader-settings button[data-size="1"]').focus();
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("Space");
+	await expect(page.locator("[data-size-value]")).not.toHaveText("100%");
+	await expect(page.locator("[data-reader-count]")).toContainText("1 /");
+
+	await page.keyboard.press("Escape");
+	await expect(page.locator("#reader-settings")).toBeHidden();
+	await page.keyboard.press("ArrowRight");
+	await expect(page.locator("[data-reader-count]")).toContainText("2 /");
+});
+
 test("a writer pastes a text, reads the draft at once, and publishes it to the shelf", async ({
 	page,
 	browser,
@@ -395,4 +417,29 @@ test("an admin renames, recounts, and hides the shelf heading from the plugin se
 			guestPage.getByText("ここに並ぶ本は、だれでもサインインせずに一ページずつめくって読めます。"),
 		).toBeVisible();
 	});
+});
+
+test("a book that fits on one page counts as finished once opened", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await signIn(page);
+
+	const progressPromise = page.waitForResponse(
+		(res) =>
+			res.url().includes("/_emdash/api/plugins/lukurauha-shelf/progress") &&
+			res.request().method() === "POST",
+	);
+	await page.locator("[data-open-add]").click();
+	await pasteBook(page, "# Short Note\n\nA few words that fit on a single page.");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await expect(page.locator("[data-reader-count]")).toHaveText("1 / 1");
+	const progress = await progressPromise;
+	expect(progress.ok()).toBe(true);
+	expect(progress.request().postDataJSON().progress.ratio).toBe(1);
+
+	await page.locator(".reader-publish").click();
+	await page.waitForURL((u) => u.pathname.startsWith("/read/") && !u.searchParams.has("_preview"));
+	await page.goto("/");
+	await expect(
+		page.locator(".shelf-book").filter({ hasText: "Short Note" }).locator(".shelf-book-state"),
+	).toHaveText("Finished");
 });
