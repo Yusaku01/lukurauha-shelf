@@ -71,7 +71,7 @@ export function toShelfBook(entry: ContentEntry<EntryData>, config: BooksSource)
 	return {
 		id,
 		slug: str(data.slug) || id,
-		title: str(data[config.fields.title]).trim() || "Untitled",
+		title: str(data[config.fields.title]).trim(),
 		status: str(data.status) || "published",
 		authorId: str(data.authorId) || null,
 		createdAt: date(data.createdAt),

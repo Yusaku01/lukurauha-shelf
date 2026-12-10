@@ -12,7 +12,7 @@ import { adminUrls, canEdit, canPublish, canWrite, listShelfBooks } from "../lib
 import { listReadingRecords } from "../lib/server/progress";
 import { readShelfCopy } from "../lib/server/shelf-copy";
 import { pickContinue } from "../lib/ui/continue";
-import { progressLabel, relative } from "../lib/ui/format";
+import { bookTitle, progressLabel, relative } from "../lib/ui/format";
 import { loginUrl, shelfPath } from "../lib/ui/paths";
 
 import "../styles/book.css";
@@ -107,7 +107,7 @@ const authorDescriptionId = (
 						>
 							<BookCover
 								id={current.id}
-								title={current.title}
+								title={bookTitle(current.title, locale)}
 								author={current.author}
 								authorDescriptionId={authorDescriptionId("continue", current)}
 								image={current.cover}
@@ -115,7 +115,7 @@ const authorDescriptionId = (
 								progress={currentRatio}
 							/>
 							<div class="continue-body">
-								<span class="continue-title">{current.title}</span>
+								<span class="continue-title">{bookTitle(current.title, locale)}</span>
 								<span class="continue-meta">
 									{m.continueMeta(currentReadLabel, relative(currentRecord?.openedAt, locale))}
 								</span>
@@ -161,14 +161,14 @@ const authorDescriptionId = (
 											<span class="shelf-slot">
 												<BookCover
 													id={book.id}
-													title={book.title}
+													title={bookTitle(book.title, locale)}
 													author={book.author}
 													authorDescriptionId={authorDescriptionId("shelf", book)}
 													image={book.cover}
 													progress={ratio}
 												/>
 											</span>
-											<span class="shelf-book-title">{book.title}</span>
+											<span class="shelf-book-title">{bookTitle(book.title, locale)}</span>
 										</a>
 										<div class="shelf-book-meta">
 											<span class="shelf-book-state">{progressLabel(ratio, locale)}</span>
@@ -178,7 +178,7 @@ const authorDescriptionId = (
 														type="button"
 														class="shelf-more"
 														popovertarget={`menu-${book.id}`}
-														aria-label={m.bookActionsAriaLabel(book.title)}
+														aria-label={m.bookActionsAriaLabel(bookTitle(book.title, locale))}
 													>
 														…
 													</button>
@@ -203,6 +203,7 @@ const authorDescriptionId = (
 								{m.draftsHeading}
 								{copy.showCount && <span class="shelf-count">{copy.bookCount(drafts.length)}</span>}
 							</h2>
+							<p class="status" role="status" data-draft-status></p>
 						</div>
 						<ul class="shelf">
 							{drafts.map((book) => (
@@ -217,14 +218,14 @@ const authorDescriptionId = (
 										<span class="shelf-slot">
 											<BookCover
 												id={book.id}
-												title={book.title}
+												title={bookTitle(book.title, locale)}
 												author={book.author}
 												authorDescriptionId={authorDescriptionId("draft", book)}
 												image={book.cover}
 												progress={null}
 											/>
 										</span>
-										<span class="shelf-book-title">{book.title}</span>
+										<span class="shelf-book-title">{bookTitle(book.title, locale)}</span>
 									</a>
 									<div class="shelf-book-meta">
 										<span class="shelf-book-state">{m.draftLabel}</span>
@@ -232,7 +233,7 @@ const authorDescriptionId = (
 											type="button"
 											class="shelf-more"
 											popovertarget={`menu-${book.id}`}
-											aria-label={m.bookActionsAriaLabel(book.title)}
+											aria-label={m.bookActionsAriaLabel(bookTitle(book.title, locale))}
 										>
 											…
 										</button>
@@ -284,6 +285,14 @@ const authorDescriptionId = (
 
 	bindOpenBook();
 
+	function sayDraftError(message: string) {
+		const status = document.querySelector<HTMLElement>("[data-draft-status]");
+		if (!status) return;
+		status.textContent = message;
+		if (message) status.dataset.tone = "error";
+		else delete status.dataset.tone;
+	}
+
 	document.querySelectorAll<HTMLElement>("[data-progress-id]").forEach((item) => {
 		const local = readLocalProgress(item.dataset.progressId ?? "");
 		if (!local || local.updatedAt <= (item.dataset.progressUpdated ?? "")) return;
@@ -301,13 +310,14 @@ const authorDescriptionId = (
 			if (!id || !collection || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
 			e.preventDefault();
 			link.setAttribute("aria-busy", "true");
+			sayDraftError("");
 			const url = await openDraft(collection, id);
 			if (url) {
 				location.assign(url);
 				return;
 			}
 			link.removeAttribute("aria-busy");
-			alert(getMessages(getClientLocale()).home.draftOpenError);
+			sayDraftError(getMessages(getClientLocale()).home.draftOpenError);
 		});
 	});
 
@@ -317,12 +327,13 @@ const authorDescriptionId = (
 			const collection = button.dataset.collection;
 			if (!id || !collection) return;
 			button.disabled = true;
+			sayDraftError("");
 			if (await publishDraft(collection, id)) {
 				location.reload();
 				return;
 			}
 			button.disabled = false;
-			alert(getMessages(getClientLocale()).home.publishError);
+			sayDraftError(getMessages(getClientLocale()).home.publishError);
 		});
 	});
 </script>
@@ -374,6 +385,13 @@ const authorDescriptionId = (
 	}
 	.library {
 		padding-block: clamp(1rem, 3vw, 2rem) 5rem;
+	}
+	.shelf-head .status {
+		flex-basis: 100%;
+	}
+	.shelf-head .status:empty {
+		min-height: 0;
+		margin-top: -0.5rem;
 	}
 	.load-error {
 		margin-bottom: 1.5rem;

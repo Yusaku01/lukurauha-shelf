@@ -65,6 +65,7 @@ export interface ShelfMessages {
 		errEmptyFile: string;
 		errPasteTooLarge: string;
 		errGenericOpen: string;
+		errSignInKeep: string;
 	};
 	sampleBook: {
 		figureAriaLabel: string;
@@ -142,6 +143,7 @@ export interface ShelfMessages {
 		unread: string;
 		finished: string;
 		justNow: string;
+		untitled: string;
 		percent: (value: number) => string;
 	};
 }
@@ -215,6 +217,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			errEmptyFile: "This file is empty.",
 			errPasteTooLarge: "Paste text up to 900 KB.",
 			errGenericOpen: "Could not open the book. Please try again.",
+			errSignInKeep: "Sign in to add books. Copy your text before leaving this page.",
 		},
 		sampleBook: {
 			figureAriaLabel: "Sample book",
@@ -294,6 +297,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			unread: "Unread",
 			finished: "Finished",
 			justNow: "just now",
+			untitled: "Untitled",
 			percent: (value) => `${value}%`,
 		},
 	},
@@ -367,6 +371,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			errEmptyFile: "中身が空のファイルです。",
 			errPasteTooLarge: "900 KB までの文章を貼り付けてください。",
 			errGenericOpen: "本を開けませんでした。もう一度選んでください。",
+			errSignInKeep:
+				"本を追加するにはサインインが必要です。ページを離れる前に文章をコピーしてください。",
 		},
 		sampleBook: {
 			figureAriaLabel: "見本の本",
@@ -446,6 +452,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			unread: "未読",
 			finished: "読了",
 			justNow: "たった今",
+			untitled: "無題",
 			percent: (value) => `${value}%`,
 		},
 	},
@@ -519,6 +526,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			errEmptyFile: "Ce fichier est vide.",
 			errPasteTooLarge: "Collez un texte de 900 Ko au plus.",
 			errGenericOpen: "Impossible d’ouvrir le livre. Réessayez.",
+			errSignInKeep:
+				"Connectez-vous pour ajouter des livres. Copiez votre texte avant de quitter cette page.",
 		},
 		sampleBook: {
 			figureAriaLabel: "Livre d’exemple",
@@ -598,6 +607,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			unread: "Non lu",
 			finished: "Terminé",
 			justNow: "à l’instant",
+			untitled: "Sans titre",
 			percent: (value) => `${value} %`,
 		},
 	},
