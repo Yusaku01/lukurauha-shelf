@@ -1,20 +1,18 @@
 import { DEFAULT_LOCALE, type ShelfLocale } from "../i18n/locale.js";
 import { getMessages } from "../i18n/messages.js";
 
-function percent(ratio: number | undefined | null) {
-	if (ratio == null) return null;
-	return Math.round(ratio * 100);
+function percent(ratio: number) {
+	return Math.min(99, Math.max(1, Math.round(ratio * 100)));
 }
 
 export function progressLabel(
 	ratio: number | undefined | null,
 	locale: ShelfLocale = DEFAULT_LOCALE,
 ) {
-	const p = percent(ratio);
 	const m = getMessages(locale).format;
-	if (p == null || p === 0) return m.unread;
-	if (p >= 100) return m.finished;
-	return m.percent(p);
+	if (ratio == null || ratio <= 0) return m.unread;
+	if (ratio >= 1) return m.finished;
+	return m.percent(percent(ratio));
 }
 
 const rtfByLocale: Record<ShelfLocale, Intl.RelativeTimeFormat> = {
