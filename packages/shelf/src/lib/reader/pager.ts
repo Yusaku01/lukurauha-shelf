@@ -42,12 +42,19 @@ export class Pager {
 		if (this.viewport.scrollLeft) this.viewport.scrollLeft = 0;
 		if (this.viewport.scrollTop) this.viewport.scrollTop = 0;
 		if (!this.step || el === this.track || !this.track.contains(el)) return;
-		const rect = el.getClientRects()[0];
-		if (!rect) return;
+		const rects = el.getClientRects();
+		if (!rects.length) return;
 		const box = this.track.getBoundingClientRect();
-		const edge = this.isRtl() ? box.right - rect.right : rect.left - box.left;
-		const target = Math.min(Math.max(0, Math.floor((edge + 1) / this.step)), this.pages - 1);
-		if (target !== this.page) this.go(target);
+		const rtl = this.isRtl();
+		let first = -1;
+		for (const rect of rects) {
+			if (!rect.width && !rect.height) continue;
+			const edge = rtl ? box.right - rect.right : rect.left - box.left;
+			const target = Math.min(Math.max(0, Math.floor((edge + 1) / this.step)), this.pages - 1);
+			if (target === this.page) return;
+			if (first < 0) first = target;
+		}
+		if (first >= 0) this.go(first);
 	}
 
 	private schedule() {

@@ -383,6 +383,7 @@ test("tabbing to a link on another page turns the reader to that page", async ({
 					? `Paragraph ${i + 2}. On a quiet evening, a long piece of writing reads comfortably one page at a time without endless scrolling.`
 					: `Paragraph ${i + 2} cites [source ${i + 2}](https://example.com/${i + 2}) to read later.`,
 			),
+			`Closing note cites [spanning source ${Array.from({ length: 200 }, (_, i) => `word${i + 1}`).join(" ")} end](https://example.com/span) across columns.`,
 		].join("\n\n"),
 	);
 	await page.setViewportSize({ width: 390, height: 844 });
@@ -426,4 +427,27 @@ test("tabbing to a link on another page turns the reader to that page", async ({
 	await expect(openingLink).toBeInViewport();
 	await expect.poll(() => viewport.evaluate((v) => v.scrollLeft)).toBe(0);
 	await expect(page.locator("[data-reader-count]")).toContainText("1 / ");
+
+	const spanLink = page.getByRole("link", { name: /^spanning source/ });
+	const [firstSpanPage, lastSpanPage] = await spanLink.evaluate((a) => {
+		const v = document.querySelector("[data-reader-viewport]")!;
+		const t = document.querySelector<HTMLElement>("[data-reader-track]")!;
+		const base = t.getBoundingClientRect().left;
+		const pages = [...a.getClientRects()]
+			.filter((r) => r.width || r.height)
+			.map((r) => Math.floor((r.left - base + 1) / (v.clientWidth + 64)));
+		return [Math.min(...pages), Math.max(...pages)];
+	});
+	expect(lastSpanPage).toBeGreaterThan(firstSpanPage);
+
+	const count = page.locator("[data-reader-count]");
+	for (let i = 0; i < 30; i++) {
+		if ((await count.textContent())?.startsWith(`${lastSpanPage + 1} / `)) break;
+		await page.keyboard.press("ArrowRight");
+	}
+	await expect(count).toContainText(`${lastSpanPage + 1} / `);
+	await spanLink.focus();
+	await expect(spanLink).toBeFocused();
+	await expect(count).toContainText(`${lastSpanPage + 1} / `);
+	await expect.poll(() => viewport.evaluate((v) => v.scrollLeft)).toBe(0);
 });
