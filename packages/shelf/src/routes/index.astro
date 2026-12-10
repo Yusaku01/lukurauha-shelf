@@ -11,6 +11,7 @@ import { getMessages } from "../lib/i18n/messages";
 import { adminUrls, canEdit, canPublish, canWrite, listShelfBooks } from "../lib/server/books";
 import { listReadingRecords } from "../lib/server/progress";
 import { readShelfCopy } from "../lib/server/shelf-copy";
+import { pickContinue } from "../lib/ui/continue";
 import { progressLabel, relative } from "../lib/ui/format";
 import { loginUrl, shelfPath } from "../lib/ui/paths";
 
@@ -40,11 +41,7 @@ const opened = [...records.values()]
 	.filter((x): x is { record: (typeof x)["record"]; book: (typeof books)[number] } =>
 		Boolean(x.book),
 	);
-const currentPair =
-	opened.find((x) => {
-		const ratio = x.record.progress?.ratio ?? 0;
-		return ratio > 0 && ratio < 1;
-	}) ?? opened[0];
+const currentPair = pickContinue(opened);
 const current = currentPair?.book ?? null;
 const currentRecord = currentPair?.record ?? null;
 const currentRatio = currentRecord?.progress?.ratio ?? 0;
