@@ -1,3 +1,6 @@
+const NON_WHITESPACE = /\S/;
+const WHITESPACE = /\s/;
+
 export interface PagerOptions {
 	gap?: number;
 	spreadAt?: number;
@@ -25,6 +28,11 @@ export class Pager {
 	) {
 		this.ro = new ResizeObserver(() => this.schedule());
 		this.ro.observe(viewport);
+		track.addEventListener("load", () => this.schedule(), true);
+		track.addEventListener("error", () => this.schedule(), true);
+		track.addEventListener("transitionend", (e) => {
+			if (e.target === track && e.propertyName === "transform") this.hold();
+		});
 		viewport.addEventListener("scroll", () => this.syncScroll());
 		track.addEventListener("focusin", (e) => {
 			if (e.target instanceof Element) this.reveal(e.target);
@@ -66,6 +74,62 @@ export class Pager {
 		return getComputedStyle(this.track).direction === "rtl";
 	}
 
+	private nonEmptyRects(rects: DOMRectList): DOMRect[] {
+		return [...rects].filter((r) => r.width > 0 || r.height > 0);
+	}
+
+	private elementRects(el: Element, probe: Range): DOMRect[] {
+		const rects = this.nonEmptyRects(el.getClientRects());
+		if (rects.length) return rects;
+		probe.selectNodeContents(el);
+		return this.nonEmptyRects(probe.getClientRects());
+	}
+
+	private findVisibleText(
+		root: Node,
+		box: DOMRect,
+		overlaps: (rect: DOMRect) => boolean,
+		probe: Range,
+	): Range | null {
+		const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			if (!(node instanceof Text) || !NON_WHITESPACE.test(node.data)) continue;
+			probe.selectNodeContents(node);
+			if (![...probe.getClientRects()].some(overlaps)) continue;
+			let lo = 0;
+			let hi = node.data.length;
+			while (lo < hi) {
+				let mid = (lo + hi) >> 1;
+				const code = node.data.charCodeAt(mid);
+				if (mid > lo && code >= 0xdc00 && code <= 0xdfff) mid -= 1;
+				let at = mid;
+				while (at < hi && WHITESPACE.test(node.data.charAt(at))) at += 1;
+				if (at === hi) {
+					hi = mid;
+					continue;
+				}
+				const atCode = node.data.charCodeAt(at);
+				const end = at + (atCode >= 0xd800 && atCode <= 0xdbff ? 2 : 1);
+				probe.setStart(node, at);
+				probe.setEnd(node, end);
+				const rects = this.nonEmptyRects(probe.getClientRects());
+				if (rects.length > 0 && rects.every((r) => r.right <= box.left + 1)) {
+					lo = end;
+				} else {
+					hi = at;
+				}
+			}
+			while (lo < node.data.length && WHITESPACE.test(node.data.charAt(lo))) lo += 1;
+			if (lo >= node.data.length) continue;
+			const startCode = node.data.charCodeAt(lo);
+			const end = lo + (startCode >= 0xd800 && startCode <= 0xdbff ? 2 : 1);
+			probe.setStart(node, lo);
+			probe.setEnd(node, end);
+			if ([...probe.getClientRects()].some(overlaps)) return probe;
+		}
+		return null;
+	}
+
 	currentPassage(): Range | null {
 		if (this.isRtl()) return null;
 		const wasAnimated = this.viewport.dataset.instant === undefined;
@@ -75,27 +139,60 @@ export class Pager {
 		}
 		try {
 			const box = this.viewport.getBoundingClientRect();
-			const x = box.left + 4;
-			const y = box.top + 12;
-			const caret = document.caretPositionFromPoint?.(x, y);
-			const legacy = caret ? null : document.caretRangeFromPoint?.(x, y);
-			let node = caret?.offsetNode ?? legacy?.startContainer ?? null;
-			let offset = caret?.offset ?? legacy?.startOffset ?? 0;
-			if (!node || !this.track.contains(node)) return null;
-			if (!(node instanceof Text)) {
-				const walker = document.createTreeWalker(this.track, NodeFilter.SHOW_TEXT);
-				walker.currentNode = node.childNodes[offset] ?? node;
-				const found = walker.currentNode instanceof Text ? walker.currentNode : walker.nextNode();
-				if (!(found instanceof Text)) return null;
-				node = found;
-				offset = 0;
+			const overlaps = (rect: DOMRect) =>
+				rect.width > 0 &&
+				rect.height > 0 &&
+				rect.right > box.left + 1 &&
+				rect.left < box.right - 1 &&
+				rect.bottom > box.top &&
+				rect.top < box.bottom;
+			const probe = document.createRange();
+			let container: Element = this.track;
+			while (
+				container.children.length === 1 &&
+				[...container.childNodes].every((n) => !(n instanceof Text) || !NON_WHITESPACE.test(n.data))
+			) {
+				const only = container.children.item(0);
+				if (!only) break;
+				container = only;
 			}
-			const text = node as Text;
-			const start = Math.min(offset, Math.max(0, text.length - 1));
-			const range = document.createRange();
-			range.setStart(text, start);
-			range.setEnd(text, Math.min(start + 1, text.length));
-			return range;
+			const hasDirectText = [...container.childNodes].some(
+				(n) => n instanceof Text && NON_WHITESPACE.test(n.data),
+			);
+			if (!hasDirectText && container.children.length > 0) {
+				const children = container.children;
+				let lo = 0;
+				let hi = children.length;
+				while (lo < hi) {
+					const mid = (lo + hi) >> 1;
+					let at = mid;
+					let rects: DOMRect[] = [];
+					while (at < hi) {
+						const child = children.item(at);
+						if (!child) break;
+						rects = this.elementRects(child, probe);
+						if (rects.length > 0) break;
+						at += 1;
+					}
+					if (at === hi) {
+						hi = mid;
+					} else if (rects.every((r) => r.right <= box.left + 1)) {
+						lo = at + 1;
+					} else {
+						hi = at;
+					}
+				}
+				for (let i = lo; i < children.length; i += 1) {
+					const child = children.item(i);
+					if (!child) break;
+					const rects = this.elementRects(child, probe);
+					if (rects.length > 0 && rects.every((r) => r.left >= box.right - 1)) break;
+					const found = this.findVisibleText(child, box, overlaps, probe);
+					if (found) return found;
+				}
+				return null;
+			}
+			return this.findVisibleText(container, box, overlaps, probe);
 		} finally {
 			if (wasAnimated) delete this.viewport.dataset.instant;
 		}
@@ -114,10 +211,11 @@ export class Pager {
 		this.move(Math.floor((offset + 1) / this.step));
 	}
 
-	layout(keepRatio = this.ratio) {
+	layout(keepRatio?: number) {
 		const w = this.viewport.clientWidth;
 		const h = this.viewport.clientHeight;
 		if (!w || !h) return;
+		const targetRatio = keepRatio ?? this.ratio;
 		const gap = this.opts.gap ?? 48;
 		const spread = !!this.opts.spreadAt && w >= this.opts.spreadAt;
 		const colW = spread ? (w - gap) / 2 : w;
@@ -129,7 +227,9 @@ export class Pager {
 		this.viewport.dataset.instant = "";
 		const cols = Math.max(1, Math.round((this.track.scrollWidth + gap) / (colW + gap)));
 		this.pages = Math.max(1, Math.ceil(cols / (spread ? 2 : 1)));
-		this.move(Math.round(keepRatio * (this.pages - 1)));
+		if (keepRatio !== undefined) this.held = null;
+		this.move(Math.round(targetRatio * (this.pages - 1)));
+		if (keepRatio !== undefined) this.hold();
 		requestAnimationFrame(() => delete this.viewport.dataset.instant);
 	}
 
@@ -142,8 +242,10 @@ export class Pager {
 	}
 
 	go(page: number) {
-		this.held = null;
-		this.move(page);
+		const target = Math.min(Math.max(0, page), this.pages - 1);
+		if (target !== this.page) this.held = null;
+		this.move(target);
+		if (this.viewport.dataset.instant !== undefined) this.hold();
 	}
 
 	private move(page: number) {
