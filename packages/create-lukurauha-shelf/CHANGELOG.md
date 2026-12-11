@@ -1,5 +1,12 @@
 # create-lukurauha-shelf
 
+## 0.4.1
+
+### Patch Changes
+
+- Fixes the `cd` line in the "Next steps" output so it can be pasted into a shell when the project directory name contains spaces, quotes, or other shell characters. ([#61](https://github.com/Yusaku01/lukurauha-shelf/pull/61)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes `--title` values containing `$` sequences such as `$&` or `$'` being mangled in new projects, which could leave `astro.config.mjs` with the wrong title or invalid JavaScript. ([#60](https://github.com/Yusaku01/lukurauha-shelf/pull/60)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+
 ## 0.4.0
 
 ### Minor Changes
