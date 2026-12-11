@@ -33,6 +33,36 @@ export class Pager {
 		track.addEventListener("transitionend", (e) => {
 			if (e.target === track && e.propertyName === "transform") this.hold();
 		});
+		viewport.addEventListener("scroll", () => this.syncScroll());
+		track.addEventListener("focusin", (e) => {
+			if (e.target instanceof Element) this.reveal(e.target);
+		});
+	}
+
+	private syncScroll() {
+		if (!this.viewport.scrollLeft && !this.viewport.scrollTop) return;
+		this.viewport.scrollLeft = 0;
+		this.viewport.scrollTop = 0;
+		if (document.activeElement instanceof Element) this.reveal(document.activeElement);
+	}
+
+	private reveal(el: Element) {
+		if (this.viewport.scrollLeft) this.viewport.scrollLeft = 0;
+		if (this.viewport.scrollTop) this.viewport.scrollTop = 0;
+		if (!this.step || el === this.track || !this.track.contains(el)) return;
+		const rects = el.getClientRects();
+		if (!rects.length) return;
+		const box = this.track.getBoundingClientRect();
+		const rtl = this.isRtl();
+		let first = -1;
+		for (const rect of rects) {
+			if (!rect.width && !rect.height) continue;
+			const edge = rtl ? box.right - rect.right : rect.left - box.left;
+			const target = Math.min(Math.max(0, Math.floor((edge + 1) / this.step)), this.pages - 1);
+			if (target === this.page) return;
+			if (first < 0) first = target;
+		}
+		if (first >= 0) this.go(first);
 	}
 
 	private schedule() {
