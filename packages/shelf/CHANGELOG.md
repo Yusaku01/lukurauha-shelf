@@ -1,5 +1,36 @@
 # @lukurauha/shelf
 
+## 0.7.0
+
+### Minor Changes
+
+- Adds plugin settings in the EmDash admin (**Plugins → lukurauha-shelf → Settings**) so **Admin** accounts can customize or hide the heading, introduction, and book count on the shelf home page.
+
+  - **Show the shelf heading** and **Show the book count** are on by default. Turning off **Show the shelf heading** hides the heading, book count, and introduction above the published books while keeping the books themselves; turning off **Show the book count** hides the count next to both the shelf heading and **Your drafts**.
+  - **Shelf heading**, **Shelf introduction**, and **Book count** can be set per language (English, 日本語, and Français). **Book count** replaces `{count}` with the number (for example `{count} posts`) for both the shelf and **Your drafts**, using the same pattern for singular and plural counts.
+  - Empty fields keep the built-in wording for that language with no fallback from English, so existing sites keep their current appearance until an admin edits the settings.
+
+  ([#57](https://github.com/Yusaku01/lukurauha-shelf/pull/57)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+
+### Patch Changes
+
+- The **Continue** card on the shelf home page no longer offers a book you have already finished. When nothing is in progress, it shows the most recently opened book you haven't started, or no card at all. ([#63](https://github.com/Yusaku01/lukurauha-shelf/pull/63)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes **Choose a file to read** so you can choose the same file again after an import fails, and so the button stays busy while a file is opening. Choosing another file during that time no longer creates a second draft. ([#68](https://github.com/Yusaku01/lukurauha-shelf/pull/68)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Keeps pasted book text in the browser tab when a writer's session expires during import, reopening the paste dialog with the text intact after signing back in instead of discarding it. ([#71](https://github.com/Yusaku01/lukurauha-shelf/pull/71)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes books without a title always showing the English "Untitled" on the shelf, covers, and reader; they now show "無題" in Japanese and "Sans titre" in French. ([#72](https://github.com/Yusaku01/lukurauha-shelf/pull/72)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes a book that fits on a single page staying "Unread" after you read it. Opening such a book now records it as finished, so the shelf shows "Finished" and the Continue card no longer offers "Start reading" for it. ([#66](https://github.com/Yusaku01/lukurauha-shelf/pull/66)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Keeps a signed-in reader's saved position when they leave a book right after opening it for the first time. Previously, if the "opened" and "progress" saves for a book with no reading history arrived at the same moment, the position could be lost and the book would start again from page one. ([#64](https://github.com/Yusaku01/lukurauha-shelf/pull/64)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes the shelf and sample book showing "Unread" after turning past the first page, or "Finished" on the second-to-last page, of a long book. Progress now shows 1–99% until the last page is reached. ([#62](https://github.com/Yusaku01/lukurauha-shelf/pull/62)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes keyboard focus moving out of sync with the visible page in the reader when tabbing forward or backward to a link on another page; the reader now turns to that link's page and keeps the page count aligned. ([#76](https://github.com/Yusaku01/lukurauha-shelf/pull/76)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Pressing Space on a focused button or link in the reader, such as **Aa** or the text-size buttons, now activates that control instead of turning the page. Keys pressed inside the display settings panel no longer turn pages either. Arrow keys, Space, and the other page-turning keys still work while you read. ([#65](https://github.com/Yusaku01/lukurauha-shelf/pull/65)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes books with slow-loading images cutting off later pages in the reader. The reader now recounts pages after images finish loading or fail to load so the **Next** control stays enabled through the end of the book. ([#77](https://github.com/Yusaku01/lukurauha-shelf/pull/77)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Sends a signed-in reader's saved page to the server when they reopen a book, so a page turned while offline or during a failed save now reaches their other devices without turning another page. ([#75](https://github.com/Yusaku01/lukurauha-shelf/pull/75)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Stops the cross-page fade and cover morph when a reader has asked their system to reduce motion, so opening a book or moving between pages switches instantly. Readers without that setting see the same transitions as before. ([#67](https://github.com/Yusaku01/lukurauha-shelf/pull/67)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- **Read sample again** on the empty shelf now opens the sample on page one instead of its last page. An unfinished sample still resumes where you left off. ([#69](https://github.com/Yusaku01/lukurauha-shelf/pull/69)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes signing out from Settings silently reloading when the request fails. **Sign out** now waits for EmDash to confirm before reloading, and stays on Settings with a retry message if logout fails. ([#73](https://github.com/Yusaku01/lukurauha-shelf/pull/73)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Shows "could not open the draft" and "could not publish" errors on the home shelf as an inline message under **Your drafts** instead of a blocking browser alert, matching how the reader and import report errors. ([#70](https://github.com/Yusaku01/lukurauha-shelf/pull/70)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Shows a short message with a reload link on the shelf when books cannot be loaded, instead of telling readers the shelf is empty or showing writers the first-book introduction. A failure to load **Your drafts** shows the same message, and the page responds with `503` so caches and crawlers do not keep the broken view. ([#74](https://github.com/Yusaku01/lukurauha-shelf/pull/74)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+
 ## 0.6.0
 
 ### Minor Changes

@@ -19,7 +19,7 @@
   "dependencies": {
     "@astrojs/node": "^11.1.15",
     "@astrojs/react": "^7.1.9",
-    "@lukurauha/shelf": "^0.6.0",
+    "@lukurauha/shelf": "^0.7.0",
     "astro": "^7.4.14",
     "emdash": "^1.7.1",
     "react": "^19.3.1",
