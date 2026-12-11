@@ -19,7 +19,7 @@
 	"engines": {
 		"node": ">=24"
 	},
-	"packageManager": "pnpm@12.25.1",
+	"packageManager": "pnpm@12.29.0",
 	"scripts": {
 		"dev": "pnpm --filter @lukurauha/shelf-demo dev",
 		"build:packages": "pnpm --filter @lukurauha/shelf build && pnpm --filter create-lukurauha-shelf build",
@@ -29,7 +29,7 @@
 		"docs:build": "pnpm --filter @lukurauha/docs build",
 		"blog:dev": "pnpm --filter @lukurauha/blog dev",
 		"blog:build": "pnpm --filter @lukurauha/blog build",
-		"docs:deploy": "pnpm docs:build && cd sites/docs && pnpm dlx wrangler@4.166.0 deploy",
+		"docs:deploy": "pnpm docs:build && cd sites/docs && pnpm dlx wrangler@4.172.1 deploy",
 		"sync:docs": "node scripts/sync-package-docs.mjs",
 		"check": "pnpm -r --if-present check",
 		"test": "pnpm -r --if-present test",
@@ -53,11 +53,11 @@
 		"@changesets/cli": "3.1.0",
 		"@changesets/get-github-info": "1.0.1",
 		"@e18e/eslint-plugin": "0.8.1",
-		"@playwright/test": "1.65.1",
-		"knip": "6.49.0",
-		"lefthook": "2.2.4",
-		"oxfmt": "0.81.0",
-		"oxlint": "1.96.0",
+		"@playwright/test": "1.65.2",
+		"knip": "6.55.0",
+		"lefthook": "2.3.2",
+		"oxfmt": "0.82.0",
+		"oxlint": "1.97.0",
 		"oxlint-tsgolint": "7.0.2009"
 	}
 }

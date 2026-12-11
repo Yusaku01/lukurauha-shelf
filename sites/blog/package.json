@@ -24,20 +24,20 @@
 	"dependencies": {
 		"@astrojs/cloudflare": "14.4.10",
 		"@astrojs/react": "7.1.9",
-		"@emdash-cms/cloudflare": "1.6.0",
+		"@emdash-cms/cloudflare": "1.7.1",
 		"@lukurauha/shelf": "workspace:*",
-		"astro": "7.4.13",
-		"emdash": "1.6.0",
+		"astro": "7.4.14",
+		"emdash": "1.7.1",
 		"kysely": "0.29.9",
 		"react": "19.3.1",
 		"react-dom": "19.3.1"
 	},
 	"devDependencies": {
 		"@astrojs/check": "0.9.12",
-		"@cloudflare/workers-types": "5.20261205.1",
+		"@cloudflare/workers-types": "5.20261208.1",
 		"@types/node": "24.19.4",
 		"typescript": "6.0.3",
 		"vitest": "5.1.2",
-		"wrangler": "4.171.1"
+		"wrangler": "4.172.1"
 	}
 }
