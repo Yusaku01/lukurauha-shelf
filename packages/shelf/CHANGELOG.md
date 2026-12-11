@@ -1,5 +1,11 @@
 # @lukurauha/shelf
 
+## 0.7.1
+
+### Patch Changes
+
+- Updates the `motion` runtime dependency in `@lukurauha/shelf` to `15.0.2`, and updates the starter template in `create-lukurauha-shelf` to use EmDash `1.7.1`, Astro `7.4.14`, and `@astrojs/node` `11.1.15`. ([#78](https://github.com/Yusaku01/lukurauha-shelf/pull/78)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+
 ## 0.7.0
 
 ### Minor Changes
