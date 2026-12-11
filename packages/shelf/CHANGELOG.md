@@ -1,5 +1,11 @@
 # @lukurauha/shelf
 
+## 0.7.2
+
+### Patch Changes
+
+- Clarifies Japanese copy across the shelf UI and starter `/about` and `/privacy` pages: writes "1ページ" instead of "一ページ", renames the reader's paper setting label from "紙" to "本の素材", and spells out "lukurauha shelf を使って作ったサイト" instead of vague "このサーバー" references. ([#79](https://github.com/Yusaku01/lukurauha-shelf/pull/79)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+
 ## 0.7.1
 
 ### Patch Changes
