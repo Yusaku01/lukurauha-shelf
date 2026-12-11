@@ -38,6 +38,8 @@ export interface ShelfMessages {
 		draftOpenError: string;
 		publishBook: string;
 		publishError: string;
+		loadError: string;
+		reload: string;
 	};
 	addSheet: {
 		title: string;
@@ -188,6 +190,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			draftOpenError: "Could not open the draft. Wait a moment and try again.",
 			publishBook: "Publish to the shelf",
 			publishError: "Could not publish the book. Wait a moment and try again.",
+			loadError: "Could not load all the books. Wait a moment and reload.",
+			reload: "Reload",
 		},
 		addSheet: {
 			title: "Add book",
@@ -340,6 +344,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			draftOpenError: "下書きを開けませんでした。少し待ってから、もう一度試してください。",
 			publishBook: "本棚に公開する",
 			publishError: "公開できませんでした。少し待ってから、もう一度試してください。",
+			loadError: "本を読み込めませんでした。少し待ってから、もう一度読み込んでください。",
+			reload: "再読み込み",
 		},
 		addSheet: {
 			title: "本を追加",
@@ -494,6 +500,8 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			draftOpenError: "Impossible d’ouvrir le brouillon. Attendez un instant, puis réessayez.",
 			publishBook: "Publier sur l’étagère",
 			publishError: "Impossible de publier le livre. Attendez un instant, puis réessayez.",
+			loadError: "Impossible de charger tous les livres. Attendez un instant, puis rechargez.",
+			reload: "Recharger",
 		},
 		addSheet: {
 			title: "Ajouter un livre",

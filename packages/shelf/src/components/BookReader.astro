@@ -372,10 +372,11 @@ const SKELETON = [
 		const restart = reader.dataset.restart !== undefined;
 		const localProgress = restart ? null : readLocalProgress(bookId);
 		const serverUpdated = reader.dataset.initialUpdated ?? "";
-		const initialRatio =
-			localProgress && localProgress.updatedAt > serverUpdated
-				? localProgress.ratio
-				: Number(reader.dataset.initialRatio ?? "0") || 0;
+		const unsyncedProgress =
+			localProgress && localProgress.updatedAt > serverUpdated ? localProgress : null;
+		const initialRatio = unsyncedProgress
+			? unsyncedProgress.ratio
+			: Number(reader.dataset.initialRatio ?? "0") || 0;
 		let saveTimer = 0;
 		let pending: Progress | null = null;
 		let lastRatio = initialRatio;
@@ -394,11 +395,13 @@ const SKELETON = [
 		};
 
 		const markOpened = () =>
-			fetch("/_emdash/api/plugins/lukurauha-shelf/open", {
+			fetch(`/_emdash/api/plugins/lukurauha-shelf/${unsyncedProgress ? "progress" : "open"}`, {
 				method: "POST",
 				credentials: "same-origin",
 				headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
-				body: JSON.stringify({ id: bookId }),
+				body: JSON.stringify(
+					unsyncedProgress ? { id: bookId, progress: unsyncedProgress } : { id: bookId },
+				),
 			}).catch(() => {});
 		if (syncProgress) {
 			if ((document as Document & { prerendering?: boolean }).prerendering) {
