@@ -1,6 +1,6 @@
 {
 	"name": "@lukurauha/shelf",
-	"version": "0.7.1",
+	"version": "0.7.2",
 	"description": "Astro integration and EmDash plugin for lukurauha shelf — a quiet, paged reading shelf.",
 	"license": "MIT",
 	"author": {
