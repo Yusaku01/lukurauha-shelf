@@ -572,7 +572,7 @@ test("an admin renames, recounts, and hides the shelf heading from the plugin se
 	await guestShelf(async (guestPage) => {
 		await expect(guestPage.locator(".shelf-count")).toHaveText("2冊");
 		await expect(
-			guestPage.getByText("ここに並ぶ本は、だれでもサインインせずに一ページずつめくって読めます。"),
+			guestPage.getByText("ここに並ぶ本は、だれでもサインインせずに1ページずつめくって読めます。"),
 		).toBeVisible();
 	});
 });

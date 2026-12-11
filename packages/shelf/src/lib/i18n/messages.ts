@@ -324,9 +324,9 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			heroLine1: "手元の長文を、",
 			heroLine2: "本の最初のページへ",
 			emptyLede:
-				"調べものの結果も、長いメモも。ファイルを渡すとすぐに一ページ目が開き、あとは自分のペースでめくるだけです。本はこのサイトの EmDash に保存されます。",
+				"調べものの結果も、長いメモも。ファイルを渡すとすぐに1ページ目が開き、あとは自分のペースでめくるだけです。本はこのサイトの EmDash に保存されます。",
 			emptyReaderLede: "この本棚にはまだ本がありません。サイトで公開された本がここに並びます。",
-			guestLede: "ここに並ぶ本は、だれでもサインインせずに一ページずつめくって読めます。",
+			guestLede: "ここに並ぶ本は、だれでもサインインせずに1ページずつめくって読めます。",
 			signInToAdd: "サインインして本を追加",
 			writeInEditor: "EmDash のエディタで書く",
 			shelfHeading: "本棚",
@@ -350,7 +350,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 		addSheet: {
 			title: "本を追加",
 			closeAriaLabel: "閉じる",
-			note: "追加した本はこのサイトの EmDash に下書きとして保存され、すぐに一ページ目が開きます。公開するまで読者には見えません。",
+			note: "追加した本はこのサイトの EmDash に下書きとして保存され、すぐに1ページ目が開きます。公開するまで読者には見えません。",
 			writeInEditor: "EmDash のエディタで書く",
 		},
 		receive: {
@@ -413,7 +413,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			leadingTight: "詰める",
 			leadingStandard: "標準",
 			leadingRelaxed: "ゆったり",
-			paper: "紙",
+			paper: "本の素材",
 			paperAuto: "自動",
 			paperWhite: "白",
 			paperSepia: "生成り",
