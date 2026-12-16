@@ -522,8 +522,6 @@ const SKELETON = [
 	.reader {
 		--bar-h: 3.25rem;
 		--measure: 36rem;
-		--chrome-measure: 48rem;
-		--chrome-inset: max(0px, calc((100% - var(--chrome-measure)) / 2));
 		position: fixed;
 		inset: 0;
 		display: grid;
@@ -541,15 +539,21 @@ const SKELETON = [
 		}
 	}
 
+	.reader-bar,
+	.reader-stage,
+	.reader-foot {
+		--inset: max(1.5rem, (100% - var(--measure)) / 2);
+		padding-left: max(var(--inset), env(safe-area-inset-left));
+		padding-right: max(var(--inset), env(safe-area-inset-right));
+	}
 	.reader-bar {
 		grid-row: 1;
 		grid-column: 1;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+		grid-template-columns: 1fr minmax(0, auto) 1fr;
 		align-items: center;
 		gap: 0.75rem;
-		padding: env(safe-area-inset-top) max(1rem, env(safe-area-inset-right), var(--chrome-inset)) 0
-			max(1rem, env(safe-area-inset-left), var(--chrome-inset));
+		padding-top: env(safe-area-inset-top);
 	}
 	.reader-back,
 	.reader-tools {
@@ -609,8 +613,10 @@ const SKELETON = [
 	.reader-tool {
 		display: grid;
 		place-items: center;
-		width: 2.5rem;
+		min-width: 2.5rem;
 		height: 2.5rem;
+		padding: 0 0.65rem;
+		margin-inline-end: -0.65rem;
 		border: 0;
 		border-radius: 999px;
 		background: transparent;
@@ -721,13 +727,12 @@ const SKELETON = [
 		min-height: 0;
 		display: grid;
 		place-items: stretch center;
-		padding: clamp(1rem, 3vh, 2.5rem) max(1.5rem, env(safe-area-inset-right))
-			clamp(0.75rem, 2.5vh, 1.75rem) max(1.5rem, env(safe-area-inset-left));
+		padding-block: clamp(1rem, 3vh, 2.5rem) clamp(0.75rem, 2.5vh, 1.75rem);
 		cursor: default;
 		user-select: text;
 	}
 	.reader-page {
-		width: min(100%, var(--measure));
+		width: 100%;
 		height: 100%;
 		min-height: 0;
 	}
@@ -803,14 +808,13 @@ const SKELETON = [
 	}
 
 	.reader-foot {
+		--measure: 48rem;
 		grid-row: 3;
 		grid-column: 1;
 		position: relative;
 		display: grid;
 		justify-items: center;
-		padding: 0 max(1.5rem, env(safe-area-inset-right), var(--chrome-inset))
-			max(0.85rem, env(safe-area-inset-bottom))
-			max(1.5rem, env(safe-area-inset-left), var(--chrome-inset));
+		padding-bottom: max(0.85rem, env(safe-area-inset-bottom));
 	}
 	.reader-meter {
 		width: 4.5rem;
