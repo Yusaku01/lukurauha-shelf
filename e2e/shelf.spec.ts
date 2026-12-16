@@ -146,6 +146,31 @@ test("a visitor reads the bundled sample book in the full reader without writing
 	await expect(page.locator("a[data-sample-link]")).toContainText("Continue sample (");
 });
 
+test("reader navigation follows the text edges on phones, single pages and spreads", async ({
+	page,
+}) => {
+	await page.goto("/sample/");
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await page.evaluate(async () => {
+		await document.fonts.ready;
+	});
+
+	for (const width of [964, 1280, 390]) {
+		await page.setViewportSize({ width, height: 960 });
+		const edges = await page.evaluate(() => {
+			const bounds = (selector: string) =>
+				document.querySelector(selector)!.getBoundingClientRect();
+			const text = bounds("[data-reader-viewport]");
+			return {
+				left: bounds(".reader-back span").left - text.left,
+				right: text.right - bounds(".reader-tool .aa").right,
+			};
+		});
+		expect(Math.abs(edges.left), `Back link at ${width}px`).toBeLessThanOrEqual(2);
+		expect(Math.abs(edges.right), `Display settings at ${width}px`).toBeLessThanOrEqual(2);
+	}
+});
+
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
 	test(`opening a page ${reducedMotion === "reduce" ? "skips" : "plays"} the view transition with reduced motion set to ${reducedMotion}`, async ({
 		browser,
