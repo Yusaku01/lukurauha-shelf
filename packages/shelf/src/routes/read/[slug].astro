@@ -68,6 +68,7 @@ const readHref = book
 		}
 		syncProgress={Boolean(user)}
 		initialRatio={record?.progress?.ratio ?? 0}
+		initialOffset={record?.progress?.offset}
 		initialUpdated={record?.progress?.updatedAt ?? ""}
 		viewTransitionId={book ? `book-${book.id}` : undefined}
 	>

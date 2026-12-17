@@ -25,6 +25,7 @@ interface Props {
 	syncProgress?: boolean;
 	restart?: boolean;
 	initialRatio?: number;
+	initialOffset?: number;
 	initialUpdated?: string;
 	viewTransitionId?: string;
 }
@@ -36,6 +37,7 @@ const {
 	syncProgress = false,
 	restart = false,
 	initialRatio = 0,
+	initialOffset,
 	initialUpdated = "",
 	viewTransitionId,
 } = Astro.props;
@@ -58,6 +60,7 @@ const SKELETON = [
 	data-book-id={book?.id ?? ""}
 	data-sync-progress={syncProgress ? "true" : undefined}
 	data-initial-ratio={String(initialRatio)}
+	data-initial-offset={initialOffset !== undefined ? String(initialOffset) : undefined}
 	data-initial-updated={initialUpdated}
 	data-restore={initialRatio > 0 ? "" : undefined}
 	data-restart={restart ? "" : undefined}
@@ -377,9 +380,13 @@ const SKELETON = [
 		const initialRatio = unsyncedProgress
 			? unsyncedProgress.ratio
 			: Number(reader.dataset.initialRatio ?? "0") || 0;
+		const rawOffset = reader.dataset.initialOffset;
+		const parsedOffset = rawOffset !== undefined ? Number(rawOffset) : Number.NaN;
+		const serverOffset =
+			Number.isInteger(parsedOffset) && parsedOffset >= 0 ? parsedOffset : undefined;
+		const initialOffset = unsyncedProgress ? unsyncedProgress.offset : serverOffset;
 		let saveTimer = 0;
 		let pending: Progress | null = null;
-		let lastRatio = initialRatio;
 		let settled = false;
 
 		const sendProgress = (progress: Progress, keepalive = false) => {
@@ -411,9 +418,12 @@ const SKELETON = [
 			}
 		}
 
-		const recordProgress = (ratio: number) => {
-			lastRatio = ratio;
-			const nextProgress = { ratio, updatedAt: new Date().toISOString() };
+		const recordProgress = (ratio: number, offset?: number) => {
+			const nextProgress: Progress = {
+				ratio,
+				...(offset !== undefined ? { offset } : {}),
+				updatedAt: new Date().toISOString(),
+			};
 			pending = nextProgress;
 			clearTimeout(saveTimer);
 			saveTimer = window.setTimeout(() => {
@@ -427,7 +437,7 @@ const SKELETON = [
 		const pager = new Pager(viewport, track, {
 			gap: 64,
 			spreadAt: 1100,
-			onChange: ({ page, pages, ratio }) => {
+			onChange: ({ page, pages, ratio }, navigated) => {
 				count.textContent = `${page + 1} / ${pages}`;
 				if (turnPrev) turnPrev.disabled = page === 0;
 				if (turnNext) turnNext.disabled = page >= pages - 1;
@@ -435,8 +445,8 @@ const SKELETON = [
 				if (settled && page > 0) reader.dataset.turned = "true";
 				const read = readRatio({ pages, ratio });
 				meter.style.setProperty("--value", String(read));
-				if (!settled || Math.abs(read - lastRatio) < 1e-6) return;
-				recordProgress(read);
+				if (!settled || !navigated) return;
+				recordProgress(read, pager.currentOffset());
 			},
 		});
 
@@ -451,7 +461,7 @@ const SKELETON = [
 		const settleFonts = async () => {
 			const deadline = performance.now() + 2500;
 			for (let i = 0; i < 4 && performance.now() < deadline; i++) {
-				pager.layout(initialRatio);
+				pager.layout(initialRatio, initialOffset);
 				await new Promise(requestAnimationFrame);
 				if (document.fonts.status === "loaded") return;
 				await Promise.race([
@@ -461,8 +471,7 @@ const SKELETON = [
 			}
 		};
 		await settleFonts();
-		pager.layout(initialRatio);
-		lastRatio = readRatio(pager.state);
+		pager.layout(initialRatio, initialOffset);
 		settled = true;
 		const finishOpening = () => {
 			if (restart) {

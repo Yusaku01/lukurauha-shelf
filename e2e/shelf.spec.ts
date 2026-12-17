@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import { expect, type Page, test } from "@playwright/test";
@@ -965,4 +966,178 @@ test("images loading above the current page keep the reader on the same passage"
 	await expect(
 		page.locator("[data-reader-track] p", { hasText: new RegExp(`^${anchor}\\.`) }),
 	).toBeInViewport();
+});
+
+test("continuing a book across phone and desktop layouts preserves the visible passage without skipping unread text", async ({
+	browser,
+}) => {
+	const longJa = readFileSync("acceptance/books/long-ja.md", "utf8");
+
+	const waitForPage = async (page: Page, index: number) => {
+		await expect
+			.poll(() =>
+				page.evaluate((target) => {
+					const v = document.querySelector<HTMLElement>("[data-reader-viewport]")!;
+					const t = document.querySelector<HTMLElement>("[data-reader-track]")!;
+					return (
+						v.dataset.instant === undefined &&
+						t.getAnimations().every((a) => a.playState === "finished") &&
+						Math.round(-new DOMMatrix(getComputedStyle(t).transform).m41) ===
+							target * (v.clientWidth + 64)
+					);
+				}, index),
+			)
+			.toBe(true);
+	};
+
+	const visibleRange = (page: Page) =>
+		page.evaluate(() => {
+			const box = document.querySelector("[data-reader-viewport]")!.getBoundingClientRect();
+			const track = document.querySelector("[data-reader-track]")!;
+			const overlaps = (rect: DOMRect) =>
+				rect.width > 0 &&
+				rect.height > 0 &&
+				rect.right > box.left + 1 &&
+				rect.left < box.right - 1 &&
+				rect.bottom > box.top &&
+				rect.top < box.bottom;
+			const range = document.createRange();
+			const walker = document.createTreeWalker(track, NodeFilter.SHOW_TEXT);
+			let index = 0;
+			let firstVisible = -1;
+			let lastVisible = -1;
+			let opening = "";
+			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+				if (!(node instanceof Text)) continue;
+				if (!/\S/.test(node.data)) continue;
+				range.selectNodeContents(node);
+				const nodeVisible = [...range.getClientRects()].some(overlaps);
+				for (let i = 0; i < node.data.length; i += 1) {
+					const ch = node.data.charAt(i);
+					if (/\s/.test(ch)) continue;
+					if (nodeVisible) {
+						const code = node.data.charCodeAt(i);
+						const end = Math.min(node.data.length, i + (code >= 0xd800 && code <= 0xdbff ? 2 : 1));
+						range.setStart(node, i);
+						range.setEnd(node, end);
+						if ([...range.getClientRects()].some(overlaps)) {
+							if (firstVisible < 0) firstVisible = index;
+							lastVisible = index;
+							if (opening.length < 24) opening += ch;
+						}
+					}
+					index += 1;
+				}
+			}
+			return { firstVisible, lastVisible, opening };
+		});
+
+	const turnAndSave = async (page: Page, targetPage: number) => {
+		const count = page.locator("[data-reader-count]");
+		const parse = (text: string | null) => {
+			const [current, total] = (text ?? "").split(" / ").map(Number);
+			return { current, total };
+		};
+		const { total } = parse(await count.textContent());
+		const expectedRatio = total > 1 ? (targetPage - 1) / (total - 1) : 1;
+		const saved = page.waitForResponse((res) => {
+			if (
+				!res.url().includes("/_emdash/api/plugins/lukurauha-shelf/progress") ||
+				res.request().method() !== "POST"
+			) {
+				return false;
+			}
+			const body = res.request().postDataJSON() as {
+				progress?: { ratio?: number; offset?: number };
+			};
+			return (
+				typeof body?.progress?.ratio === "number" &&
+				Math.abs(body.progress.ratio - expectedRatio) < 1e-5 &&
+				typeof body.progress.offset === "number"
+			);
+		});
+		await page.evaluate(() => document.fonts.ready);
+		for (let i = 0; i < 60; i += 1) {
+			const { current } = parse(await count.textContent());
+			if (current === targetPage) break;
+			await page.keyboard.press(current < targetPage ? "ArrowRight" : "ArrowLeft");
+		}
+		await expect(count).toHaveText(`${targetPage} / ${total}`);
+		await waitForPage(page, targetPage - 1);
+		const res = await saved;
+		expect(res.ok()).toBe(true);
+		return { total, range: await visibleRange(page) };
+	};
+
+	const openContinueInFreshContext = async (width: number, height: number) => {
+		const ctx = await browser.newContext({
+			viewport: { width, height },
+			reducedMotion: "reduce",
+		});
+		try {
+			const page = await ctx.newPage();
+			await signIn(page);
+			await expect(page.locator(".continue-title")).toContainText("冬の手紙");
+			await page.locator(".continue").click();
+			await page.waitForURL("**/read/**");
+			await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+			const countText = (await page.locator("[data-reader-count]").textContent()) ?? "";
+			const [current, total] = countText.split(" / ").map(Number);
+			await waitForPage(page, current - 1);
+			return { current, total, range: await visibleRange(page) };
+		} finally {
+			await ctx.close();
+		}
+	};
+
+	const phone = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		reducedMotion: "reduce",
+	});
+	const desktop = await browser.newContext({
+		viewport: { width: 1280, height: 800 },
+		reducedMotion: "reduce",
+	});
+	try {
+		const phonePage = await phone.newPage();
+		await signIn(phonePage);
+		const addBook = phonePage.locator("[data-open-add]");
+		if (await addBook.isVisible()) await addBook.click();
+		await pasteBook(phonePage, longJa);
+		await expect(phonePage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await phonePage.locator(".reader-publish").click();
+		await phonePage.waitForURL(
+			(u) => u.pathname.startsWith("/read/") && !u.searchParams.has("_preview"),
+		);
+		await expect(phonePage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		const bookUrl = phonePage.url();
+
+		for (const target of [11, 18, 28]) {
+			const phoneState = await turnAndSave(phonePage, target);
+			expect(phoneState.total).toBeGreaterThanOrEqual(28);
+			const resumed = await openContinueInFreshContext(1280, 800);
+			expect(resumed.range.firstVisible).toBeLessThanOrEqual(phoneState.range.firstVisible);
+			expect(resumed.range.lastVisible).toBeGreaterThanOrEqual(phoneState.range.firstVisible);
+		}
+
+		const desktopPage = await desktop.newPage();
+		await signIn(desktopPage);
+		await desktopPage.goto(bookUrl);
+		await expect(desktopPage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+
+		const spread5 = await turnAndSave(desktopPage, 5);
+		const resumedOnPhone = await openContinueInFreshContext(390, 844);
+		expect(resumedOnPhone.range.firstVisible).toBeLessThanOrEqual(spread5.range.firstVisible);
+		expect(resumedOnPhone.range.lastVisible).toBeGreaterThanOrEqual(spread5.range.firstVisible);
+
+		const spread8 = await turnAndSave(desktopPage, 8);
+		const sameSizeResume = await openContinueInFreshContext(1280, 800);
+		expect(sameSizeResume.current).toBe(8);
+		expect(sameSizeResume.total).toBe(spread8.total);
+		expect(sameSizeResume.range.firstVisible).toBe(spread8.range.firstVisible);
+		expect(sameSizeResume.range.opening).toBe(spread8.range.opening);
+	} finally {
+		await phone.close();
+		await desktop.close();
+	}
 });

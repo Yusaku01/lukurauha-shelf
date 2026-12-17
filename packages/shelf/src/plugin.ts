@@ -29,6 +29,7 @@ const entryId = z
 
 const progressSchema = z.object({
 	ratio: z.number().min(0).max(1),
+	offset: z.number().int().min(0).optional(),
 	updatedAt: z.iso.datetime(),
 });
 
