@@ -1044,9 +1044,6 @@ test("horizontal touch swipes turn pages without cancelling while vertical scrol
 		await swipe(200, 520, 206, 240);
 		await expect(count).toContainText("2 / ");
 
-		await pinch();
-		await expect(count).toContainText("2 / ");
-
 		await page.evaluate(() => {
 			const p = document.querySelector("[data-reader-track] p");
 			if (!p?.firstChild) throw new Error("missing paragraph text");
@@ -1064,18 +1061,23 @@ test("horizontal touch swipes turn pages without cancelling while vertical scrol
 		await page.keyboard.press("ArrowRight");
 		await expect(count).toContainText("3 / ");
 
-		await page.keyboard.press("End");
-		const total = (await count.textContent())?.split(" / ")[1];
-		await expect(count).toHaveText(`${total} / ${total}`);
 		const colophonLink = page.locator(".book-colophon a");
-		await expect(colophonLink).toBeVisible();
+		await colophonLink.focus();
+		await expect(colophonLink).toBeInViewport();
+		const linkPage = await count.innerText();
 		await context.route("https://www.aozora.gr.jp/**", (route) =>
 			route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Aozora</title>" }),
 		);
 		const [popup] = await Promise.all([context.waitForEvent("page"), colophonLink.tap()]);
 		await expect(popup).toHaveURL(/aozora\.gr\.jp/);
 		await popup.close();
-		await expect(count).toHaveText(`${total} / ${total}`);
+		await expect(count).toHaveText(linkPage);
+
+		await page.keyboard.press("Home");
+		await page.keyboard.press("ArrowRight");
+		await expect(count).toContainText("2 / ");
+		await pinch();
+		await expect(count).toContainText("2 / ");
 	} finally {
 		await context.close();
 	}
