@@ -289,15 +289,29 @@ export function bindPagerInput(
 		}
 	};
 
+	const hasOpenOverlay = () =>
+		Boolean(surface.ownerDocument.querySelector(":popover-open, dialog[open]"));
+	let gestureId: number | null = null;
 	let x0 = 0;
 	let y0 = 0;
 	let t0 = 0;
 	const onDown = (e: PointerEvent) => {
+		if (!e.isPrimary || e.button !== 0 || hasOpenOverlay()) {
+			gestureId = null;
+			return;
+		}
+		gestureId = e.pointerId;
 		x0 = e.clientX;
 		y0 = e.clientY;
 		t0 = performance.now();
 	};
+	const onCancel = (e: PointerEvent) => {
+		if (e.pointerId === gestureId) gestureId = null;
+	};
 	const onUp = (e: PointerEvent) => {
+		if (e.pointerId !== gestureId) return;
+		gestureId = null;
+		if (hasOpenOverlay()) return;
 		const dx = e.clientX - x0;
 		const dy = e.clientY - y0;
 		const dt = performance.now() - t0;
@@ -319,10 +333,12 @@ export function bindPagerInput(
 
 	window.addEventListener("keydown", onKey);
 	surface.addEventListener("pointerdown", onDown);
+	surface.addEventListener("pointercancel", onCancel);
 	surface.addEventListener("pointerup", onUp);
 	return () => {
 		window.removeEventListener("keydown", onKey);
 		surface.removeEventListener("pointerdown", onDown);
+		surface.removeEventListener("pointercancel", onCancel);
 		surface.removeEventListener("pointerup", onUp);
 	};
 }
