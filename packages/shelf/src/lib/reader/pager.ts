@@ -289,20 +289,33 @@ export function bindPagerInput(
 		}
 	};
 
+	let gestureId: number | null = null;
 	let x0 = 0;
 	let y0 = 0;
 	let t0 = 0;
 	const onDown = (e: PointerEvent) => {
+		if (!e.isPrimary) {
+			gestureId = null;
+			return;
+		}
+		if (e.button !== 0) return;
+		gestureId = e.pointerId;
 		x0 = e.clientX;
 		y0 = e.clientY;
 		t0 = performance.now();
 	};
+	const onCancel = (e: PointerEvent) => {
+		if (e.pointerId === gestureId) gestureId = null;
+	};
 	const onUp = (e: PointerEvent) => {
+		if (e.pointerId !== gestureId) return;
+		gestureId = null;
 		const dx = e.clientX - x0;
 		const dy = e.clientY - y0;
 		const dt = performance.now() - t0;
 		if ((e.target as HTMLElement).closest("a, button, summary, img")) return;
-		if (window.getSelection()?.toString()) return;
+		const selection = surface.ownerDocument.getSelection();
+		if (selection && (!selection.isCollapsed || selection.toString())) return;
 		if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 700) {
 			if (dx < 0) pager.next();
 			else pager.prev();
@@ -319,10 +332,12 @@ export function bindPagerInput(
 
 	window.addEventListener("keydown", onKey);
 	surface.addEventListener("pointerdown", onDown);
+	surface.addEventListener("pointercancel", onCancel);
 	surface.addEventListener("pointerup", onUp);
 	return () => {
 		window.removeEventListener("keydown", onKey);
 		surface.removeEventListener("pointerdown", onDown);
+		surface.removeEventListener("pointercancel", onCancel);
 		surface.removeEventListener("pointerup", onUp);
 	};
 }
