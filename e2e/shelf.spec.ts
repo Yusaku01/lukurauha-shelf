@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 
 import { expect, type Page, test } from "@playwright/test";
@@ -965,4 +966,60 @@ test("images loading above the current page keep the reader on the same passage"
 	await expect(
 		page.locator("[data-reader-track] p", { hasText: new RegExp(`^${anchor}\\.`) }),
 	).toBeInViewport();
+});
+
+test("a reader can return from a simpler passage to the original page", async ({ page }) => {
+	await signIn(page);
+	const settings = (enabled: boolean) =>
+		page.request.put("/_emdash/api/admin/plugins/lukurauha-shelf/settings", {
+			headers: { "X-EmDash-Request": "1" },
+			data: { values: { simplerEnabled: enabled } },
+		});
+	const original = "12月17日、私は3冊まで借りられると思った。ただし、雑誌は借りられない。";
+	const rewritten = "12月17日、私は3冊までなら借りられると思った。ただし、雑誌は借りられない。";
+	try {
+		expect((await settings(true)).ok()).toBe(true);
+		if (!(await page.getByRole("button", { name: "Paste text to read" }).first().isVisible()))
+			await page.locator("[data-open-add]").click();
+		await pasteBook(page, "# A quieter passage\n\n" + original);
+		const trigger = page.getByRole("button", { name: "Simpler passage" });
+		await expect(trigger).toHaveCount(0);
+		await page.locator(".reader-publish").click();
+		await page.waitForURL(
+			(url) => !url.searchParams.has("_preview") && url.pathname.startsWith("/read/"),
+		);
+		await expect(trigger).toBeVisible();
+		await trigger.click();
+		const dialog = page.getByRole("dialog");
+		await expect(dialog.getByText("This passage is unavailable.")).toBeVisible();
+		await dialog.getByRole("button").click();
+		const db = new DatabaseSync("demos/shelf/e2e-test.db");
+		try {
+			const key = createHash("sha256")
+				.update(JSON.stringify([1, "@cf/meta/llama-3.1-8b-instruct", original]))
+				.digest("hex");
+			db.prepare(
+				"INSERT INTO _plugin_storage(plugin_id, collection, id, data) VALUES (?, ?, ?, ?)",
+			).run("lukurauha-shelf", "rewrites", key, JSON.stringify({ text: rewritten }));
+		} finally {
+			db.close();
+		}
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		for (const scheme of ["light", "dark"] as const) {
+			await page.emulateMedia({ colorScheme: scheme });
+			await trigger.click();
+			await expect(dialog.getByText(rewritten)).toBeVisible();
+			if (process.env.SHELF_SCREENSHOTS)
+				await page.screenshot({
+					path: process.env.SHELF_SCREENSHOTS + "/simpler-" + scheme + ".png",
+				});
+			await page.keyboard.press("Escape");
+			await expect(
+				page.locator("[data-reader-track]").getByText(original, { exact: true }),
+			).toBeVisible();
+		}
+	} finally {
+		await settings(false);
+	}
 });

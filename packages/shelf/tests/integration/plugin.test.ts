@@ -1,5 +1,7 @@
+import type { RouteContext } from "emdash";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { rewritePassage, models } from "../../src/lib/server/simpler.js";
 import { createPlugin, MAX_RECORDS_PER_USER } from "../../src/plugin.js";
 
 interface StoredRow<T> {
@@ -111,8 +113,14 @@ describe("lukurauha-shelf plugin", () => {
 		storage = { progress: memoryCollection() };
 	});
 
-	it("keeps only reading progress, never books", () => {
-		expect(Object.keys(plugin.routes).toSorted()).toEqual(["get", "list", "open", "progress"]);
+	it("exposes reader progress and the simpler passage route", () => {
+		expect(Object.keys(plugin.routes).toSorted()).toEqual([
+			"get",
+			"list",
+			"open",
+			"progress",
+			"simpler",
+		]);
 	});
 
 	it("records progress per reader and keeps the newest position", async () => {
@@ -235,4 +243,69 @@ describe("lukurauha-shelf plugin", () => {
 		});
 		expect(await callRoute("open", userA, { id: "e1" })).toMatchObject({ ok: true });
 	});
+});
+
+it("only rewrites live paragraphs, reuses accepted text by model, and caps attempts", async () => {
+	const passage = "12月17日、私は3冊まで借りられると思った。ただし、雑誌は借りられない。";
+	const approved = "12月17日、私は3冊までなら借りられると思った。ただし、雑誌は借りられない。";
+	let enabled = false;
+	let model: string = models[0];
+	let status = "draft";
+	const input = { id: "book", passage };
+	const user = { id: "reader" };
+	const ctx = {
+		input,
+		user,
+		settings: { get: (key: string) => (key === "simplerEnabled" ? enabled : model) },
+		content: {
+			get: () => ({ id: "book", status, liveRevisionId: "live", draftRevisionId: "private" }),
+			getRevision: (_collection: string, _book: string, id: string) =>
+				id === "live"
+					? { data: { body: [{ _type: "block", children: [{ _type: "span", text: passage }] }] } }
+					: null,
+		},
+		storage: { rewrites: memoryCollection(), rewriteQuota: memoryCollection() },
+	};
+	let calls = 0;
+	let response = approved;
+	const run = () =>
+		rewritePassage(
+			ctx as unknown as RouteContext,
+			{ collection: "library", fields: { content: "body" } },
+			async () => ({
+				run: async (_model, options) => {
+					++calls;
+					expect(options.messages[1]).toEqual({ role: "user", content: passage });
+					return { response };
+				},
+			}),
+		);
+	expect(await run()).toEqual({ ok: false });
+	enabled = true;
+	expect(await run()).toEqual({ ok: false });
+	status = "published";
+	input.passage = "未公開の段落";
+	expect(await run()).toEqual({ ok: false });
+	input.passage = passage;
+	user.id = "";
+	expect(await run()).toEqual({ ok: false });
+	expect(calls).toBe(0);
+	user.id = "reader";
+	expect(await run()).toEqual({ ok: true, text: approved });
+	user.id = "other";
+	expect(await run()).toEqual({ ok: true, text: approved });
+	expect(calls).toBe(1);
+	status = "draft";
+	expect(await run()).toEqual({ ok: false });
+	status = "published";
+	enabled = false;
+	expect(await run()).toEqual({ ok: false });
+	enabled = true;
+	model = "unsupported";
+	expect(await run()).toEqual({ ok: false });
+	expect(calls).toBe(1);
+	model = models[1];
+	response = approved.replace("3冊", "30冊");
+	for (let attempt = 0; attempt < 12; attempt++) expect(await run()).toEqual({ ok: false });
+	expect(calls).toBe(11);
 });

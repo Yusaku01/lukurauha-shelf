@@ -1,0 +1,123 @@
+---
+import type { ShelfLocale } from "../lib/i18n/locale";
+interface Props {
+	id: string;
+	locale: ShelfLocale;
+}
+const copy = {
+	en: [
+		"Simpler passage",
+		"AI-generated passage",
+		"Return to original",
+		"Preparing passage…",
+		"This passage is unavailable.",
+		"Passage",
+	],
+	ja: [
+		"やさしい文章で読む",
+		"AI が書き換えた文章",
+		"原文に戻る",
+		"文章を準備しています…",
+		"この段落は書き換えられません。",
+		"段落",
+	],
+	fr: [
+		"Lecture simplifiée",
+		"Passage généré par IA",
+		"Revenir à l’original",
+		"Préparation du passage…",
+		"Ce passage est indisponible.",
+		"Passage",
+	],
+}[Astro.props.locale];
+---
+
+<shelf-simpler data-id={Astro.props.id} data-wait={copy[3]} data-error={copy[4]}>
+	<button type="button" class="btn btn-quiet btn-s">
+		{copy[0]}
+	</button>
+	<dialog aria-labelledby="simpler-title">
+		<h2 id="simpler-title">{copy[1]}</h2>
+		<select aria-label={copy[5]} hidden></select>
+		<p aria-live="polite"></p>
+		<form method="dialog">
+			<button class="btn btn-quiet">{copy[2]}</button>
+		</form>
+	</dialog>
+</shelf-simpler>
+<script>
+	class SimplerPassage extends HTMLElement {
+		connectedCallback() {
+			const trigger = this.querySelector("button")!;
+			const dialog = this.querySelector("dialog")!;
+			const output = this.querySelector("p")!;
+			let sequence = 0;
+			trigger.onclick = () => {
+				const reader = this.closest("[data-reader]")!;
+				const viewport = reader.querySelector("[data-reader-viewport]")!.getBoundingClientRect();
+				const paragraphs = [...reader.querySelectorAll("[data-reader-track] p")].filter((node) =>
+					[...node.getClientRects()].some(
+						(rect) =>
+							rect.right > viewport.left + 1 &&
+							rect.left < viewport.right - 1 &&
+							rect.bottom > viewport.top &&
+							rect.top < viewport.bottom,
+					),
+				);
+				const picker = this.querySelector("select")!;
+				picker.replaceChildren(
+					...paragraphs.map(
+						(node, index) => new Option(node.textContent.slice(0, 54), String(index)),
+					),
+				);
+				picker.hidden = paragraphs.length < 2;
+				dialog.showModal();
+				const rewrite = async () => {
+					const passage = paragraphs[picker.selectedIndex]?.textContent;
+					const current = ++sequence;
+					output.textContent = this.dataset.wait!;
+					try {
+						if (!passage || passage.length > 2400) throw new Error();
+						const response = await fetch("/_emdash/api/plugins/lukurauha-shelf/simpler", {
+							method: "POST",
+							headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
+							body: JSON.stringify({ id: this.dataset.id, passage }),
+						});
+						const result = (await response.json()).data;
+						if (!response.ok || !result?.ok || typeof result.text !== "string") throw new Error();
+						if (current === sequence) output.textContent = result.text;
+					} catch {
+						if (current === sequence) output.textContent = this.dataset.error!;
+					}
+				};
+				picker.onchange = rewrite;
+				void rewrite();
+			};
+		}
+	}
+	if (!customElements.get("shelf-simpler")) customElements.define("shelf-simpler", SimplerPassage);
+</script>
+<style>
+	dialog {
+		max-inline-size: min(36rem, 90vw);
+		max-block-size: 75dvh;
+		overflow: auto;
+		background: var(--surface);
+		color: var(--ink);
+		padding: 1.5rem;
+		border: 1px solid var(--muted);
+		border-radius: var(--radius-m);
+	}
+	dialog select {
+		max-inline-size: 100%;
+	}
+	dialog h2 {
+		font-size: var(--step-1);
+	}
+	dialog p {
+		margin-block: 1rem;
+		font-family: var(--font-read-stack);
+		white-space: pre-wrap;
+		line-height: 1.8;
+	}
+</style>

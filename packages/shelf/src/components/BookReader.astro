@@ -2,6 +2,7 @@
 import type { TextScript } from "../lib/book/script";
 import type { ShelfLocale } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
+import SimplerPassage from "./SimplerPassage.astro";
 
 import "../styles/book.css";
 
@@ -22,6 +23,7 @@ interface Props {
 	locale: ShelfLocale;
 	homeHref: string;
 	book: BookReaderBook | null;
+	simpler?: boolean;
 	syncProgress?: boolean;
 	restart?: boolean;
 	initialRatio?: number;
@@ -87,6 +89,7 @@ const SKELETON = [
 			<span class="reader-title-text">{book?.title ?? ""}</span>
 		</p>
 		<div class="reader-tools">
+			{Astro.props.simpler && book && <SimplerPassage id={book.id} locale={locale} />}
 			{book?.editHref && !book.isDraft && (
 				<a class="reader-edit" href={book.editHref} aria-label={m.editAriaLabel}>
 					{m.edit}

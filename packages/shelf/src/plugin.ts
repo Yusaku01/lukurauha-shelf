@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { Progress, ReadingRecord } from "./lib/book/types.js";
 import { PLUGIN_ID } from "./lib/plugin-id.js";
+import { models, rewritePassage } from "./lib/server/simpler.js";
 import { shelfCopySettingsSchema } from "./lib/shelf-copy.js";
 
 export { PLUGIN_ID };
@@ -121,12 +122,44 @@ export function createPlugin() {
 	return definePlugin({
 		id: PLUGIN_ID,
 		version: VERSION,
-		capabilities: [],
-		admin: { settingsSchema: shelfCopySettingsSchema() },
+		capabilities: ["content:read", "content:revisions:read"],
+		admin: {
+			settingsSchema: {
+				...shelfCopySettingsSchema(),
+				simplerEnabled: {
+					type: "boolean",
+					label: "Enable simpler passages",
+					description:
+						"Signed-in readers can send one published paragraph to Cloudflare Workers AI. Shelf shares the generated text across readers. Requires an AI binding named AI.",
+					default: false,
+				},
+				simplerModel: {
+					type: "select",
+					label: "Workers AI model",
+					options: models.map((value) => ({ label: value, value })),
+					default: models[0],
+				},
+			},
+		},
 		storage: {
+			rewrites: { indexes: [] },
+			rewriteQuota: { indexes: [] },
 			progress: { indexes: ["userId", ["userId", "openedAt"]] },
 		},
 		routes: {
+			simpler: {
+				permission: "content:read",
+				methods: ["POST"],
+				handler: async (ctx) => {
+					const { default: source } = await import("virtual:lukurauha-shelf/config");
+					return rewritePassage(ctx, source, async () => {
+						const module = "cloudflare:workers";
+						const { env } = await import(module);
+						if (!env.AI?.run) throw new Error("Unavailable");
+						return env.AI;
+					});
+				},
+			},
 			list: {
 				permission: "content:read",
 				handler: async (ctx) => ({ ok: true, items: await listRecords(ctx, requireUser(ctx)) }),

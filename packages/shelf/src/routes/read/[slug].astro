@@ -1,5 +1,5 @@
 ---
-import { decodeSlug, getEmDashEntry } from "emdash";
+import { decodeSlug, getEmDashEntry, getPluginSetting } from "emdash";
 import { PortableText } from "emdash/ui";
 import config from "virtual:lukurauha-shelf/config";
 
@@ -38,6 +38,13 @@ if (!book) Astro.response.status = 404;
 const isDraft = book?.status === "draft";
 if (isDraft || result?.isPreview) Astro.response.headers.set("Cache-Control", "private, no-store");
 
+const simpler = Boolean(
+	user &&
+	entry?.data.status === "published" &&
+	!result?.isPreview &&
+	!Astro.url.searchParams.has("_preview") &&
+	(await getPluginSetting("lukurauha-shelf", "simplerEnabled").catch(() => false)) === true,
+);
 const record = book ? await getReadingRecord(Astro.locals, Astro.url.origin, book.id) : null;
 const editHref = book && canEdit(user, book) ? adminUrls(config).edit(book.id) : null;
 const homeHref = shelfPath("/", config.basePath);
@@ -66,6 +73,7 @@ const readHref = book
 					}
 				: null
 		}
+		simpler={simpler}
 		syncProgress={Boolean(user)}
 		initialRatio={record?.progress?.ratio ?? 0}
 		initialUpdated={record?.progress?.updatedAt ?? ""}

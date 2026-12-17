@@ -8,6 +8,7 @@
 	},
 	"include": [
 		"src/index.ts",
+		"src/virtual.d.ts",
 		"src/plugin.ts",
 		"src/options.ts",
 		"src/virtual-modules.ts",
