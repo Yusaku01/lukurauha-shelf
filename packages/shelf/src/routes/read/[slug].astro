@@ -5,6 +5,7 @@ import config from "virtual:lukurauha-shelf/config";
 
 import BookReader from "../../components/BookReader.astro";
 import Base from "../../layouts/Base.astro";
+import { bookNotes } from "../../lib/book/notes";
 import { contentScript } from "../../lib/book/script";
 import { EMDASH_LOCALE_COOKIE, resolveShelfLocale } from "../../lib/i18n/locale";
 import { getMessages } from "../../lib/i18n/messages";
@@ -34,6 +35,7 @@ if (result?.error) throw result.error;
 const entry = result?.entry ?? null;
 const book = entry ? toShelfBook(entry, config) : null;
 const content = entry ? bookContent(entry, config) : [];
+const notes = config.fields.notes ? bookNotes(entry?.data[config.fields.notes]) : [];
 if (!book) Astro.response.status = 404;
 const isDraft = book?.status === "draft";
 if (isDraft || result?.isPreview) Astro.response.headers.set("Cache-Control", "private, no-store");
@@ -66,6 +68,7 @@ const readHref = book
 					}
 				: null
 		}
+		{notes}
 		syncProgress={Boolean(user)}
 		initialRatio={record?.progress?.ratio ?? 0}
 		initialUpdated={record?.progress?.updatedAt ?? ""}

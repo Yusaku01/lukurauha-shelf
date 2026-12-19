@@ -292,7 +292,9 @@ export function bindPagerInput(
 	let x0 = 0;
 	let y0 = 0;
 	let t0 = 0;
+	let dismissesNote = false;
 	const onDown = (e: PointerEvent) => {
+		dismissesNote = Boolean(surface.ownerDocument.querySelector("[data-reader-note]:popover-open"));
 		x0 = e.clientX;
 		y0 = e.clientY;
 		t0 = performance.now();
@@ -309,6 +311,7 @@ export function bindPagerInput(
 			return;
 		}
 		if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
+			if (dismissesNote) return;
 			const rect = surface.getBoundingClientRect();
 			const x = (e.clientX - rect.left) / rect.width;
 			if (x < 0.3) pager.prev();

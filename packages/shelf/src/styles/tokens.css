@@ -37,6 +37,8 @@
 	--radius-s: 6px;
 	--radius-m: 12px;
 
+	--note-underline: color-mix(in oklab, currentColor 60%, transparent);
+
 	--ease-page: cubic-bezier(0.32, 0.72, 0.2, 1);
 	--dur-page: 420ms;
 }

@@ -1,7 +1,9 @@
 ---
+import type { BookNote } from "../lib/book/notes";
 import type { TextScript } from "../lib/book/script";
 import type { ShelfLocale } from "../lib/i18n/locale";
 import { getMessages } from "../lib/i18n/messages";
+import ReaderNotes from "./ReaderNotes.astro";
 
 import "../styles/book.css";
 
@@ -22,6 +24,7 @@ interface Props {
 	locale: ShelfLocale;
 	homeHref: string;
 	book: BookReaderBook | null;
+	notes?: BookNote[];
 	syncProgress?: boolean;
 	restart?: boolean;
 	initialRatio?: number;
@@ -33,6 +36,7 @@ const {
 	locale,
 	homeHref,
 	book,
+	notes = [],
 	syncProgress = false,
 	restart = false,
 	initialRatio = 0,
@@ -268,7 +272,13 @@ const SKELETON = [
 				))}
 			</div>
 		</fieldset>
+		{notes.length > 0 && (
+			<label>
+				<input type="checkbox" data-notes-toggle checked /> {m.termNotes}
+			</label>
+		)}
 	</div>
+	{notes.length > 0 && <ReaderNotes {notes} />}
 </div>
 
 <script>
