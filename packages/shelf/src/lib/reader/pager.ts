@@ -195,7 +195,8 @@ export class Pager {
 	currentOffset(): number | undefined {
 		if (this.pages <= 1 || this.isRtl()) return undefined;
 		if (this.page <= 0) return 0;
-		const range = this.held ?? this.currentPassage();
+		this.hold();
+		const range = this.held;
 		if (!range || !(range.startContainer instanceof Text)) return undefined;
 		const prefix = document.createRange();
 		prefix.setStart(this.track, 0);
@@ -255,9 +256,10 @@ export class Pager {
 			} else {
 				const range = this.rangeAtOffset(keepOffset);
 				const rect = range ? this.nonEmptyRects(range.getClientRects())[0] : undefined;
-				if (rect && this.step > 0) {
+				if (range && rect && this.step > 0) {
 					const edge = rect.left - this.track.getBoundingClientRect().left;
 					targetPage = Math.min(Math.max(0, Math.floor((edge + 1) / this.step)), this.pages - 1);
+					this.held = range;
 				}
 			}
 		}

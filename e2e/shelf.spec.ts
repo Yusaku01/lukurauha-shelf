@@ -1012,11 +1012,15 @@ const visibleRange = (page: Page) =>
 		const range = document.createRange();
 		const walker = document.createTreeWalker(track, NodeFilter.SHOW_TEXT);
 		let index = 0;
+		let textOffset = 0;
+		let firstOffset = -1;
 		let firstVisible = -1;
 		let lastVisible = -1;
 		let opening = "";
 		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 			if (!(node instanceof Text)) continue;
+			const nodeOffset = textOffset;
+			textOffset += node.length;
 			if (!/\S/.test(node.data)) continue;
 			range.selectNodeContents(node);
 			const nodeVisible = [...range.getClientRects()].some(overlaps);
@@ -1029,7 +1033,10 @@ const visibleRange = (page: Page) =>
 					range.setStart(node, i);
 					range.setEnd(node, end);
 					if ([...range.getClientRects()].some(overlaps)) {
-						if (firstVisible < 0) firstVisible = index;
+						if (firstVisible < 0) {
+							firstOffset = nodeOffset + i;
+							firstVisible = index;
+						}
 						lastVisible = index;
 						if (opening.length < 24) opening += ch;
 					}
@@ -1037,7 +1044,7 @@ const visibleRange = (page: Page) =>
 				index += 1;
 			}
 		}
-		return { firstVisible, lastVisible, opening };
+		return { firstOffset, firstVisible, lastVisible, opening };
 	});
 
 test("dismissing Aa display settings on exposed text does not turn the page on phones or spreads", async ({
@@ -1323,12 +1330,18 @@ test("continuing a book across phone and desktop layouts preserves the visible p
 		}
 		await expect(count).toHaveText(`${targetPage} / ${total}`);
 		await waitForPage(page, targetPage - 1);
+		const range = await visibleRange(page);
 		const res = await saved;
 		expect(res.ok()).toBe(true);
-		return { total, range: await visibleRange(page) };
+		const { progress } = res.request().postDataJSON() as { progress: { offset: number } };
+		return { total, range, savedOffset: progress.offset };
 	};
 
-	const openContinueInFreshContext = async (width: number, height: number) => {
+	const openContinueInFreshContext = async (
+		width: number,
+		height: number,
+		resizeTo?: { width: number; height: number },
+	) => {
 		const ctx = await browser.newContext({
 			viewport: { width, height },
 			reducedMotion: "reduce",
@@ -1343,7 +1356,18 @@ test("continuing a book across phone and desktop layouts preserves the visible p
 			const current = await settledReaderPage(page);
 			const countText = (await page.locator("[data-reader-count]").textContent()) ?? "";
 			const total = Number(countText.split(" / ")[1]);
-			return { current, total, range: await visibleRange(page) };
+			const range = await visibleRange(page);
+			const restoredOffset = await page
+				.locator("[data-reader]")
+				.getAttribute("data-initial-offset");
+			let resized: Awaited<ReturnType<typeof visibleRange>> | null = null;
+			if (resizeTo) {
+				await page.setViewportSize(resizeTo);
+				await expect(page.locator("[data-reader-count]")).not.toHaveText(countText);
+				await settledReaderPage(page);
+				resized = await visibleRange(page);
+			}
+			return { current, total, range, resized, restoredOffset };
 		} finally {
 			await ctx.close();
 		}
@@ -1374,9 +1398,14 @@ test("continuing a book across phone and desktop layouts preserves the visible p
 		for (const target of [11, 18, 28]) {
 			const phoneState = await turnAndSave(phonePage, target);
 			expect(phoneState.total).toBeGreaterThanOrEqual(28);
-			const resumed = await openContinueInFreshContext(1280, 800);
-			expect(resumed.range.firstVisible).toBeLessThanOrEqual(phoneState.range.firstVisible);
+			const resumed = await openContinueInFreshContext(1280, 800, { width: 390, height: 844 });
+			expect(
+				resumed.range.firstVisible,
+				`phone page ${target}: first offset ${phoneState.range.firstOffset}, saved ${phoneState.savedOffset}, restored ${resumed.restoredOffset}, desktop starts at ${resumed.range.firstOffset}`,
+			).toBeLessThanOrEqual(phoneState.range.firstVisible);
 			expect(resumed.range.lastVisible).toBeGreaterThanOrEqual(phoneState.range.firstVisible);
+			expect(resumed.resized!.firstVisible).toBeLessThanOrEqual(phoneState.range.firstVisible);
+			expect(resumed.resized!.lastVisible).toBeGreaterThanOrEqual(phoneState.range.firstVisible);
 		}
 
 		const desktopPage = await desktop.newPage();
