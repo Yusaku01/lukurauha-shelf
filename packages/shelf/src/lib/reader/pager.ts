@@ -316,7 +316,8 @@ export function bindPagerInput(
 		const dy = e.clientY - y0;
 		const dt = performance.now() - t0;
 		if ((e.target as HTMLElement).closest("a, button, summary, img")) return;
-		if (window.getSelection()?.toString()) return;
+		const selection = surface.ownerDocument.getSelection();
+		if (selection && (!selection.isCollapsed || selection.toString())) return;
 		if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 700) {
 			if (dx < 0) pager.next();
 			else pager.prev();

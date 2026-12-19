@@ -1147,3 +1147,119 @@ test("dismissing Aa display settings on exposed text does not turn the page on p
 		await desktop.close();
 	}
 });
+
+test("horizontal touch swipes turn pages without cancelling while vertical scroll, pinch, text selection, and links stay safe", async ({
+	browser,
+}) => {
+	const context = await browser.newContext({
+		hasTouch: true,
+		viewport: { width: 390, height: 844 },
+		reducedMotion: "reduce",
+	});
+	try {
+		const page = await context.newPage();
+		const cdp = await context.newCDPSession(page);
+
+		const swipe = async (x0: number, y0: number, x1: number, y1: number, steps = 6) => {
+			await cdp.send("Input.dispatchTouchEvent", {
+				type: "touchStart",
+				touchPoints: [{ x: x0, y: y0, id: 1 }],
+			});
+			for (let i = 1; i <= steps; i += 1) {
+				await cdp.send("Input.dispatchTouchEvent", {
+					type: "touchMove",
+					touchPoints: [
+						{
+							x: x0 + ((x1 - x0) * i) / steps,
+							y: y0 + ((y1 - y0) * i) / steps,
+							id: 1,
+						},
+					],
+				});
+				await page.waitForTimeout(16);
+			}
+			await cdp.send("Input.dispatchTouchEvent", {
+				type: "touchEnd",
+				touchPoints: [],
+			});
+		};
+
+		const pinch = async () => {
+			await cdp.send("Input.dispatchTouchEvent", {
+				type: "touchStart",
+				touchPoints: [
+					{ x: 160, y: 400, id: 1 },
+					{ x: 230, y: 400, id: 2 },
+				],
+			});
+			for (let i = 1; i <= 5; i += 1) {
+				await cdp.send("Input.dispatchTouchEvent", {
+					type: "touchMove",
+					touchPoints: [
+						{ x: 160 - i * 14, y: 400, id: 1 },
+						{ x: 230 + i * 14, y: 400, id: 2 },
+					],
+				});
+				await page.waitForTimeout(16);
+			}
+			await cdp.send("Input.dispatchTouchEvent", {
+				type: "touchEnd",
+				touchPoints: [],
+			});
+		};
+
+		await page.goto("/sample/");
+		await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		const count = page.locator("[data-reader-count]");
+		await expect(count).toContainText("1 / ");
+
+		await page.touchscreen.tap(350, 300);
+		await expect(count).toContainText("2 / ");
+
+		await swipe(310, 300, 86, 308);
+		await expect(count).toContainText("3 / ");
+
+		await swipe(78, 300, 286, 308);
+		await expect(count).toContainText("2 / ");
+
+		await swipe(200, 520, 206, 240);
+		await expect(count).toContainText("2 / ");
+
+		await page.evaluate(() => {
+			const p = document.querySelector("[data-reader-track] p");
+			if (!p?.firstChild) throw new Error("missing paragraph text");
+			const range = document.createRange();
+			range.setStart(p.firstChild, 0);
+			range.setEnd(p.firstChild, Math.min(4, p.firstChild.textContent?.length ?? 0));
+			const sel = window.getSelection();
+			sel?.removeAllRanges();
+			sel?.addRange(range);
+		});
+		await swipe(310, 300, 86, 308);
+		await expect(count).toContainText("2 / ");
+		await page.evaluate(() => window.getSelection()?.removeAllRanges());
+
+		await page.keyboard.press("ArrowRight");
+		await expect(count).toContainText("3 / ");
+
+		const colophonLink = page.locator(".book-colophon a");
+		await colophonLink.focus();
+		await expect(colophonLink).toBeInViewport();
+		const linkPage = await count.innerText();
+		await context.route("https://www.aozora.gr.jp/**", (route) =>
+			route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Aozora</title>" }),
+		);
+		const [popup] = await Promise.all([context.waitForEvent("page"), colophonLink.tap()]);
+		await expect(popup).toHaveURL(/aozora\.gr\.jp/);
+		await popup.close();
+		await expect(count).toHaveText(linkPage);
+
+		await page.keyboard.press("Home");
+		await page.keyboard.press("ArrowRight");
+		await expect(count).toContainText("2 / ");
+		await pinch();
+		await expect(count).toContainText("2 / ");
+	} finally {
+		await context.close();
+	}
+});
