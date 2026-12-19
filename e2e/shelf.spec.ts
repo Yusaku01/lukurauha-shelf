@@ -308,7 +308,18 @@ test("a writer pastes a text, reads the draft at once, and publishes it to the s
 	await expect(page.locator(".continue-title")).toContainText("Test Book");
 	await expect(page.locator("[data-draft-id]")).toHaveCount(0);
 
-	const guest = await browser.newContext();
+	await page.goto(`/read/${slug}/`);
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await page.keyboard.press("End");
+	const resetSaved = page.waitForResponse(
+		(response) =>
+			response.url().endsWith("/lukurauha-shelf/progress") &&
+			response.request().postDataJSON()?.progress?.ratio === 0,
+	);
+	await page.getByRole("button", { name: "Read again" }).click();
+	expect((await resetSaved).ok()).toBe(true);
+
+	const guest = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
 	try {
 		const guestPage = await guest.newPage();
 		await guestPage.goto("/");
@@ -318,6 +329,14 @@ test("a writer pastes a text, reads the draft at once, and publishes it to the s
 		await guestPage.waitForURL(`**/read/${slug}/`);
 		await expect(guestPage.locator('[data-reader][data-state="ready"]')).toBeVisible();
 		await expect(guestPage.locator(".reader-edit")).toHaveCount(0);
+		const restart = guestPage.getByRole("button", { name: "Read again" });
+		await expect(restart).toBeHidden();
+		await guestPage.keyboard.press("End");
+		await expect(restart).toBeVisible();
+		await guestPage.reload();
+		await expect(guestPage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await restart.tap();
+		await expect(guestPage.locator("[data-reader-count]")).toHaveText(/^1 \/ /);
 		await guestPage.keyboard.press("ArrowRight");
 		await expect(guestPage.locator("[data-reader-count]")).toContainText("2 /");
 		await guestPage.reload();

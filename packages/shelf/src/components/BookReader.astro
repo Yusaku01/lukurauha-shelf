@@ -198,6 +198,11 @@ const SKELETON = [
 		<p class="reader-notice" role="status" data-published-notice hidden>
 			{m.publishedNote}
 		</p>
+		{book?.publishedHref && !book.isDraft && (
+			<button type="button" class="reader-restart" data-reader-restart hidden>
+				{m.readAgain}
+			</button>
+		)}
 		<div class="reader-folio">
 			<span class="reader-count" data-reader-count aria-live="polite"></span>
 			<span class="reader-meter" data-reader-meter aria-hidden="true"></span>
@@ -422,6 +427,7 @@ const SKELETON = [
 			}, 1200);
 		};
 
+		const restartButton = document.querySelector<HTMLButtonElement>("[data-reader-restart]");
 		const turnPrev = document.querySelector<HTMLButtonElement>('[data-turn="prev"]');
 		const turnNext = document.querySelector<HTMLButtonElement>('[data-turn="next"]');
 		const pager = new Pager(viewport, track, {
@@ -429,6 +435,7 @@ const SKELETON = [
 			spreadAt: 1100,
 			onChange: ({ page, pages, ratio }) => {
 				count.textContent = `${page + 1} / ${pages}`;
+				if (restartButton) restartButton.hidden = pages < 2 || page !== pages - 1;
 				if (turnPrev) turnPrev.disabled = page === 0;
 				if (turnNext) turnNext.disabled = page >= pages - 1;
 				reader.toggleAttribute("data-first-page", page === 0);
@@ -486,6 +493,7 @@ const SKELETON = [
 				(reader.dataset.chrome = reader.dataset.chrome === "shown" ? "hidden" : "shown"),
 		});
 		setTimeout(() => (reader.dataset.chrome = "hidden"), 2200);
+		restartButton?.addEventListener("click", () => pager.go(0));
 		turnPrev?.addEventListener("click", () => pager.prev());
 		turnNext?.addEventListener("click", () => pager.next());
 
@@ -815,6 +823,17 @@ const SKELETON = [
 		display: grid;
 		justify-items: center;
 		padding-bottom: max(0.85rem, env(safe-area-inset-bottom));
+	}
+	.reader-restart {
+		position: absolute;
+		inset-inline-end: var(--inset);
+		top: 0;
+		min-height: 2.75rem;
+		color: var(--muted);
+		background: transparent;
+		border: 0;
+		text-decoration: underline;
+		cursor: pointer;
 	}
 	.reader-meter {
 		width: 4.5rem;
