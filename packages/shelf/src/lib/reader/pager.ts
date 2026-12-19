@@ -4,7 +4,7 @@ const WHITESPACE = /\s/;
 export interface PagerOptions {
 	gap?: number;
 	spreadAt?: number;
-	onChange?: (state: PagerState) => void;
+	onChange?: (state: PagerState, navigated: boolean) => void;
 }
 
 export interface PagerState {
@@ -132,70 +132,91 @@ export class Pager {
 
 	currentPassage(): Range | null {
 		if (this.isRtl()) return null;
-		const wasAnimated = this.viewport.dataset.instant === undefined;
-		if (wasAnimated) {
-			this.viewport.dataset.instant = "";
-			void this.track.getBoundingClientRect();
+		const viewportBox = this.viewport.getBoundingClientRect();
+		const trackBox = this.track.getBoundingClientRect();
+		const left = this.step > 0 ? trackBox.left + this.page * this.step : viewportBox.left;
+		const box = new DOMRect(left, viewportBox.top, viewportBox.width, viewportBox.height);
+		const overlaps = (rect: DOMRect) =>
+			rect.width > 0 &&
+			rect.height > 0 &&
+			rect.right > box.left + 1 &&
+			rect.left < box.right - 1 &&
+			rect.bottom > box.top &&
+			rect.top < box.bottom;
+		const probe = document.createRange();
+		let container: Element = this.track;
+		while (
+			container.children.length === 1 &&
+			[...container.childNodes].every((n) => !(n instanceof Text) || !NON_WHITESPACE.test(n.data))
+		) {
+			const only = container.children.item(0);
+			if (!only) break;
+			container = only;
 		}
-		try {
-			const box = this.viewport.getBoundingClientRect();
-			const overlaps = (rect: DOMRect) =>
-				rect.width > 0 &&
-				rect.height > 0 &&
-				rect.right > box.left + 1 &&
-				rect.left < box.right - 1 &&
-				rect.bottom > box.top &&
-				rect.top < box.bottom;
-			const probe = document.createRange();
-			let container: Element = this.track;
-			while (
-				container.children.length === 1 &&
-				[...container.childNodes].every((n) => !(n instanceof Text) || !NON_WHITESPACE.test(n.data))
-			) {
-				const only = container.children.item(0);
-				if (!only) break;
-				container = only;
-			}
-			const hasDirectText = [...container.childNodes].some(
-				(n) => n instanceof Text && NON_WHITESPACE.test(n.data),
-			);
-			if (!hasDirectText && container.children.length > 0) {
-				const children = container.children;
-				let lo = 0;
-				let hi = children.length;
-				while (lo < hi) {
-					const mid = (lo + hi) >> 1;
-					let at = mid;
-					let rects: DOMRect[] = [];
-					while (at < hi) {
-						const child = children.item(at);
-						if (!child) break;
-						rects = this.elementRects(child, probe);
-						if (rects.length > 0) break;
-						at += 1;
-					}
-					if (at === hi) {
-						hi = mid;
-					} else if (rects.every((r) => r.right <= box.left + 1)) {
-						lo = at + 1;
-					} else {
-						hi = at;
-					}
-				}
-				for (let i = lo; i < children.length; i += 1) {
-					const child = children.item(i);
+		const hasDirectText = [...container.childNodes].some(
+			(n) => n instanceof Text && NON_WHITESPACE.test(n.data),
+		);
+		if (!hasDirectText && container.children.length > 0) {
+			const children = container.children;
+			let lo = 0;
+			let hi = children.length;
+			while (lo < hi) {
+				const mid = (lo + hi) >> 1;
+				let at = mid;
+				let rects: DOMRect[] = [];
+				while (at < hi) {
+					const child = children.item(at);
 					if (!child) break;
-					const rects = this.elementRects(child, probe);
-					if (rects.length > 0 && rects.every((r) => r.left >= box.right - 1)) break;
-					const found = this.findVisibleText(child, box, overlaps, probe);
-					if (found) return found;
+					rects = this.elementRects(child, probe);
+					if (rects.length > 0) break;
+					at += 1;
 				}
-				return null;
+				if (at === hi) {
+					hi = mid;
+				} else if (rects.every((r) => r.right <= box.left + 1)) {
+					lo = at + 1;
+				} else {
+					hi = at;
+				}
 			}
-			return this.findVisibleText(container, box, overlaps, probe);
-		} finally {
-			if (wasAnimated) delete this.viewport.dataset.instant;
+			for (let i = lo; i < children.length; i += 1) {
+				const child = children.item(i);
+				if (!child) break;
+				const rects = this.elementRects(child, probe);
+				if (rects.length > 0 && rects.every((r) => r.left >= box.right - 1)) break;
+				const found = this.findVisibleText(child, box, overlaps, probe);
+				if (found) return found;
+			}
+			return null;
 		}
+		return this.findVisibleText(container, box, overlaps, probe);
+	}
+
+	currentOffset(): number | undefined {
+		if (this.pages <= 1 || this.isRtl()) return undefined;
+		if (this.page <= 0) return 0;
+		this.hold();
+		const range = this.held;
+		if (!range || !(range.startContainer instanceof Text)) return undefined;
+		const prefix = document.createRange();
+		prefix.setStart(this.track, 0);
+		prefix.setEnd(range.startContainer, range.startOffset);
+		return prefix.toString().length;
+	}
+
+	private rangeAtOffset(offset: number): Range | null {
+		const walker = document.createTreeWalker(this.track, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			if (!(node instanceof Text)) continue;
+			if (offset < node.length) {
+				const range = document.createRange();
+				range.setStart(node, offset);
+				range.setEnd(node, offset + 1);
+				return range;
+			}
+			offset -= node.length;
+		}
+		return null;
 	}
 
 	hold() {
@@ -211,7 +232,7 @@ export class Pager {
 		this.move(Math.floor((offset + 1) / this.step));
 	}
 
-	layout(keepRatio?: number) {
+	layout(keepRatio?: number, keepOffset?: number) {
 		const w = this.viewport.clientWidth;
 		const h = this.viewport.clientHeight;
 		if (!w || !h) return;
@@ -227,9 +248,23 @@ export class Pager {
 		this.viewport.dataset.instant = "";
 		const cols = Math.max(1, Math.round((this.track.scrollWidth + gap) / (colW + gap)));
 		this.pages = Math.max(1, Math.ceil(cols / (spread ? 2 : 1)));
-		if (keepRatio !== undefined) this.held = null;
-		this.move(Math.round(targetRatio * (this.pages - 1)));
-		if (keepRatio !== undefined) this.hold();
+		if (keepRatio !== undefined || keepOffset !== undefined) this.held = null;
+		let targetPage = Math.round(targetRatio * (this.pages - 1));
+		if (keepOffset !== undefined && !this.isRtl()) {
+			if (keepOffset <= 0) {
+				targetPage = 0;
+			} else {
+				const range = this.rangeAtOffset(keepOffset);
+				const rect = range ? this.nonEmptyRects(range.getClientRects())[0] : undefined;
+				if (range && rect && this.step > 0) {
+					const edge = rect.left - this.track.getBoundingClientRect().left;
+					targetPage = Math.min(Math.max(0, Math.floor((edge + 1) / this.step)), this.pages - 1);
+					this.held = range;
+				}
+			}
+		}
+		this.move(targetPage);
+		if (keepRatio !== undefined || keepOffset !== undefined) this.hold();
 		requestAnimationFrame(() => delete this.viewport.dataset.instant);
 	}
 
@@ -244,15 +279,15 @@ export class Pager {
 	go(page: number) {
 		const target = Math.min(Math.max(0, page), this.pages - 1);
 		if (target !== this.page) this.held = null;
-		this.move(target);
+		this.move(target, target !== this.page);
 		if (this.viewport.dataset.instant !== undefined) this.hold();
 	}
 
-	private move(page: number) {
+	private move(page: number, navigated = false) {
 		this.page = Math.min(Math.max(0, page), this.pages - 1);
 		const dir = this.isRtl() ? 1 : -1;
 		this.track.style.transform = `translate3d(${dir * this.page * this.step}px,0,0)`;
-		this.opts.onChange?.(this.state);
+		this.opts.onChange?.(this.state, navigated);
 	}
 
 	next() {

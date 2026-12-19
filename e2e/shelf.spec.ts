@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import { expect, type Page, test } from "@playwright/test";
@@ -42,7 +43,7 @@ async function previewUrl(page: Page, id: string) {
 	return json.data.url;
 }
 
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", retries: 0 });
 
 test("an empty public shelf invites guests to sign in", async ({ page }) => {
 	await page.goto("/");
@@ -967,58 +968,88 @@ test("images loading above the current page keep the reader on the same passage"
 	).toBeInViewport();
 });
 
+const waitForPage = async (page: Page, index: number) => {
+	await expect
+		.poll(() =>
+			page.evaluate((target) => {
+				const v = document.querySelector<HTMLElement>("[data-reader-viewport]")!;
+				const t = document.querySelector<HTMLElement>("[data-reader-track]")!;
+				return (
+					v.dataset.instant === undefined &&
+					t.getAnimations().every((a) => a.playState === "finished") &&
+					Math.round(-new DOMMatrix(getComputedStyle(t).transform).m41) ===
+						target * (v.clientWidth + 64)
+				);
+			}, index),
+		)
+		.toBe(true);
+};
+
+async function settledReaderPage(page: Page) {
+	await page.evaluate(async () => {
+		await document.fonts.ready;
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+	});
+	const count = (await page.locator("[data-reader-count]").textContent()) ?? "";
+	const current = Number(count.split(" / ")[0]);
+	expect(current).toBeGreaterThan(0);
+	await waitForPage(page, current - 1);
+	return current;
+}
+
+const visibleRange = (page: Page) =>
+	page.evaluate(() => {
+		const box = document.querySelector("[data-reader-viewport]")!.getBoundingClientRect();
+		const track = document.querySelector("[data-reader-track]")!;
+		const overlaps = (rect: DOMRect) =>
+			rect.width > 0 &&
+			rect.height > 0 &&
+			rect.right > box.left + 1 &&
+			rect.left < box.right - 1 &&
+			rect.bottom > box.top &&
+			rect.top < box.bottom;
+		const range = document.createRange();
+		const walker = document.createTreeWalker(track, NodeFilter.SHOW_TEXT);
+		let index = 0;
+		let textOffset = 0;
+		let firstOffset = -1;
+		let firstVisible = -1;
+		let lastVisible = -1;
+		let opening = "";
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			if (!(node instanceof Text)) continue;
+			const nodeOffset = textOffset;
+			textOffset += node.length;
+			if (!/\S/.test(node.data)) continue;
+			range.selectNodeContents(node);
+			const nodeVisible = [...range.getClientRects()].some(overlaps);
+			for (let i = 0; i < node.data.length; i += 1) {
+				const ch = node.data.charAt(i);
+				if (/\s/.test(ch)) continue;
+				if (nodeVisible) {
+					const code = node.data.charCodeAt(i);
+					const end = Math.min(node.data.length, i + (code >= 0xd800 && code <= 0xdbff ? 2 : 1));
+					range.setStart(node, i);
+					range.setEnd(node, end);
+					if ([...range.getClientRects()].some(overlaps)) {
+						if (firstVisible < 0) {
+							firstOffset = nodeOffset + i;
+							firstVisible = index;
+						}
+						lastVisible = index;
+						if (opening.length < 24) opening += ch;
+					}
+				}
+				index += 1;
+			}
+		}
+		return { firstOffset, firstVisible, lastVisible, opening };
+	});
+
 test("dismissing Aa display settings on exposed text does not turn the page on phones or spreads", async ({
 	browser,
 }) => {
-	const waitForPage = async (page: Page, index: number) => {
-		await expect
-			.poll(() =>
-				page.evaluate((target) => {
-					const v = document.querySelector<HTMLElement>("[data-reader-viewport]")!;
-					const t = document.querySelector<HTMLElement>("[data-reader-track]")!;
-					return (
-						v.dataset.instant === undefined &&
-						t.getAnimations().every((a) => a.playState === "finished") &&
-						Math.round(-new DOMMatrix(getComputedStyle(t).transform).m41) ===
-							target * (v.clientWidth + 64)
-					);
-				}, index),
-			)
-			.toBe(true);
-	};
-
-	const visibleSample = (page: Page) =>
-		page.evaluate(() => {
-			const box = document.querySelector("[data-reader-viewport]")!.getBoundingClientRect();
-			const track = document.querySelector("[data-reader-track]")!;
-			const overlaps = (rect: DOMRect) =>
-				rect.width > 0 &&
-				rect.height > 0 &&
-				rect.right > box.left + 1 &&
-				rect.left < box.right - 1 &&
-				rect.bottom > box.top &&
-				rect.top < box.bottom;
-			const range = document.createRange();
-			const walker = document.createTreeWalker(track, NodeFilter.SHOW_TEXT);
-			let out = "";
-			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-				if (!(node instanceof Text) || !/\S/.test(node.data)) continue;
-				range.selectNodeContents(node);
-				if (![...range.getClientRects()].some(overlaps)) continue;
-				for (let i = 0; i < node.data.length; i += 1) {
-					const ch = node.data.charAt(i);
-					if (/\s/.test(ch)) continue;
-					range.setStart(node, i);
-					range.setEnd(node, i + 1);
-					if ([...range.getClientRects()].some(overlaps)) {
-						out += ch;
-						if (out.length >= 40) return out;
-					}
-				}
-			}
-			return out;
-		});
-
 	const phone = await browser.newContext({
 		hasTouch: true,
 		viewport: { width: 390, height: 844 },
@@ -1036,9 +1067,9 @@ test("dismissing Aa display settings on exposed text does not turn the page on p
 		await page.keyboard.press("ArrowRight");
 		await page.keyboard.press("ArrowRight");
 		await expect(count).toContainText("3 / ");
-		await waitForPage(page, 2);
-		const initialPassage = await visibleSample(page);
-		expect(initialPassage.length).toBeGreaterThanOrEqual(20);
+		expect(await settledReaderPage(page)).toBe(3);
+		const initialPassage = await visibleRange(page);
+		expect(initialPassage.opening.length).toBeGreaterThanOrEqual(20);
 
 		for (const [x, y] of [
 			[320, 215],
@@ -1051,25 +1082,23 @@ test("dismissing Aa display settings on exposed text does not turn the page on p
 			await expect(settings).toBeHidden();
 			await expect(count).toContainText("3 / ");
 			await expect(page.locator("[data-reader]")).toHaveAttribute("data-chrome", "hidden");
-			expect(await visibleSample(page)).toBe(initialPassage);
+			expect(await visibleRange(page)).toEqual(initialPassage);
 		}
 
 		await aa.tap();
 		await expect(settings).toBeVisible();
 		await settings.locator('[data-size="1"]').tap();
 		await expect(page.locator("[data-size-value]")).toHaveText("110%");
+		await settledReaderPage(page);
 		const resizedCount = await count.textContent();
-		const resizedIndex = Number(resizedCount!.split(" / ")[0]) - 1;
-		await waitForPage(page, resizedIndex);
-		await page.evaluate(
-			() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
-		);
-		const resizedPassage = await visibleSample(page);
+		const resizedPassage = await visibleRange(page);
+		expect(resizedPassage.firstVisible).toBeLessThanOrEqual(initialPassage.firstVisible);
+		expect(resizedPassage.lastVisible).toBeGreaterThanOrEqual(initialPassage.firstVisible);
 
 		await page.touchscreen.tap(320, 215);
 		await expect(settings).toBeHidden();
-		await expect(count).toHaveText(resizedCount!);
-		expect(await visibleSample(page)).toBe(resizedPassage);
+		await expect(count).toHaveText(resizedCount ?? "");
+		expect(await visibleRange(page)).toEqual(resizedPassage);
 
 		await expect
 			.poll(() =>
@@ -1083,11 +1112,11 @@ test("dismissing Aa display settings on exposed text does not turn the page on p
 
 		await page.reload();
 		await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
-		await expect(count).toHaveText(resizedCount!);
-		await waitForPage(page, resizedIndex);
-		expect(await visibleSample(page)).toBe(resizedPassage);
-
-		const pageNum = Number(resizedCount!.split(" / ")[0]);
+		await expect(page.locator("[data-size-value]")).toHaveText("110%");
+		const pageNum = await settledReaderPage(page);
+		const resumedPassage = await visibleRange(page);
+		expect(resumedPassage.firstVisible).toBeLessThanOrEqual(initialPassage.firstVisible);
+		expect(resumedPassage.lastVisible).toBeGreaterThanOrEqual(initialPassage.firstVisible);
 		await page.touchscreen.tap(350, 215);
 		await expect(count).toContainText(`${pageNum + 1} / `);
 
@@ -1123,8 +1152,8 @@ test("dismissing Aa display settings on exposed text does not turn the page on p
 		await page.keyboard.press("ArrowRight");
 		await page.keyboard.press("ArrowRight");
 		await expect(count).toContainText("3 / ");
-		await waitForPage(page, 2);
-		const initialPassage = await visibleSample(page);
+		expect(await settledReaderPage(page)).toBe(3);
+		const initialPassage = await visibleRange(page);
 
 		for (const [x, y] of [
 			[1100, 620],
@@ -1136,7 +1165,7 @@ test("dismissing Aa display settings on exposed text does not turn the page on p
 			await page.mouse.click(x, y);
 			await expect(settings).toBeHidden();
 			await expect(count).toContainText("3 / ");
-			expect(await visibleSample(page)).toBe(initialPassage);
+			expect(await visibleRange(page)).toEqual(initialPassage);
 		}
 
 		await page.mouse.click(1200, 300);
@@ -1261,5 +1290,142 @@ test("horizontal touch swipes turn pages without cancelling while vertical scrol
 		await expect(count).toContainText("2 / ");
 	} finally {
 		await context.close();
+	}
+});
+
+test("continuing a book across phone and desktop layouts preserves the visible passage without skipping unread text", async ({
+	browser,
+}) => {
+	const longJa = readFileSync("acceptance/books/long-ja.md", "utf8");
+
+	const turnAndSave = async (page: Page, targetPage: number) => {
+		const count = page.locator("[data-reader-count]");
+		const parse = (text: string | null) => {
+			const [current, total] = (text ?? "").split(" / ").map(Number);
+			return { current, total };
+		};
+		await settledReaderPage(page);
+		const { total } = parse(await count.textContent());
+		const expectedRatio = total > 1 ? (targetPage - 1) / (total - 1) : 1;
+		const saved = page.waitForResponse((res) => {
+			if (
+				!res.url().includes("/_emdash/api/plugins/lukurauha-shelf/progress") ||
+				res.request().method() !== "POST"
+			) {
+				return false;
+			}
+			const body = res.request().postDataJSON() as {
+				progress?: { ratio?: number; offset?: number };
+			};
+			return (
+				typeof body?.progress?.ratio === "number" &&
+				Math.abs(body.progress.ratio - expectedRatio) < 1e-5 &&
+				typeof body.progress.offset === "number"
+			);
+		});
+		for (let i = 0; i < 60; i += 1) {
+			const { current } = parse(await count.textContent());
+			if (current === targetPage) break;
+			await page.keyboard.press(current < targetPage ? "ArrowRight" : "ArrowLeft");
+		}
+		await expect(count).toHaveText(`${targetPage} / ${total}`);
+		await waitForPage(page, targetPage - 1);
+		const range = await visibleRange(page);
+		const res = await saved;
+		expect(res.ok()).toBe(true);
+		const { progress } = res.request().postDataJSON() as { progress: { offset: number } };
+		return { total, range, savedOffset: progress.offset };
+	};
+
+	const openContinueInFreshContext = async (
+		width: number,
+		height: number,
+		resizeTo?: { width: number; height: number },
+	) => {
+		const ctx = await browser.newContext({
+			viewport: { width, height },
+			reducedMotion: "reduce",
+		});
+		try {
+			const page = await ctx.newPage();
+			await signIn(page);
+			await expect(page.locator(".continue-title")).toContainText("冬の手紙");
+			await page.locator(".continue").click();
+			await page.waitForURL("**/read/**");
+			await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+			const current = await settledReaderPage(page);
+			const countText = (await page.locator("[data-reader-count]").textContent()) ?? "";
+			const total = Number(countText.split(" / ")[1]);
+			const range = await visibleRange(page);
+			const restoredOffset = await page
+				.locator("[data-reader]")
+				.getAttribute("data-initial-offset");
+			let resized: Awaited<ReturnType<typeof visibleRange>> | null = null;
+			if (resizeTo) {
+				await page.setViewportSize(resizeTo);
+				await expect(page.locator("[data-reader-count]")).not.toHaveText(countText);
+				await settledReaderPage(page);
+				resized = await visibleRange(page);
+			}
+			return { current, total, range, resized, restoredOffset };
+		} finally {
+			await ctx.close();
+		}
+	};
+
+	const phone = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		reducedMotion: "reduce",
+	});
+	const desktop = await browser.newContext({
+		viewport: { width: 1280, height: 800 },
+		reducedMotion: "reduce",
+	});
+	try {
+		const phonePage = await phone.newPage();
+		await signIn(phonePage);
+		const addBook = phonePage.locator("[data-open-add]");
+		if (await addBook.isVisible()) await addBook.click();
+		await pasteBook(phonePage, longJa);
+		await expect(phonePage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await phonePage.locator(".reader-publish").click();
+		await phonePage.waitForURL(
+			(u) => u.pathname.startsWith("/read/") && !u.searchParams.has("_preview"),
+		);
+		await expect(phonePage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		const bookUrl = phonePage.url();
+
+		for (const target of [11, 18, 28]) {
+			const phoneState = await turnAndSave(phonePage, target);
+			expect(phoneState.total).toBeGreaterThanOrEqual(28);
+			const resumed = await openContinueInFreshContext(1280, 800, { width: 390, height: 844 });
+			expect(
+				resumed.range.firstVisible,
+				`phone page ${target}: first offset ${phoneState.range.firstOffset}, saved ${phoneState.savedOffset}, restored ${resumed.restoredOffset}, desktop starts at ${resumed.range.firstOffset}`,
+			).toBeLessThanOrEqual(phoneState.range.firstVisible);
+			expect(resumed.range.lastVisible).toBeGreaterThanOrEqual(phoneState.range.firstVisible);
+			expect(resumed.resized!.firstVisible).toBeLessThanOrEqual(phoneState.range.firstVisible);
+			expect(resumed.resized!.lastVisible).toBeGreaterThanOrEqual(phoneState.range.firstVisible);
+		}
+
+		const desktopPage = await desktop.newPage();
+		await signIn(desktopPage);
+		await desktopPage.goto(bookUrl);
+		await expect(desktopPage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+
+		const spread5 = await turnAndSave(desktopPage, 5);
+		const resumedOnPhone = await openContinueInFreshContext(390, 844);
+		expect(resumedOnPhone.range.firstVisible).toBeLessThanOrEqual(spread5.range.firstVisible);
+		expect(resumedOnPhone.range.lastVisible).toBeGreaterThanOrEqual(spread5.range.firstVisible);
+
+		const spread8 = await turnAndSave(desktopPage, 8);
+		const sameSizeResume = await openContinueInFreshContext(1280, 800);
+		expect(sameSizeResume.current).toBe(8);
+		expect(sameSizeResume.total).toBe(spread8.total);
+		expect(sameSizeResume.range.firstVisible).toBe(spread8.range.firstVisible);
+		expect(sameSizeResume.range.opening).toBe(spread8.range.opening);
+	} finally {
+		await phone.close();
+		await desktop.close();
 	}
 });
