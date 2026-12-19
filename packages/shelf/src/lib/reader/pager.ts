@@ -289,16 +289,17 @@ export function bindPagerInput(
 		}
 	};
 
+	const hasOpenOverlay = () =>
+		Boolean(surface.ownerDocument.querySelector(":popover-open, dialog[open]"));
 	let gestureId: number | null = null;
 	let x0 = 0;
 	let y0 = 0;
 	let t0 = 0;
 	const onDown = (e: PointerEvent) => {
-		if (!e.isPrimary) {
+		if (!e.isPrimary || e.button !== 0 || hasOpenOverlay()) {
 			gestureId = null;
 			return;
 		}
-		if (e.button !== 0) return;
 		gestureId = e.pointerId;
 		x0 = e.clientX;
 		y0 = e.clientY;
@@ -310,6 +311,7 @@ export function bindPagerInput(
 	const onUp = (e: PointerEvent) => {
 		if (e.pointerId !== gestureId) return;
 		gestureId = null;
+		if (hasOpenOverlay()) return;
 		const dx = e.clientX - x0;
 		const dy = e.clientY - y0;
 		const dt = performance.now() - t0;

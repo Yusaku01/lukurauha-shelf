@@ -967,6 +967,187 @@ test("images loading above the current page keep the reader on the same passage"
 	).toBeInViewport();
 });
 
+test("dismissing Aa display settings on exposed text does not turn the page on phones or spreads", async ({
+	browser,
+}) => {
+	const waitForPage = async (page: Page, index: number) => {
+		await expect
+			.poll(() =>
+				page.evaluate((target) => {
+					const v = document.querySelector<HTMLElement>("[data-reader-viewport]")!;
+					const t = document.querySelector<HTMLElement>("[data-reader-track]")!;
+					return (
+						v.dataset.instant === undefined &&
+						t.getAnimations().every((a) => a.playState === "finished") &&
+						Math.round(-new DOMMatrix(getComputedStyle(t).transform).m41) ===
+							target * (v.clientWidth + 64)
+					);
+				}, index),
+			)
+			.toBe(true);
+	};
+
+	const visibleSample = (page: Page) =>
+		page.evaluate(() => {
+			const box = document.querySelector("[data-reader-viewport]")!.getBoundingClientRect();
+			const track = document.querySelector("[data-reader-track]")!;
+			const overlaps = (rect: DOMRect) =>
+				rect.width > 0 &&
+				rect.height > 0 &&
+				rect.right > box.left + 1 &&
+				rect.left < box.right - 1 &&
+				rect.bottom > box.top &&
+				rect.top < box.bottom;
+			const range = document.createRange();
+			const walker = document.createTreeWalker(track, NodeFilter.SHOW_TEXT);
+			let out = "";
+			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+				if (!(node instanceof Text) || !/\S/.test(node.data)) continue;
+				range.selectNodeContents(node);
+				if (![...range.getClientRects()].some(overlaps)) continue;
+				for (let i = 0; i < node.data.length; i += 1) {
+					const ch = node.data.charAt(i);
+					if (/\s/.test(ch)) continue;
+					range.setStart(node, i);
+					range.setEnd(node, i + 1);
+					if ([...range.getClientRects()].some(overlaps)) {
+						out += ch;
+						if (out.length >= 40) return out;
+					}
+				}
+			}
+			return out;
+		});
+
+	const phone = await browser.newContext({
+		hasTouch: true,
+		viewport: { width: 390, height: 844 },
+		reducedMotion: "reduce",
+	});
+	try {
+		const page = await phone.newPage();
+		await page.goto("/sample/");
+		await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await expect(page.locator("[data-reader]")).toHaveAttribute("data-chrome", "hidden");
+
+		const count = page.locator("[data-reader-count]");
+		const settings = page.locator("#reader-settings");
+		const aa = page.locator(".reader-tool");
+		await page.keyboard.press("ArrowRight");
+		await page.keyboard.press("ArrowRight");
+		await expect(count).toContainText("3 / ");
+		await waitForPage(page, 2);
+		const initialPassage = await visibleSample(page);
+		expect(initialPassage.length).toBeGreaterThanOrEqual(20);
+
+		for (const [x, y] of [
+			[320, 215],
+			[70, 215],
+			[195, 215],
+		] as const) {
+			await aa.tap();
+			await expect(settings).toBeVisible();
+			await page.touchscreen.tap(x, y);
+			await expect(settings).toBeHidden();
+			await expect(count).toContainText("3 / ");
+			await expect(page.locator("[data-reader]")).toHaveAttribute("data-chrome", "hidden");
+			expect(await visibleSample(page)).toBe(initialPassage);
+		}
+
+		await aa.tap();
+		await expect(settings).toBeVisible();
+		await settings.locator('[data-size="1"]').tap();
+		await expect(page.locator("[data-size-value]")).toHaveText("110%");
+		const resizedCount = await count.textContent();
+		const resizedIndex = Number(resizedCount!.split(" / ")[0]) - 1;
+		await waitForPage(page, resizedIndex);
+		await page.evaluate(
+			() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+		);
+		const resizedPassage = await visibleSample(page);
+
+		await page.touchscreen.tap(320, 215);
+		await expect(settings).toBeHidden();
+		await expect(count).toHaveText(resizedCount!);
+		expect(await visibleSample(page)).toBe(resizedPassage);
+
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const bookId = document.querySelector<HTMLElement>("[data-reader]")?.dataset.bookId ?? "";
+					const raw = localStorage.getItem(`lukurauha-progress:${bookId}`);
+					return raw ? (JSON.parse(raw) as { ratio: number }).ratio : 0;
+				}),
+			)
+			.toBeGreaterThan(0);
+
+		await page.reload();
+		await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await expect(count).toHaveText(resizedCount!);
+		await waitForPage(page, resizedIndex);
+		expect(await visibleSample(page)).toBe(resizedPassage);
+
+		const pageNum = Number(resizedCount!.split(" / ")[0]);
+		await page.touchscreen.tap(350, 215);
+		await expect(count).toContainText(`${pageNum + 1} / `);
+
+		await aa.tap();
+		await expect(settings).toBeVisible();
+		await aa.tap();
+		await expect(settings).toBeHidden();
+
+		await aa.tap();
+		await expect(settings).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(settings).toBeHidden();
+
+		await page.keyboard.press("ArrowLeft");
+		await expect(count).toContainText(`${pageNum} / `);
+		await page.keyboard.press("ArrowRight");
+		await expect(count).toContainText(`${pageNum + 1} / `);
+	} finally {
+		await phone.close();
+	}
+
+	const desktop = await browser.newContext({
+		viewport: { width: 1280, height: 800 },
+		reducedMotion: "reduce",
+	});
+	try {
+		const page = await desktop.newPage();
+		await page.goto("/sample/");
+		await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		const count = page.locator("[data-reader-count]");
+		const settings = page.locator("#reader-settings");
+		const aa = page.locator(".reader-tool");
+		await page.keyboard.press("ArrowRight");
+		await page.keyboard.press("ArrowRight");
+		await expect(count).toContainText("3 / ");
+		await waitForPage(page, 2);
+		const initialPassage = await visibleSample(page);
+
+		for (const [x, y] of [
+			[1100, 620],
+			[180, 300],
+			[640, 300],
+		] as const) {
+			await aa.click();
+			await expect(settings).toBeVisible();
+			await page.mouse.click(x, y);
+			await expect(settings).toBeHidden();
+			await expect(count).toContainText("3 / ");
+			expect(await visibleSample(page)).toBe(initialPassage);
+		}
+
+		await page.mouse.click(1200, 300);
+		await expect(count).toContainText("4 / ");
+		await page.keyboard.press("ArrowLeft");
+		await expect(count).toContainText("3 / ");
+	} finally {
+		await desktop.close();
+	}
+});
+
 test("horizontal touch swipes turn pages without cancelling while vertical scroll, pinch, text selection, and links stay safe", async ({
 	browser,
 }) => {
