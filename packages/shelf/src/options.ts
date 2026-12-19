@@ -26,6 +26,8 @@ export interface ShelfFieldsOptions {
 	title?: string;
 	/** Portable Text field that holds a book's body. Default: `"content"`. */
 	content?: string;
+	/** Optional repeater field with id, term, and body sub-fields. Defaults to "notes" for books. */
+	notes?: string;
 	/** Optional `string` field shown as the author on covers. Covers show no author by default. */
 	author?: string;
 	/** Optional `image` field shown instead of the cloth cover. Covers show no image by default. */
@@ -35,6 +37,7 @@ export interface ShelfFieldsOptions {
 interface ResolvedShelfFields {
 	title: string;
 	content: string;
+	notes?: string;
 	author?: string;
 	cover?: string;
 }
@@ -101,14 +104,18 @@ export function normalizeOptions(options: ShelfOptions = {}): ResolvedShelfConfi
 	const disable404Route = options.disable404Route ?? !isRoot;
 	const author = options.fields?.author?.trim();
 	const cover = options.fields?.cover?.trim();
+	const collection = options.collection?.trim() || DEFAULT_COLLECTION;
+	const notes =
+		options.fields?.notes?.trim() || (collection === DEFAULT_COLLECTION ? "notes" : undefined);
 	return {
 		title: options.title ?? DEFAULT_TITLE,
 		description: options.description ?? DEFAULT_DESCRIPTION,
 		hasCustomDescription: options.description !== undefined,
-		collection: options.collection?.trim() || DEFAULT_COLLECTION,
+		collection,
 		fields: {
 			title: options.fields?.title?.trim() || "title",
 			content: options.fields?.content?.trim() || "content",
+			...(notes ? { notes } : {}),
 			...(author ? { author } : {}),
 			...(cover ? { cover } : {}),
 		},

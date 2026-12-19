@@ -966,3 +966,101 @@ test("images loading above the current page keep the reader on the same passage"
 		page.locator("[data-reader-track] p", { hasText: new RegExp(`^${anchor}\\.`) }),
 	).toBeInViewport();
 });
+
+test("imported term explanations stay beside the original text for guest readers", async ({
+	page,
+	browser,
+}) => {
+	await signIn(page);
+	const addBook = page.locator("[data-open-add]");
+	if (await addBook.isVisible()) await addBook.click();
+	await pasteBook(
+		page,
+		[
+			"# Connected devices",
+			"",
+			"IoT[^iot] devices can send measurements to an MQTT broker.",
+			"",
+			...LONG_BOOK.split("\n").slice(2),
+			"",
+			"[^iot]: Internet of Things. Devices connected to a network can exchange data.",
+		].join("\n"),
+	);
+	await expect(page.getByRole("button", { name: "IoT" })).toBeVisible();
+	const slug = decodeURIComponent(new URL(page.url()).pathname.replace(/^\/read\/|\/$/g, ""));
+	const id = await entryIdBySlug(page, slug);
+	const endpoint = `/_emdash/api/content/books/${id}`;
+	const headers = { "X-EmDash-Request": "1" };
+	const existing = await page.request.get(endpoint, { headers });
+	expect(existing.ok()).toBe(true);
+	const {
+		data: { item, _rev },
+	} = await existing.json();
+	const updated = await page.request.put(endpoint, {
+		headers,
+		data: {
+			_rev,
+			data: {
+				...item.data,
+				notes: [
+					{
+						id: "iot",
+						term: "IoT",
+						body: "Internet of Things. Devices can exchange data over a network.",
+					},
+				],
+			},
+		},
+	});
+	expect(updated.ok()).toBe(true);
+	await page.goto(await previewUrl(page, id));
+	await page.getByRole("button", { name: "IoT" }).click();
+	await expect(page.getByRole("note")).toContainText("Devices can exchange data over a network.");
+	await page.keyboard.press("Escape");
+	await page.locator(".reader-publish").click();
+	await page.waitForURL((url) => !url.searchParams.has("_preview"));
+
+	for (const colorScheme of ["light", "dark"] as const) {
+		const guest = await browser.newContext({
+			viewport: { width: 390, height: 844 },
+			colorScheme,
+			reducedMotion: "reduce",
+			hasTouch: colorScheme === "dark",
+		});
+		try {
+			const reader = await guest.newPage();
+			await reader.goto(page.url());
+			await expect(reader.locator('[data-reader][data-state="ready"]')).toBeVisible();
+			await reader.evaluate(() => document.fonts.ready);
+			const term = reader.getByRole("button", { name: "IoT" });
+			const note = reader.getByRole("note");
+			const folio = reader.locator("[data-reader-count]");
+			const original = await folio.innerText();
+			if (colorScheme === "light") {
+				await term.hover();
+				await expect(note).toBeVisible();
+				await reader.keyboard.press("Escape");
+				await term.press("Space");
+			} else {
+				await term.tap();
+			}
+			await expect(note).toContainText("Devices can exchange data over a network.");
+			await expect(folio).toHaveText(original);
+			if (colorScheme === "dark") await reader.touchscreen.tap(365, 450);
+			else await reader.keyboard.press("Escape");
+			await expect(note).toBeHidden();
+			await expect(folio).toHaveText(original);
+			await reader.keyboard.press("ArrowRight");
+			await expect(folio).toContainText("2 /");
+			await reader.keyboard.press("Home");
+			await expect(folio).toHaveText(original);
+			await reader.getByRole("button", { name: "Display settings" }).click();
+			await reader.getByRole("checkbox", { name: "Term explanations" }).uncheck();
+			await expect(term).toHaveCount(0);
+			await expect(reader.locator("[data-reader-track] p").first()).toContainText("IoT devices");
+			await expect(folio).toHaveText(original);
+		} finally {
+			await guest.close();
+		}
+	}
+});

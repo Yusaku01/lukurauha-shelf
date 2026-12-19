@@ -13,7 +13,7 @@ describe("normalizeOptions", () => {
 		expect(cfg.links).toEqual({ about: "/about", privacy: "/privacy" });
 		expect(cfg.fonts).toBe(true);
 		expect(cfg.collection).toBe("books");
-		expect(cfg.fields).toEqual({ title: "title", content: "content" });
+		expect(cfg.fields).toEqual({ title: "title", content: "content", notes: "notes" });
 	});
 
 	it("reads books from any EmDash collection and fields", () => {
@@ -27,6 +27,7 @@ describe("normalizeOptions", () => {
 		expect(cfg.fields).toEqual({
 			title: "title",
 			content: "content",
+			notes: "notes",
 			author: "author",
 			cover: "cover",
 		});

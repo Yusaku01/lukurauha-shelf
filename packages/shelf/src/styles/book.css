@@ -238,3 +238,13 @@
 .pager[data-instant] .pager-track {
 	transition: none;
 }
+
+.book-text [data-term-note] {
+	color: inherit;
+	cursor: pointer;
+	text-decoration-line: underline;
+	text-decoration-style: wavy;
+	text-decoration-color: var(--note-underline);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.12em;
+}

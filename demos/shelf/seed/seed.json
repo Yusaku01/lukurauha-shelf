@@ -50,6 +50,18 @@
 					"slug": "content",
 					"label": "Content",
 					"type": "portableText"
+				},
+				{
+					"slug": "notes",
+					"label": "Term explanations",
+					"type": "repeater",
+					"validation": {
+						"subFields": [
+							{ "slug": "id", "type": "string", "label": "ID", "required": true },
+							{ "slug": "term", "type": "string", "label": "Term", "required": true },
+							{ "slug": "body", "type": "text", "label": "Explanation", "required": true }
+						]
+					}
 				}
 			]
 		}
