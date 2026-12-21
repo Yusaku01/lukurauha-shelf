@@ -76,6 +76,10 @@ jobs:
       - run: node scripts/retry-font-fetch.mjs pnpm build
       - run: node scripts/retry-font-fetch.mjs pnpm docs:build
       - run: node scripts/retry-font-fetch.mjs pnpm blog:build
+      - name: Validate Blog Worker deployment
+        if: github.event_name == 'pull_request'
+        working-directory: sites/blog
+        run: pnpm exec cf deploy --prebuilt --dry-run
 
   e2e:
     name: Browser tests (Playwright)
