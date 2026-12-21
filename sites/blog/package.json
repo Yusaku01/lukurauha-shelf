@@ -22,7 +22,7 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
-		"@astrojs/cloudflare": "14.4.10",
+		"@astrojs/cloudflare": "15.0.0",
 		"@astrojs/react": "7.1.9",
 		"@emdash-cms/cloudflare": "1.7.1",
 		"@lukurauha/shelf": "workspace:*",
