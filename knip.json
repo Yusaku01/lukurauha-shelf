@@ -28,7 +28,7 @@
 		},
 		"sites/blog": {
 			"project": ["src/**/*.{ts,astro}"],
-			"entry": ["src/live.config.ts"]
+			"entry": ["src/live.config.ts", "src/worker.ts"]
 		}
 	}
 }

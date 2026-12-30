@@ -2,6 +2,7 @@ export type BookFormat = "markdown" | "text";
 
 export interface Progress {
 	ratio: number;
+	offset?: number;
 	updatedAt: string;
 }
 

@@ -18,7 +18,7 @@ Open `http://localhost:4321/blog/` to view the shelf.
 
 On the first run, open `http://localhost:4321/_emdash/admin` to finish EmDash setup. Setup applies `sites/blog/seed/seed.json`, which creates the **Posts** collection and loads the sample posts.
 
-Local D1 and R2 state is stored in `sites/blog/.wrangler/` (git-ignored). Delete `sites/blog/.wrangler/` and run setup again to re-seed from scratch.
+Local D1 and R2 state is stored in `sites/blog/.cloudflare/` (git-ignored). Delete `sites/blog/.cloudflare/state/` and run setup again to re-seed from scratch.
 
 ## Writing posts
 
@@ -26,9 +26,9 @@ Each blog post is an entry in the EmDash `books` collection, labelled **Posts** 
 
 ## Deployment
 
-- **Worker and routes**: The Worker `lukurauha-shelf-blog` is served at `https://shelf.lukurauha.me/blog/` via two zone routes in `sites/blog/wrangler.jsonc`: `shelf.lukurauha.me/blog*` and `shelf.lukurauha.me/_emdash*` (zone `lukurauha.me`). Routes take precedence over the docs site's custom domain on the same hostname, so the docs site keeps serving everything else. `workers_dev` and `preview_urls` are off.
-- **Storage**: Wrangler provisions the D1 database `lukurauha-shelf-blog`, the R2 bucket `lukurauha-shelf-blog-media`, and the `SESSION` KV namespace automatically on first deploy (no resource IDs in config).
-- **Plan**: The Worker bundle is about 5.5 MB gzipped, so the account needs the Workers Paid plan (the free plan limit is 3 MB).
+- **Worker and routes**: The Worker `lukurauha-shelf-blog` is served at `https://shelf.lukurauha.me/blog/` via two zone routes in `sites/blog/cloudflare.config.ts`: `shelf.lukurauha.me/blog*` and `shelf.lukurauha.me/_emdash*` (zone `lukurauha.me`). Routes take precedence over the docs site's custom domain on the same hostname, so the docs site keeps serving everything else. `workersDev` and `previewUrls` are off.
+- **Storage**: `cf` provisions the D1 database `lukurauha-shelf-blog`, the R2 bucket `lukurauha-shelf-blog-media`, and the `SESSION` KV namespace automatically on first deploy (no resource IDs in config).
+- **Upload size**: After building, run `pnpm exec cf deploy --prebuilt --dry-run` from `sites/blog` to check the compressed Worker bundle size against your plan's limit.
 - **Shelf dependency**: The blog uses `@lukurauha/shelf` via `workspace:*`, so deploys always ship the Shelf code on `main` without an npm release.
 
 ## Access and owner gate
@@ -39,7 +39,7 @@ Admin access has two layers: Cloudflare Access in front, and an owner gate insid
 
 - Every request under `/_emdash` except `/_emdash/api/media/file/*` and `/_emdash/api/media/asset/*` (images in posts) returns `404` unless it carries a valid Cloudflare Access JWT (`Cf-Access-Jwt-Assertion`, RS256, verified against the team's `/cdn-cgi/access/certs`, issuer, audience, and expiry) whose `email` is in `OWNER_EMAILS`.
 - If any of `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, or `OWNER_EMAILS` is missing, the gate fails closed (admin unreachable).
-- Requests to `localhost` or `127.0.0.1` skip the gate so `pnpm blog:dev` works. `wrangler dev` (the `preview` script) uses the production hostname from the routes, so the admin is gated there too.
+- Requests to `localhost` or `127.0.0.1` skip the gate so `pnpm blog:dev` works.
 
 ### Worker secrets
 
@@ -64,7 +64,7 @@ Create two self-hosted applications in the Cloudflare Zero Trust dashboard:
 - **API token permissions** (use a token separate from the docs deploy token):
   - Account: Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Workers KV Storage Edit
   - Zone (`lukurauha.me`): Workers Routes Edit, Zone Read
-- **Steps**: Builds packages (`pnpm build:packages`) then `pnpm blog:build`, fails early if any gate secret is missing, and deploys with `wrangler deploy --secrets-file` so the three gate secrets are uploaded on every deploy.
+- **Steps**: Builds packages (`pnpm build:packages`) then `pnpm blog:build`, fails early if any gate secret is missing, and deploys with `cf deploy --prebuilt --secrets-file` so the three gate secrets are uploaded on every deploy.
 
 ## First launch
 

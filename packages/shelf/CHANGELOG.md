@@ -1,5 +1,14 @@
 # @lukurauha/shelf
 
+## 0.7.3
+
+### Patch Changes
+
+- Fixes **Continue reading** and cross-device reading positions occasionally skipping unread lines when reopening a book in a different screen size or two-page spread layout. ([#93](https://github.com/Yusaku01/lukurauha-shelf/pull/93)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes tapping or clicking outside the reader's **Aa** display settings turning the page and saving the wrong reading position. ([#92](https://github.com/Yusaku01/lukurauha-shelf/pull/92)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Aligns the reader’s back link and display settings with the edges of the text on single pages and two-page spreads. ([#85](https://github.com/Yusaku01/lukurauha-shelf/pull/85)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Fixes horizontal touch swipes in the reader being cancelled before turning the page in Chromium browsers. ([#91](https://github.com/Yusaku01/lukurauha-shelf/pull/91)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+
 ## 0.7.2
 
 ### Patch Changes

@@ -138,6 +138,37 @@ describe("lukurauha-shelf plugin", () => {
 		expect(await callRoute("list", userB)).toMatchObject({ ok: true, items: [] });
 	});
 
+	it("stores optional non-negative integer passage offsets and rejects invalid ones", async () => {
+		await callRoute("progress", userA, {
+			id: "entry_1",
+			progress: { ratio: 0.3, offset: 412, updatedAt: "2026-11-29T10:00:00.000Z" },
+		});
+		expect(await callRoute("get", userA, { id: "entry_1" })).toMatchObject({
+			ok: true,
+			record: { id: "entry_1", progress: { ratio: 0.3, offset: 412 } },
+		});
+		await callRoute("progress", userA, {
+			id: "entry_1",
+			progress: { ratio: 0.4, updatedAt: "2026-11-29T10:05:00.000Z" },
+		});
+		expect(await callRoute("get", userA, { id: "entry_1" })).toMatchObject({
+			ok: true,
+			record: { id: "entry_1", progress: { ratio: 0.4 } },
+		});
+		expect(
+			await callRoute("progress", userA, {
+				id: "entry_1",
+				progress: { ratio: 0.5, offset: -1, updatedAt: "2026-11-29T10:10:00.000Z" },
+			}),
+		).toMatchObject({ ok: false, error: { code: "VALIDATION_ERROR" } });
+		expect(
+			await callRoute("progress", userA, {
+				id: "entry_1",
+				progress: { ratio: 0.5, offset: 12.5, updatedAt: "2026-11-29T10:10:00.000Z" },
+			}),
+		).toMatchObject({ ok: false, error: { code: "VALIDATION_ERROR" } });
+	});
+
 	it("keeps progress when opening and saving progress race on a new book", async () => {
 		const firstReads: Array<() => void> = [];
 		const getVersioned = storage.progress.getVersioned.bind(storage.progress);

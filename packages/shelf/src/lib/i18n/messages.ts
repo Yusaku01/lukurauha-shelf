@@ -81,6 +81,7 @@ export interface ShelfMessages {
 		displaySettingsAriaLabel: string;
 		pageRoleDescription: string;
 		previousPage: string;
+		readAgain: string;
 		nextPage: string;
 		notFoundHeading: string;
 		notFoundBody: string;
@@ -235,6 +236,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			displaySettingsAriaLabel: "Display settings",
 			pageRoleDescription: "page",
 			previousPage: "Previous page",
+			readAgain: "Read again",
 			nextPage: "Next page",
 			notFoundHeading: "Book not found",
 			notFoundBody: "It may have been unpublished or removed.",
@@ -392,6 +394,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			displaySettingsAriaLabel: "表示の調整",
 			pageRoleDescription: "ページ",
 			previousPage: "前のページ",
+			readAgain: "最初から読む",
 			nextPage: "次のページ",
 			notFoundHeading: "この本は見つかりません",
 			notFoundBody: "公開が取り下げられたか、削除された可能性があります。",
@@ -549,6 +552,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			displaySettingsAriaLabel: "Réglages d’affichage",
 			pageRoleDescription: "page",
 			previousPage: "Page précédente",
+			readAgain: "Relire",
 			nextPage: "Page suivante",
 			notFoundHeading: "Livre introuvable",
 			notFoundBody: "Il a peut-être été dépublié ou supprimé.",

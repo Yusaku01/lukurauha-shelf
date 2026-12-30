@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import { expect, type Page, test } from "@playwright/test";
@@ -42,7 +43,7 @@ async function previewUrl(page: Page, id: string) {
 	return json.data.url;
 }
 
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", retries: 0 });
 
 test("an empty public shelf invites guests to sign in", async ({ page }) => {
 	await page.goto("/");
@@ -308,7 +309,18 @@ test("a writer pastes a text, reads the draft at once, and publishes it to the s
 	await expect(page.locator(".continue-title")).toContainText("Test Book");
 	await expect(page.locator("[data-draft-id]")).toHaveCount(0);
 
-	const guest = await browser.newContext();
+	await page.goto(`/read/${slug}/`);
+	await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+	await page.keyboard.press("End");
+	const resetSaved = page.waitForResponse(
+		(response) =>
+			response.url().endsWith("/lukurauha-shelf/progress") &&
+			response.request().postDataJSON()?.progress?.ratio === 0,
+	);
+	await page.getByRole("button", { name: "Read again" }).click();
+	expect((await resetSaved).ok()).toBe(true);
+
+	const guest = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
 	try {
 		const guestPage = await guest.newPage();
 		await guestPage.goto("/");
@@ -318,6 +330,14 @@ test("a writer pastes a text, reads the draft at once, and publishes it to the s
 		await guestPage.waitForURL(`**/read/${slug}/`);
 		await expect(guestPage.locator('[data-reader][data-state="ready"]')).toBeVisible();
 		await expect(guestPage.locator(".reader-edit")).toHaveCount(0);
+		const restart = guestPage.getByRole("button", { name: "Read again" });
+		await expect(restart).toBeHidden();
+		await guestPage.keyboard.press("End");
+		await expect(restart).toBeVisible();
+		await guestPage.reload();
+		await expect(guestPage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await restart.tap();
+		await expect(guestPage.locator("[data-reader-count]")).toHaveText(/^1 \/ /);
 		await guestPage.keyboard.press("ArrowRight");
 		await expect(guestPage.locator("[data-reader-count]")).toContainText("2 /");
 		await guestPage.reload();
@@ -1062,5 +1082,467 @@ test("imported term explanations stay beside the original text for guest readers
 		} finally {
 			await guest.close();
 		}
+	}
+});
+
+const waitForPage = async (page: Page, index: number) => {
+	await expect
+		.poll(() =>
+			page.evaluate((target) => {
+				const v = document.querySelector<HTMLElement>("[data-reader-viewport]")!;
+				const t = document.querySelector<HTMLElement>("[data-reader-track]")!;
+				return (
+					v.dataset.instant === undefined &&
+					t.getAnimations().every((a) => a.playState === "finished") &&
+					Math.round(-new DOMMatrix(getComputedStyle(t).transform).m41) ===
+						target * (v.clientWidth + 64)
+				);
+			}, index),
+		)
+		.toBe(true);
+};
+
+async function settledReaderPage(page: Page) {
+	await page.evaluate(async () => {
+		await document.fonts.ready;
+		await new Promise(requestAnimationFrame);
+		await new Promise(requestAnimationFrame);
+	});
+	const count = (await page.locator("[data-reader-count]").textContent()) ?? "";
+	const current = Number(count.split(" / ")[0]);
+	expect(current).toBeGreaterThan(0);
+	await waitForPage(page, current - 1);
+	return current;
+}
+
+const visibleRange = (page: Page) =>
+	page.evaluate(() => {
+		const box = document.querySelector("[data-reader-viewport]")!.getBoundingClientRect();
+		const track = document.querySelector("[data-reader-track]")!;
+		const overlaps = (rect: DOMRect) =>
+			rect.width > 0 &&
+			rect.height > 0 &&
+			rect.right > box.left + 1 &&
+			rect.left < box.right - 1 &&
+			rect.bottom > box.top &&
+			rect.top < box.bottom;
+		const range = document.createRange();
+		const walker = document.createTreeWalker(track, NodeFilter.SHOW_TEXT);
+		let index = 0;
+		let textOffset = 0;
+		let firstOffset = -1;
+		let firstVisible = -1;
+		let lastVisible = -1;
+		let opening = "";
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			if (!(node instanceof Text)) continue;
+			const nodeOffset = textOffset;
+			textOffset += node.length;
+			if (!/\S/.test(node.data)) continue;
+			range.selectNodeContents(node);
+			const nodeVisible = [...range.getClientRects()].some(overlaps);
+			for (let i = 0; i < node.data.length; i += 1) {
+				const ch = node.data.charAt(i);
+				if (/\s/.test(ch)) continue;
+				if (nodeVisible) {
+					const code = node.data.charCodeAt(i);
+					const end = Math.min(node.data.length, i + (code >= 0xd800 && code <= 0xdbff ? 2 : 1));
+					range.setStart(node, i);
+					range.setEnd(node, end);
+					if ([...range.getClientRects()].some(overlaps)) {
+						if (firstVisible < 0) {
+							firstOffset = nodeOffset + i;
+							firstVisible = index;
+						}
+						lastVisible = index;
+						if (opening.length < 24) opening += ch;
+					}
+				}
+				index += 1;
+			}
+		}
+		return { firstOffset, firstVisible, lastVisible, opening };
+	});
+
+test("dismissing Aa display settings on exposed text does not turn the page on phones or spreads", async ({
+	browser,
+}) => {
+	const phone = await browser.newContext({
+		hasTouch: true,
+		viewport: { width: 390, height: 844 },
+		reducedMotion: "reduce",
+	});
+	try {
+		const page = await phone.newPage();
+		await page.goto("/sample/");
+		await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await expect(page.locator("[data-reader]")).toHaveAttribute("data-chrome", "hidden");
+
+		const count = page.locator("[data-reader-count]");
+		const settings = page.locator("#reader-settings");
+		const aa = page.locator(".reader-tool");
+		await page.keyboard.press("ArrowRight");
+		await page.keyboard.press("ArrowRight");
+		await expect(count).toContainText("3 / ");
+		expect(await settledReaderPage(page)).toBe(3);
+		const initialPassage = await visibleRange(page);
+		expect(initialPassage.opening.length).toBeGreaterThanOrEqual(20);
+
+		for (const [x, y] of [
+			[320, 215],
+			[70, 215],
+			[195, 215],
+		] as const) {
+			await aa.tap();
+			await expect(settings).toBeVisible();
+			await page.touchscreen.tap(x, y);
+			await expect(settings).toBeHidden();
+			await expect(count).toContainText("3 / ");
+			await expect(page.locator("[data-reader]")).toHaveAttribute("data-chrome", "hidden");
+			expect(await visibleRange(page)).toEqual(initialPassage);
+		}
+
+		await aa.tap();
+		await expect(settings).toBeVisible();
+		await settings.locator('[data-size="1"]').tap();
+		await expect(page.locator("[data-size-value]")).toHaveText("110%");
+		await settledReaderPage(page);
+		const resizedCount = await count.textContent();
+		const resizedPassage = await visibleRange(page);
+		expect(resizedPassage.firstVisible).toBeLessThanOrEqual(initialPassage.firstVisible);
+		expect(resizedPassage.lastVisible).toBeGreaterThanOrEqual(initialPassage.firstVisible);
+
+		await page.touchscreen.tap(320, 215);
+		await expect(settings).toBeHidden();
+		await expect(count).toHaveText(resizedCount ?? "");
+		expect(await visibleRange(page)).toEqual(resizedPassage);
+
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const bookId = document.querySelector<HTMLElement>("[data-reader]")?.dataset.bookId ?? "";
+					const raw = localStorage.getItem(`lukurauha-progress:${bookId}`);
+					return raw ? (JSON.parse(raw) as { ratio: number }).ratio : 0;
+				}),
+			)
+			.toBeGreaterThan(0);
+
+		await page.reload();
+		await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await expect(page.locator("[data-size-value]")).toHaveText("110%");
+		const pageNum = await settledReaderPage(page);
+		const resumedPassage = await visibleRange(page);
+		expect(resumedPassage.firstVisible).toBeLessThanOrEqual(initialPassage.firstVisible);
+		expect(resumedPassage.lastVisible).toBeGreaterThanOrEqual(initialPassage.firstVisible);
+		await page.touchscreen.tap(350, 215);
+		await expect(count).toContainText(`${pageNum + 1} / `);
+
+		await aa.tap();
+		await expect(settings).toBeVisible();
+		await aa.tap();
+		await expect(settings).toBeHidden();
+
+		await aa.tap();
+		await expect(settings).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(settings).toBeHidden();
+
+		await page.keyboard.press("ArrowLeft");
+		await expect(count).toContainText(`${pageNum} / `);
+		await page.keyboard.press("ArrowRight");
+		await expect(count).toContainText(`${pageNum + 1} / `);
+	} finally {
+		await phone.close();
+	}
+
+	const desktop = await browser.newContext({
+		viewport: { width: 1280, height: 800 },
+		reducedMotion: "reduce",
+	});
+	try {
+		const page = await desktop.newPage();
+		await page.goto("/sample/");
+		await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		const count = page.locator("[data-reader-count]");
+		const settings = page.locator("#reader-settings");
+		const aa = page.locator(".reader-tool");
+		await page.keyboard.press("ArrowRight");
+		await page.keyboard.press("ArrowRight");
+		await expect(count).toContainText("3 / ");
+		expect(await settledReaderPage(page)).toBe(3);
+		const initialPassage = await visibleRange(page);
+
+		for (const [x, y] of [
+			[1100, 620],
+			[180, 300],
+			[640, 300],
+		] as const) {
+			await aa.click();
+			await expect(settings).toBeVisible();
+			await page.mouse.click(x, y);
+			await expect(settings).toBeHidden();
+			await expect(count).toContainText("3 / ");
+			expect(await visibleRange(page)).toEqual(initialPassage);
+		}
+
+		await page.mouse.click(1200, 300);
+		await expect(count).toContainText("4 / ");
+		await page.keyboard.press("ArrowLeft");
+		await expect(count).toContainText("3 / ");
+	} finally {
+		await desktop.close();
+	}
+});
+
+test("horizontal touch swipes turn pages without cancelling while vertical scroll, pinch, text selection, and links stay safe", async ({
+	browser,
+}) => {
+	const context = await browser.newContext({
+		hasTouch: true,
+		viewport: { width: 390, height: 844 },
+		reducedMotion: "reduce",
+	});
+	try {
+		const page = await context.newPage();
+		const cdp = await context.newCDPSession(page);
+
+		const swipe = async (x0: number, y0: number, x1: number, y1: number, steps = 6) => {
+			await cdp.send("Input.dispatchTouchEvent", {
+				type: "touchStart",
+				touchPoints: [{ x: x0, y: y0, id: 1 }],
+			});
+			for (let i = 1; i <= steps; i += 1) {
+				await cdp.send("Input.dispatchTouchEvent", {
+					type: "touchMove",
+					touchPoints: [
+						{
+							x: x0 + ((x1 - x0) * i) / steps,
+							y: y0 + ((y1 - y0) * i) / steps,
+							id: 1,
+						},
+					],
+				});
+				await page.waitForTimeout(16);
+			}
+			await cdp.send("Input.dispatchTouchEvent", {
+				type: "touchEnd",
+				touchPoints: [],
+			});
+		};
+
+		const pinch = async () => {
+			await cdp.send("Input.dispatchTouchEvent", {
+				type: "touchStart",
+				touchPoints: [
+					{ x: 160, y: 400, id: 1 },
+					{ x: 230, y: 400, id: 2 },
+				],
+			});
+			for (let i = 1; i <= 5; i += 1) {
+				await cdp.send("Input.dispatchTouchEvent", {
+					type: "touchMove",
+					touchPoints: [
+						{ x: 160 - i * 14, y: 400, id: 1 },
+						{ x: 230 + i * 14, y: 400, id: 2 },
+					],
+				});
+				await page.waitForTimeout(16);
+			}
+			await cdp.send("Input.dispatchTouchEvent", {
+				type: "touchEnd",
+				touchPoints: [],
+			});
+		};
+
+		await page.goto("/sample/");
+		await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		const count = page.locator("[data-reader-count]");
+		await expect(count).toContainText("1 / ");
+
+		await page.touchscreen.tap(350, 300);
+		await expect(count).toContainText("2 / ");
+
+		await swipe(310, 300, 86, 308);
+		await expect(count).toContainText("3 / ");
+
+		await swipe(78, 300, 286, 308);
+		await expect(count).toContainText("2 / ");
+
+		await swipe(200, 520, 206, 240);
+		await expect(count).toContainText("2 / ");
+
+		await page.evaluate(() => {
+			const p = document.querySelector("[data-reader-track] p");
+			if (!p?.firstChild) throw new Error("missing paragraph text");
+			const range = document.createRange();
+			range.setStart(p.firstChild, 0);
+			range.setEnd(p.firstChild, Math.min(4, p.firstChild.textContent?.length ?? 0));
+			const sel = window.getSelection();
+			sel?.removeAllRanges();
+			sel?.addRange(range);
+		});
+		await swipe(310, 300, 86, 308);
+		await expect(count).toContainText("2 / ");
+		await page.evaluate(() => window.getSelection()?.removeAllRanges());
+
+		await page.keyboard.press("ArrowRight");
+		await expect(count).toContainText("3 / ");
+
+		const colophonLink = page.locator(".book-colophon a");
+		await colophonLink.focus();
+		await expect(colophonLink).toBeInViewport();
+		const linkPage = await count.innerText();
+		await context.route("https://www.aozora.gr.jp/**", (route) =>
+			route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Aozora</title>" }),
+		);
+		const [popup] = await Promise.all([context.waitForEvent("page"), colophonLink.tap()]);
+		await expect(popup).toHaveURL(/aozora\.gr\.jp/);
+		await popup.close();
+		await expect(count).toHaveText(linkPage);
+
+		await page.keyboard.press("Home");
+		await page.keyboard.press("ArrowRight");
+		await expect(count).toContainText("2 / ");
+		await pinch();
+		await expect(count).toContainText("2 / ");
+	} finally {
+		await context.close();
+	}
+});
+
+test("continuing a book across phone and desktop layouts preserves the visible passage without skipping unread text", async ({
+	browser,
+}) => {
+	const longJa = readFileSync("acceptance/books/long-ja.md", "utf8");
+
+	const turnAndSave = async (page: Page, targetPage: number) => {
+		const count = page.locator("[data-reader-count]");
+		const parse = (text: string | null) => {
+			const [current, total] = (text ?? "").split(" / ").map(Number);
+			return { current, total };
+		};
+		await settledReaderPage(page);
+		const { total } = parse(await count.textContent());
+		const expectedRatio = total > 1 ? (targetPage - 1) / (total - 1) : 1;
+		const saved = page.waitForResponse((res) => {
+			if (
+				!res.url().includes("/_emdash/api/plugins/lukurauha-shelf/progress") ||
+				res.request().method() !== "POST"
+			) {
+				return false;
+			}
+			const body = res.request().postDataJSON() as {
+				progress?: { ratio?: number; offset?: number };
+			};
+			return (
+				typeof body?.progress?.ratio === "number" &&
+				Math.abs(body.progress.ratio - expectedRatio) < 1e-5 &&
+				typeof body.progress.offset === "number"
+			);
+		});
+		for (let i = 0; i < 60; i += 1) {
+			const { current } = parse(await count.textContent());
+			if (current === targetPage) break;
+			await page.keyboard.press(current < targetPage ? "ArrowRight" : "ArrowLeft");
+		}
+		await expect(count).toHaveText(`${targetPage} / ${total}`);
+		await waitForPage(page, targetPage - 1);
+		const range = await visibleRange(page);
+		const res = await saved;
+		expect(res.ok()).toBe(true);
+		const { progress } = res.request().postDataJSON() as { progress: { offset: number } };
+		return { total, range, savedOffset: progress.offset };
+	};
+
+	const openContinueInFreshContext = async (
+		width: number,
+		height: number,
+		resizeTo?: { width: number; height: number },
+	) => {
+		const ctx = await browser.newContext({
+			viewport: { width, height },
+			reducedMotion: "reduce",
+		});
+		try {
+			const page = await ctx.newPage();
+			await signIn(page);
+			await expect(page.locator(".continue-title")).toContainText("冬の手紙");
+			await page.locator(".continue").click();
+			await page.waitForURL("**/read/**");
+			await expect(page.locator('[data-reader][data-state="ready"]')).toBeVisible();
+			const current = await settledReaderPage(page);
+			const countText = (await page.locator("[data-reader-count]").textContent()) ?? "";
+			const total = Number(countText.split(" / ")[1]);
+			const range = await visibleRange(page);
+			const restoredOffset = await page
+				.locator("[data-reader]")
+				.getAttribute("data-initial-offset");
+			let resized: Awaited<ReturnType<typeof visibleRange>> | null = null;
+			if (resizeTo) {
+				await page.setViewportSize(resizeTo);
+				await expect(page.locator("[data-reader-count]")).not.toHaveText(countText);
+				await settledReaderPage(page);
+				resized = await visibleRange(page);
+			}
+			return { current, total, range, resized, restoredOffset };
+		} finally {
+			await ctx.close();
+		}
+	};
+
+	const phone = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		reducedMotion: "reduce",
+	});
+	const desktop = await browser.newContext({
+		viewport: { width: 1280, height: 800 },
+		reducedMotion: "reduce",
+	});
+	try {
+		const phonePage = await phone.newPage();
+		await signIn(phonePage);
+		const addBook = phonePage.locator("[data-open-add]");
+		if (await addBook.isVisible()) await addBook.click();
+		await pasteBook(phonePage, longJa);
+		await expect(phonePage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		await phonePage.locator(".reader-publish").click();
+		await phonePage.waitForURL(
+			(u) => u.pathname.startsWith("/read/") && !u.searchParams.has("_preview"),
+		);
+		await expect(phonePage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+		const bookUrl = phonePage.url();
+
+		for (const target of [11, 18, 28]) {
+			const phoneState = await turnAndSave(phonePage, target);
+			expect(phoneState.total).toBeGreaterThanOrEqual(28);
+			const resumed = await openContinueInFreshContext(1280, 800, { width: 390, height: 844 });
+			expect(
+				resumed.range.firstVisible,
+				`phone page ${target}: first offset ${phoneState.range.firstOffset}, saved ${phoneState.savedOffset}, restored ${resumed.restoredOffset}, desktop starts at ${resumed.range.firstOffset}`,
+			).toBeLessThanOrEqual(phoneState.range.firstVisible);
+			expect(resumed.range.lastVisible).toBeGreaterThanOrEqual(phoneState.range.firstVisible);
+			expect(resumed.resized!.firstVisible).toBeLessThanOrEqual(phoneState.range.firstVisible);
+			expect(resumed.resized!.lastVisible).toBeGreaterThanOrEqual(phoneState.range.firstVisible);
+		}
+
+		const desktopPage = await desktop.newPage();
+		await signIn(desktopPage);
+		await desktopPage.goto(bookUrl);
+		await expect(desktopPage.locator('[data-reader][data-state="ready"]')).toBeVisible();
+
+		const spread5 = await turnAndSave(desktopPage, 5);
+		const resumedOnPhone = await openContinueInFreshContext(390, 844);
+		expect(resumedOnPhone.range.firstVisible).toBeLessThanOrEqual(spread5.range.firstVisible);
+		expect(resumedOnPhone.range.lastVisible).toBeGreaterThanOrEqual(spread5.range.firstVisible);
+
+		const spread8 = await turnAndSave(desktopPage, 8);
+		const sameSizeResume = await openContinueInFreshContext(1280, 800);
+		expect(sameSizeResume.current).toBe(8);
+		expect(sameSizeResume.total).toBe(spread8.total);
+		expect(sameSizeResume.range.firstVisible).toBe(spread8.range.firstVisible);
+		expect(sameSizeResume.range.opening).toBe(spread8.range.opening);
+	} finally {
+		await phone.close();
+		await desktop.close();
 	}
 });
