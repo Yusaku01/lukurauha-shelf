@@ -1,5 +1,16 @@
 # @lukurauha/shelf
 
+## 0.8.0
+
+### Minor Changes
+
+- Add inline term explanations to books. Authors can import annotated Markdown or manage notes in EmDash. Readers can open brief explanations beside the text and toggle the annotations in display settings. ([#97](https://github.com/Yusaku01/lukurauha-shelf/pull/97)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+
+### Patch Changes
+
+- Updates Motion to 15.0.3 for the animation readers see when opening a book. ([#101](https://github.com/Yusaku01/lukurauha-shelf/pull/101)) Thanks [@dependabot](https://github.com/apps/dependabot)!
+- Adds a “Read again” button on the last page of multi-page published books so touch readers can return directly to page one. ([#94](https://github.com/Yusaku01/lukurauha-shelf/pull/94)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+
 ## 0.7.3
 
 ### Patch Changes

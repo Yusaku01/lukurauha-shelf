@@ -1,5 +1,11 @@
 # create-lukurauha-shelf
 
+## 0.5.0
+
+### Minor Changes
+
+- Add inline term explanations to books. Authors can import annotated Markdown or manage notes in EmDash. Readers can open brief explanations beside the text and toggle the annotations in display settings. ([#97](https://github.com/Yusaku01/lukurauha-shelf/pull/97)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+
 ## 0.4.3
 
 ### Patch Changes
