@@ -1,0 +1,170 @@
+---
+import type { BookNote } from "../lib/book/notes";
+
+interface Props {
+	notes: BookNote[];
+}
+const { notes } = Astro.props;
+---
+
+<reader-notes>
+	<template>
+		{notes.map(({ id, term, body }) => (
+			<div data-note-id={id}>
+				<strong>{term}</strong>
+				<p>{body}</p>
+			</div>
+		))}
+	</template>
+	<div id="reader-note" data-reader-note popover="auto" role="note"></div>
+</reader-notes>
+
+<script>
+	import { NOTE_PREFIX } from "../lib/book/notes";
+
+	class ReaderNotes extends HTMLElement {
+		connectedCallback() {
+			const reader = this.closest("[data-reader]");
+			const track = reader?.querySelector<HTMLElement>("[data-reader-track]");
+			const count = reader?.querySelector("[data-reader-count]");
+			const toggle = reader?.querySelector<HTMLInputElement>("[data-notes-toggle]");
+			const template = this.querySelector("template");
+			const card = this.querySelector<HTMLElement>("[data-reader-note]");
+			if (!track || !count || !toggle || !template || !card) return;
+			if (this.dataset.bound) return;
+			this.dataset.bound = "true";
+
+			const notes = new Map(
+				[...template.content.querySelectorAll<HTMLElement>("[data-note-id]")].map((note) => [
+					note.dataset.noteId,
+					note,
+				]),
+			);
+			const links = new Map(
+				[...track.querySelectorAll<HTMLAnchorElement>(`a[href^="${NOTE_PREFIX}"]`)].flatMap(
+					(link) => {
+						const note = notes.get(link.getAttribute("href")?.slice(NOTE_PREFIX.length));
+						return note ? [[link, note] as const] : [];
+					},
+				),
+			);
+
+			let current: HTMLAnchorElement | undefined;
+			let pinned = false;
+			let hoverTimer = 0;
+			let closeTimer = 0;
+			const open = () => card.matches(":popover-open");
+			const hide = () => {
+				clearTimeout(hoverTimer);
+				clearTimeout(closeTimer);
+				if (open()) card.hidePopover();
+				current?.removeAttribute("aria-describedby");
+				current = undefined;
+				pinned = false;
+			};
+			const show = (link: HTMLAnchorElement, note: HTMLElement, pin: boolean) => {
+				hide();
+				current = link;
+				pinned = pin;
+				card.replaceChildren(note.cloneNode(true));
+				card.showPopover();
+				link.setAttribute("aria-describedby", card.id);
+				const anchor =
+					[...link.getClientRects()].find((rect) => {
+						const viewport = reader
+							?.querySelector("[data-reader-viewport]")
+							?.getBoundingClientRect();
+						return viewport && rect.right > viewport.left && rect.left < viewport.right;
+					}) ?? link.getBoundingClientRect();
+				const width = card.offsetWidth;
+				const height = card.offsetHeight;
+				card.style.left = `${Math.max(12, Math.min(anchor.left, innerWidth - width - 12))}px`;
+				card.style.top = `${
+					anchor.bottom + height + 18 <= innerHeight
+						? anchor.bottom + 6
+						: Math.max(12, anchor.top - height - 6)
+				}px`;
+			};
+			const endHover = () => {
+				clearTimeout(hoverTimer);
+				if (!pinned) closeTimer = window.setTimeout(hide, 120);
+			};
+
+			try {
+				toggle.checked = localStorage.getItem("lukurauha:term-notes") !== "off";
+			} catch {}
+			const apply = () => {
+				hide();
+				for (const link of links.keys()) {
+					link.toggleAttribute("data-term-note", toggle.checked);
+					if (toggle.checked) {
+						link.setAttribute("role", "button");
+						link.setAttribute("href", NOTE_PREFIX + links.get(link)?.dataset.noteId);
+					} else {
+						link.removeAttribute("role");
+						link.removeAttribute("href");
+					}
+				}
+			};
+			toggle.closest("label")?.toggleAttribute("hidden", links.size === 0);
+			toggle.addEventListener("change", () => {
+				apply();
+				try {
+					localStorage.setItem("lukurauha:term-notes", toggle.checked ? "on" : "off");
+				} catch {}
+			});
+			for (const [link, note] of links) {
+				link.addEventListener("click", (event) => {
+					event.preventDefault();
+					if (!toggle.checked) return;
+					if (open() && current === link && pinned) hide();
+					else show(link, note, true);
+				});
+				link.addEventListener("keydown", (event) => {
+					if (event.key === " " && toggle.checked) {
+						event.preventDefault();
+						link.click();
+					}
+				});
+				link.addEventListener("pointerenter", (event) => {
+					if (!toggle.checked || event.pointerType !== "mouse" || (open() && pinned)) return;
+					clearTimeout(closeTimer);
+					hoverTimer = window.setTimeout(() => show(link, note, false), 250);
+				});
+				link.addEventListener("pointerleave", endHover);
+			}
+			card.addEventListener("pointerenter", () => clearTimeout(closeTimer));
+			card.addEventListener("pointerleave", endHover);
+			card.addEventListener("toggle", () => {
+				if (!open()) hide();
+			});
+			new MutationObserver(hide).observe(count, { childList: true, subtree: true });
+			addEventListener("resize", hide);
+			apply();
+		}
+	}
+	customElements.define("reader-notes", ReaderNotes);
+</script>
+
+<style>
+	[data-reader-note] {
+		position: fixed;
+		inset: auto;
+		margin: 0;
+		max-width: min(24rem, calc(100vw - 1.5rem));
+		max-height: calc(100dvh - 1.5rem);
+		overflow: auto;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--rule);
+		border-radius: var(--radius-m);
+		background: var(--surface);
+		color: var(--ink);
+		font: var(--step--1) / 1.55 var(--font-ui-stack);
+		box-shadow: 0 4px 20px var(--rule);
+		overflow-wrap: anywhere;
+	}
+	[data-reader-note] :global(p) {
+		margin: 0.25rem 0 0;
+		white-space: pre-line;
+	}
+</style>

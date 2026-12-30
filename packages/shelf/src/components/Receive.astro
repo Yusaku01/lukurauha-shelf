@@ -1,4 +1,5 @@
 ---
+import { SchemaRegistry } from "emdash";
 import config from "virtual:lukurauha-shelf/config";
 
 import { resolveShelfLocale } from "../lib/i18n/locale";
@@ -12,6 +13,19 @@ const locale = resolveShelfLocale(Astro.cookies, config.defaultLocale);
 const messages = getMessages(locale);
 const m = messages.receive;
 const closeAriaLabel = messages.addSheet.closeAriaLabel;
+const db = Astro.locals.user && Astro.locals.emdash?.db;
+const notesField =
+	db && config.fields.notes
+		? await new SchemaRegistry(db).getField(config.collection, config.fields.notes)
+		: undefined;
+const notesTypes = new Map(
+	notesField?.validation?.subFields?.map((field) => [field.slug, field.type]),
+);
+const supportsNotes =
+	notesField?.type === "repeater" &&
+	notesTypes.get("id") === "string" &&
+	notesTypes.get("term") === "string" &&
+	notesTypes.get("body") === "text";
 ---
 
 <div
@@ -20,6 +34,7 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 	data-collection={config.collection}
 	data-title-field={config.fields.title}
 	data-content-field={config.fields.content}
+	data-notes-field={supportsNotes ? config.fields.notes : undefined}
 >
 	<p class="note">{m.note}</p>
 	<div class="receive-actions">
@@ -95,6 +110,7 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 		MAX_SOURCE_BYTES,
 		retrySlug,
 	} from "../lib/book/client-meta";
+	import { markdownWithNotes } from "../lib/book/markdown-notes";
 	import { toPortableText } from "../lib/book/to-portable-text";
 	import type { BookFormat } from "../lib/book/types";
 	import { getClientLocale, syncEmdashLocaleCookie } from "../lib/i18n/locale";
@@ -158,11 +174,17 @@ const closeAriaLabel = messages.addSheet.closeAriaLabel;
 		const titleField = host?.dataset.titleField ?? "title";
 		const contentField = host?.dataset.contentField ?? "content";
 		const title = deriveTitle(payload.source, payload.format, payload.filename);
+		const notesField = host?.dataset.notesField;
+		const imported =
+			payload.format === "markdown"
+				? markdownWithNotes(payload.source, Boolean(notesField))
+				: { content: toPortableText(payload.source, payload.format), notes: [] };
 		const body = {
 			status: "draft",
 			data: {
 				[titleField]: title,
-				[contentField]: toPortableText(payload.source, payload.format),
+				[contentField]: imported.content,
+				...(notesField && imported.notes.length ? { [notesField]: imported.notes } : {}),
 			},
 		};
 		const post = (slug: string) =>

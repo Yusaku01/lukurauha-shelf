@@ -103,6 +103,7 @@ export interface ShelfMessages {
 		faceSerif: string;
 		lineSpacing: string;
 		leadingTight: string;
+		termNotes: string;
 		leadingStandard: string;
 		leadingRelaxed: string;
 		paper: string;
@@ -257,6 +258,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			faceSerif: "Serif",
 			lineSpacing: "Line spacing",
 			leadingTight: "Tight",
+			termNotes: "Term explanations",
 			leadingStandard: "Standard",
 			leadingRelaxed: "Relaxed",
 			paper: "Paper",
@@ -414,6 +416,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			faceSerif: "明朝",
 			lineSpacing: "行間",
 			leadingTight: "詰める",
+			termNotes: "用語解説",
 			leadingStandard: "標準",
 			leadingRelaxed: "ゆったり",
 			paper: "本の素材",
@@ -571,6 +574,7 @@ const MESSAGES: Record<ShelfLocale, ShelfMessages> = {
 			faceSerif: "Avec empattement",
 			lineSpacing: "Interligne",
 			leadingTight: "Serré",
+			termNotes: "Explications des termes",
 			leadingStandard: "Normal",
 			leadingRelaxed: "Aéré",
 			paper: "Papier",
