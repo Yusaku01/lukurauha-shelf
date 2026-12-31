@@ -31,5 +31,15 @@ export default defineConfig({
 			defaultLocale: ["ja", "fr"].includes(requestedLocale) ? requestedLocale : "en",
 		}),
 	],
+	vite: {
+		optimizeDeps: {
+			include: [
+				"@emdash-cms/admin/internal/app",
+				"emdash/client",
+				"@lukurauha/shelf > marked",
+				"@lukurauha/shelf > motion",
+			],
+		},
+	},
 	devToolbar: { enabled: false },
 });
