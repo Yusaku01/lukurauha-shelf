@@ -12,6 +12,22 @@ interface Footnote extends Tokens.Generic {
 const definition = /^ {0,3}\[\^([a-zA-Z0-9_-]+)\]:[ \t]+([^\n]+)(?:\n(?: {4}|\t)[^\n]+)*(?:\n|$)/;
 const definitionStart = /(?:^|\n)(?= {0,3}\[\^[a-zA-Z0-9_-]+\]:)/;
 const trailingTerm = /[\p{L}\p{N}_-]+$/u;
+const hasHiragana = /\p{Script=Hiragana}/u;
+const particle = /^[はがをにでへも]$/u;
+let japaneseWords: Intl.Segmenter | undefined;
+
+function inferredTerm(text: string) {
+	const term = text.match(trailingTerm)?.[0];
+	if (!term || !hasHiragana.test(term) || !Intl.Segmenter) return term;
+
+	japaneseWords ??= new Intl.Segmenter("ja", { granularity: "word" });
+	let start = 0;
+	for (const { index, segment } of japaneseWords.segment(term)) {
+		if (index > 0 && particle.test(segment)) start = index + segment.length;
+	}
+	return term.slice(start) || term;
+}
+
 const lexer = new Marked({
 	extensions: [
 		{
@@ -78,7 +94,7 @@ export function markdownWithNotes(source: string, enabled: boolean) {
 			if (!body || !span.text) continue;
 			if (span.text.toLowerCase() === `^${id}`) {
 				const previous = children[i - 1];
-				const term = previous?.text?.match(trailingTerm)?.[0];
+				const term = inferredTerm(previous?.text ?? "");
 				const linked = block.markDefs?.some((def) => previous?.marks?.includes(def["_key"]));
 				if (!term || !previous || linked || previous.marks?.includes("code")) {
 					span.text = `[^${id}]`;

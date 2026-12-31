@@ -24,6 +24,17 @@ describe("Markdown term explanations", () => {
 		]);
 	});
 
+	it.each([
+		["今日は木漏れ日", "今日は", "木漏れ日"],
+		["学ぶのは人工知能", "学ぶのは", "人工知能"],
+		["[森の中の光]", "", "森の中の光"],
+		["東京大学", "", "東京大学"],
+	])("preserves the text around %s", (input, prefix, term) => {
+		const { content, notes } = markdownWithNotes(`${input}[^a]。\n\n[^a]: 解説`, true);
+		expect(notes).toEqual([{ id: "a", term, body: "解説" }]);
+		expect(portableTextToMarkdown(content)).toContain(`${prefix}[${term}](#note-a)。`);
+	});
+
 	it("keeps the text and definition when the collection cannot store notes", () => {
 		const { content, notes } = markdownWithNotes(
 			"IoT[^iot].\n\n[^iot]: Internet of Things.",
