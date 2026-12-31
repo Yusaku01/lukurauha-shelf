@@ -524,6 +524,11 @@ test("a writer whose session expired keeps the pasted text after signing in agai
 		return value;
 	});
 	expect(untouchedOtherKey).toBe("Other shelf paste");
+});
+
+test("a writer can copy a paste when storage is full and the session expires", async ({ page }) => {
+	await signIn(page);
+	const text = "# Unsaved text\n\nKeep this available for copying.";
 
 	await page.evaluate(() => {
 		sessionStorage.setItem = () => {
