@@ -1070,6 +1070,8 @@ test("imported term explanations stay beside the original text for guest readers
 				await term.tap();
 			}
 			await expect(note).toContainText("Devices can exchange data over a network.");
+			await reader.evaluate(() => document.fonts.dispatchEvent(new Event("loadingdone")));
+			await expect(note).toBeVisible();
 			await expect(folio).toHaveText(original);
 			if (colorScheme === "dark") await reader.touchscreen.tap(365, 450);
 			else await reader.keyboard.press("Escape");
