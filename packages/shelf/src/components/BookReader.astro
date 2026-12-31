@@ -454,7 +454,8 @@ const SKELETON = [
 			gap: 64,
 			spreadAt: 1100,
 			onChange: ({ page, pages, ratio }, navigated) => {
-				count.textContent = `${page + 1} / ${pages}`;
+				const folio = `${page + 1} / ${pages}`;
+				if (count.textContent !== folio) count.textContent = folio;
 				if (restartButton) restartButton.hidden = pages < 2 || page !== pages - 1;
 				if (turnPrev) turnPrev.disabled = page === 0;
 				if (turnNext) turnNext.disabled = page >= pages - 1;
