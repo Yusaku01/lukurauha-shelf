@@ -14,7 +14,28 @@ Sign in with a **Contributor** account or higher to add books. You can import te
 
 To put a draft on the public shelf, select **Publish** in the draft bar at the bottom of the reader, select `…` → **Publish to the shelf** under **Your drafts**, or publish it in `/_emdash/admin` (**Author** accounts can publish their own drafts; **Editor** and **Admin** accounts can publish any draft). **Contributor** accounts cannot publish and can open drafts in EmDash via **Edit** or `…` → **Edit in EmDash**. See [Data and storage](/docs/data/) for roles, visibility, and limits.
 
+## Explain a term
+
+On an existing site, check the [term explanations field](/docs/customizing/#term-explanations-field) before importing a book.
+
+In Markdown, put brackets around the exact words to underline. Import this example as a `.md` file to mark just “filtered sunlight”.
+
+```markdown
+# A walk
+
+We walked in [filtered sunlight][^light].
+
+[^light]: Light passing through the leaves of trees.
+```
+
+Use explicit brackets for phrases and for languages that omit spaces between words. Open the underlined term in the draft to check the selection and explanation before publishing.
+
+In the EmDash editor, add a row under **Term explanations**. Set **ID** to `light`, **Term** to “filtered sunlight” and **Explanation** to the definition. Link “filtered sunlight” in the body to `#note-light`.
+
 ## Read a book
+
+- Select a term with a wavy underline to read its explanation in place. To hide the underlines, turn off **Term explanations** in **Aa**.
+- On the last page of a published book with multiple pages, select **Read again** to reset your reading position to page one.
 
 - Open any published book on `/` to start reading without signing in.
 - Before any books are added, open the bundled sample of Kenji Miyazawa's _Yukiwatari_ (`雪渡り`) from `/` to read it at `/sample/` using the full reader; reading progress stays in this browser and nothing is added to EmDash.
