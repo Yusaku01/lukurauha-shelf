@@ -9,19 +9,19 @@ description: "@lukurauha/shelf のオプション、既存コレクションの�
 
 `lukurauhaShelf()` に指定できるオプションは次のとおりです。
 
-| オプション        | 既定値                                                                                       | 用途                                                                                                                                          |
-| ----------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `collection`      | `"books"`                                                                                    | 本棚に並べる EmDash のコレクション名                                                                                                          |
-| `fields`          | `{ title: "title", content: "content" }`                                                     | `collection` の中で題名（`string`）と本文（`portableText`）を持つフィールド名。任意で `author`（`string`）と `cover`（`image`）も指定できます |
-| `title`           | `"lukurauha shelf"`                                                                          | ブラウザのタブ、フッター、EmDash のページに出るサイト名                                                                                       |
-| `description`     | 言語ごとの既定文                                                                             | 既定の `<meta name="description">`                                                                                                            |
-| `defaultLocale`   | `"en"`                                                                                       | 表示言語の Cookie がないときの既定の言語（`"en"`、`"ja"`、`"fr"` のいずれか）                                                                 |
-| `basePath`        | `"/"`                                                                                        | 本棚のルートを置くパス（例：`"/shelf"`）                                                                                                      |
-| `components`      | `{}`                                                                                         | `Header`、`Footer`、`Logo`、`Head` の差し替えコンポーネント                                                                                   |
-| `fonts`           | `true`                                                                                       | Astro のフォント API で Google Fonts（Literata、Noto Sans JP、Noto Serif JP）を登録するか                                                     |
-| `cmsPages`        | `"/"` では `true`、サブパスでは `false`                                                      | EmDash の `/[slug]` ルートを注入するか                                                                                                        |
-| `disable404Route` | `"/"` では `false`、サブパスでは `true`                                                      | `/404` ルートを注入しない場合に `true`                                                                                                        |
-| `links`           | `cmsPages` が `true` なら `{ about: "/about", privacy: "/privacy" }`、そうでなければ `false` | フッターと設定画面のリンク先（項目を `false` にすると非表示）                                                                                 |
+| オプション        | 既定値                                                                                       | 用途                                                                                                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `collection`      | `"books"`                                                                                    | 本棚に並べる EmDash のコレクション名                                                                                                                                |
+| `fields`          | `{ title: "title", content: "content" }`                                                     | `collection` の中で題名（`string`）と本文（`portableText`）を持つフィールド名。任意で `author`（`string`）、`cover`（`image`）、`notes`（`repeater`）も指定できます |
+| `title`           | `"lukurauha shelf"`                                                                          | ブラウザのタブ、フッター、EmDash のページに出るサイト名                                                                                                             |
+| `description`     | 言語ごとの既定文                                                                             | 既定の `<meta name="description">`                                                                                                                                  |
+| `defaultLocale`   | `"en"`                                                                                       | 表示言語の Cookie がないときの既定の言語（`"en"`、`"ja"`、`"fr"` のいずれか）                                                                                       |
+| `basePath`        | `"/"`                                                                                        | 本棚のルートを置くパス（例：`"/shelf"`）                                                                                                                            |
+| `components`      | `{}`                                                                                         | `Header`、`Footer`、`Logo`、`Head` の差し替えコンポーネント                                                                                                         |
+| `fonts`           | `true`                                                                                       | Astro のフォント API で Google Fonts（Literata、Noto Sans JP、Noto Serif JP）を登録するか                                                                           |
+| `cmsPages`        | `"/"` では `true`、サブパスでは `false`                                                      | EmDash の `/[slug]` ルートを注入するか                                                                                                                              |
+| `disable404Route` | `"/"` では `false`、サブパスでは `true`                                                      | `/404` ルートを注入しない場合に `true`                                                                                                                              |
+| `links`           | `cmsPages` が `true` なら `{ about: "/about", privacy: "/privacy" }`、そうでなければ `false` | フッターと設定画面のリンク先（項目を `false` にすると非表示）                                                                                                       |
 
 ## 既存のコレクションを本棚として読む
 
@@ -39,6 +39,20 @@ lukurauhaShelf({
 ```
 
 EmDash 側でそのコレクションの URL パターンを `/read/{slug}`（`basePath` を指定した場合は `<basePath>/read/{slug}`、例：`/shelf/read/{slug}`）にしておくと、管理画面のプレビューボタンから読む画面が開きます。
+
+## 用語解説のフィールド
+
+EmDash の管理画面で `books` に `notes` があるか確認します。スターターにこのフィールドが含まれていても、パッケージの更新だけでは既存の本棚に追加されません。
+
+フィールドがない場合は、スキーマを変更できるアカウントで、任意の `repeater` フィールド `notes` を追加します。表示名を「Term explanations」にして、各行に次の 3 項目を必須で設定します。
+
+| フィールド名 | 型       | 表示名      |
+| ------------ | -------- | ----------- |
+| `id`         | `string` | ID          |
+| `term`       | `string` | Term        |
+| `body`       | `text`   | Explanation |
+
+別のコレクションやフィールド名を使う場合は、`fields.notes` にフィールド名を指定します。[用語に解説を付ける](/ja/docs/#用語に解説を付ける) の例で表示を確認します。
 
 ## 本棚の見出しと説明を変える
 
