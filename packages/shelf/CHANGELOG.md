@@ -1,5 +1,12 @@
 # @lukurauha/shelf
 
+## 0.8.1
+
+### Patch Changes
+
+- Narrows the underline for Japanese Markdown footnotes when a particle separates the term from the preceding text. Authors can still use `[木漏れ日][^light]` to specify the exact range. ([#110](https://github.com/Yusaku01/lukurauha-shelf/pull/110)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+- Keeps a term explanation open when fonts finish loading on the same page without changing the page count. ([#109](https://github.com/Yusaku01/lukurauha-shelf/pull/109)) Thanks [@Yusaku01](https://github.com/Yusaku01)!
+
 ## 0.8.0
 
 ### Minor Changes
